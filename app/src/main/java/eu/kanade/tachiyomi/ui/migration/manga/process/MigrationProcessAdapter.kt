@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import karasu.data.manga.MangaNotes
 import karasu.domain.category.interactor.GetCategories
 import karasu.domain.category.interactor.SetMangaCategories
 import karasu.domain.chapter.interactor.GetChapter
@@ -202,7 +203,10 @@ class MigrationProcessAdapter(
                                 read = prevChapter.read,
                                 dateFetch = prevChapter.date_fetch,
                             )
-                            prevHistoryList.find { it.chapter_id == prevChapter.id }
+                            // The history may sit on a row hidden behind the shown one.
+                            val prevIds = prevChapter.alternates.map { it.id } + prevChapter.id
+                            prevHistoryList.filter { it.chapter_id in prevIds }
+                                .maxByOrNull { it.last_read }
                                 ?.let { prevHistory ->
                                     val history = History.create(chapter)
                                         .apply {
@@ -252,6 +256,11 @@ class MigrationProcessAdapter(
             mergedSources.await(prevManga.id!!).forEach { merge ->
                 mergedSources.addAtEnd(manga.id!!, merge.source, merge.url, ownSource = source.id)
             }
+            // Personal notes follow the series. Page bookmarks don't: chapter urls don't map
+            // from one source to another.
+            val mangaNotes: MangaNotes = Injekt.get()
+            val note = mangaNotes.get(prevManga.id!!)
+            mangaNotes.setIfAbsent(manga.id!!, note.text, note.updatedAt)
             val updateManga: UpdateManga = Injekt.get()
             // Update favorite status
             if (replace) {

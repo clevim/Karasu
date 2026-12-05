@@ -530,7 +530,10 @@ class SettingsAdvancedLegacyController : SettingsLegacyController() {
                         }
                         continue
                     }
+                    // Rows hidden behind another keep their downloads, which would otherwise look orphaned.
                     val chapterList = getChapter.awaitAll(manga, false)
+                        .flatMap { listOf(it) + it.alternates }
+                        .distinctBy { it.id }
                     foldersCleared += downloadManager.cleanupChapters(chapterList, manga, source, removeRead, removeNonFavorite)
                 }
             }

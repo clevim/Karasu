@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.databinding.SourceGlobalSearchControllerCardItemBindi
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.source.ChapterCountBinder
+import eu.kanade.tachiyomi.ui.source.showBulkPick
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.makeShapeCorners
 import eu.kanade.tachiyomi.util.view.setCards
@@ -18,6 +19,8 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
     BaseFlexibleViewHolder(view, adapter) {
 
     private val binding = SourceGlobalSearchControllerCardItemBinding.bind(view)
+    private val isPicked = adapter.isPicked
+    private var boundManga: Manga? = null
     init {
         itemView.setOnClickListener {
             val item = adapter.getItem(flexibleAdapterPosition)
@@ -49,7 +52,11 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
         binding.favoriteButton.isVisible = manga.favorite
         setImage(manga)
         chapterCounts.bind(manga)
+        boundManga = manga
+        showPick()
     }
+
+    fun showPick() = itemView.showBulkPick(boundManga?.let(isPicked) == true)
 
     fun setImage(manga: Manga) {
         binding.itemImage.dispose()

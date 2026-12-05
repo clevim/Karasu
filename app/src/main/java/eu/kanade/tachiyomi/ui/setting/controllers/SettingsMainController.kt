@@ -11,6 +11,7 @@ import com.bluelinelabs.conductor.RouterTransaction
 import com.bluelinelabs.conductor.changehandler.SimpleSwapChangeHandler
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.broken.BrokenSourcesController
+import eu.kanade.tachiyomi.ui.library.errors.UpdateErrorsController
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
@@ -92,6 +93,18 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconTint = tintColor
             titleRes = MR.strings.broken_sources
             onClick { navigateTo(BrokenSourcesController()) }
+        }
+        preference {
+            iconRes = R.drawable.ic_library_outline_24dp
+            iconTint = tintColor
+            titleRes = MR.strings.duplicates
+            onClick { navigateTo(eu.kanade.tachiyomi.ui.library.duplicates.DuplicatesController()) }
+        }
+        preference {
+            iconRes = R.drawable.ic_warning_white_24dp
+            iconTint = tintColor
+            titleRes = MR.strings.update_errors
+            onClick { navigateTo(UpdateErrorsController()) }
         }
         preference {
             iconRes = R.drawable.ic_sync_24dp

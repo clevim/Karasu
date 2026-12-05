@@ -1,11 +1,15 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
+import karasu.domain.manga.interactor.GetExcludedScanlators
 import karasu.domain.recommendation.TrackerExtrasStore
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupMergedSource
+import eu.kanade.tachiyomi.data.backup.models.BackupPageBookmark
+import karasu.data.manga.MangaNotes
+import karasu.data.manga.PageBookmarks
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.library.CustomMangaManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -25,8 +29,11 @@ class MangaBackupCreator(
     private val getChapter: GetChapter = Injekt.get(),
     private val getHistory: GetHistory = Injekt.get(),
     private val getTrack: GetTrack = Injekt.get(),
+    private val getExcludedScanlators: GetExcludedScanlators = Injekt.get(),
     private val mergedSources: MergedSources = Injekt.get(),
     private val extrasStore: TrackerExtrasStore = Injekt.get(),
+    private val mangaNotes: MangaNotes = Injekt.get(),
+    private val pageBookmarks: PageBookmarks = Injekt.get(),
 ) {
     suspend operator fun invoke(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
         return mangas.map {
@@ -42,8 +49,9 @@ class MangaBackupCreator(
      * @return [BackupManga] containing manga in a serializable form
      */
     private suspend fun backupManga(manga: Manga, options: BackupOptions): BackupManga {
+        val excludedScanlators = manga.id?.let { getExcludedScanlators.await(it) }.orEmpty()
         // Entry for this manga
-        val mangaObject = BackupManga.copyFrom(manga, if (options.customInfo) customMangaManager else null)
+        val mangaObject = BackupManga.copyFrom(manga, excludedScanlators, if (options.customInfo) customMangaManager else null)
 
         // Check if user wants chapter information in backup
         if (options.chapters) {
@@ -99,6 +107,15 @@ class MangaBackupCreator(
         }
 
         mangaObject.extras = extrasStore.get(manga.id)?.let(extrasStore::encode)
+
+        manga.id?.let { id ->
+            val note = mangaNotes.get(id)
+            mangaObject.notes = note.text
+            mangaObject.notesUpdatedAt = note.updatedAt
+            mangaObject.pageBookmarks = pageBookmarks.getByManga(id).map {
+                BackupPageBookmark(it.chapterUrl, it.page, it.note, it.createdAt)
+            }
+        }
 
         // Merged sources ride along with the chapters they contribute; without them the
         // restored manga would silently lose every chapter its own source doesn't have.

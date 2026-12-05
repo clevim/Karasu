@@ -1,0 +1,18 @@
+CREATE TABLE manga_notes(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    notes TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE page_bookmarks(
+    manga_id INTEGER NOT NULL,
+    chapter_url TEXT NOT NULL,
+    page INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY(manga_id, chapter_url, page),
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id)
+    ON DELETE CASCADE
+);

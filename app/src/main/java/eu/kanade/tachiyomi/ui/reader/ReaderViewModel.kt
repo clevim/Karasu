@@ -192,6 +192,15 @@ class ReaderViewModel(
 
     private var chapterItems = emptyList<ReaderChapterItem>()
 
+    /** A saved page being opened: wins over the saved progress for the first chapter shown. */
+    private var openAtPage: Int? = null
+
+    /**
+     * Chapter id and saved page, while a saved page before it is being looked at. Nothing is
+     * written for that chapter until reading reaches that point again.
+     */
+    private var progressFloor: Pair<Long, Int>? = null
+
     private var hasTrackers: Boolean = false
     private suspend fun checkTrackers(manga: Manga) = getTrack.awaitAllByMangaId(manga.id).isNotEmpty()
 
@@ -203,7 +212,14 @@ class ReaderViewModel(
             .filterNotNull()
             .onEach { currentChapter ->
                 chapterId = currentChapter.chapter.id!!
-                if (secondRun || !currentChapter.chapter.read) {
+                val bookmarked = openAtPage
+                if (bookmarked != null) {
+                    openAtPage = null
+                    // The pager indexes with this unclamped, and a source can drop pages.
+                    currentChapter.requestedPage =
+                        bookmarked.coerceIn(0, currentChapter.pages?.lastIndex?.coerceAtLeast(0) ?: 0)
+                    currentChapter.requestedOffset = 0f
+                } else if (secondRun || !currentChapter.chapter.read) {
                     currentChapter.requestLastRead()
                 }
                 secondRun = true
@@ -237,7 +253,7 @@ class ReaderViewModel(
      * Initializes this presenter with the given [mangaId] and [initialChapterId]. This method will
      * fetch the manga from the database and initialize the initial chapter.
      */
-    suspend fun init(mangaId: Long, initialChapterId: Long): Result<Boolean> {
+    suspend fun init(mangaId: Long, initialChapterId: Long, page: Int? = null): Result<Boolean> {
         if (!needsInit()) return Result.success(true)
         return withIOContext {
             try {
@@ -261,7 +277,13 @@ class ReaderViewModel(
                     loader = ChapterLoader(context, downloadManager, downloadProvider, manga, source)
 
                     chapterList = getChapterList()
-                    loadChapter(loader!!, chapterList!!.first { chapterId == it.chapter.id })
+                    val initialChapter = chapterList!!.first { chapterId == it.chapter.id }
+                    if (page != null) {
+                        openAtPage = page
+                        val saved = initialChapter.chapter.last_page_read
+                        progressFloor = (initialChapterId to saved).takeIf { page < saved }
+                    }
+                    loadChapter(loader!!, initialChapter)
                     Result.success(true)
                 } else {
                     // Unlikely but okay
@@ -295,7 +317,7 @@ class ReaderViewModel(
         val manga = manga ?: return emptyList()
         chapterItems = withContext(Dispatchers.IO) {
             val chapterSort = ChapterSort(manga, chapterFilter, preferences)
-            val dbChapters = getChapter.awaitAll(manga).withAlternate(chapterId)
+            val dbChapters = getChapter.awaitAll(manga, true).withAlternate(chapterId)
             chapterSort.getChaptersSorted(
                 dbChapters,
                 filterForReader = true,
@@ -359,7 +381,7 @@ class ReaderViewModel(
             manga.id = id ?: manga.id
             chapter.manga_id = manga.id
             val matchingChapterId =
-                getChapter.awaitAll(manga.id!!, false).find { it.url == chapter.url }?.id
+                getChapter.awaitAllRaw(manga.id!!, false).find { it.url == chapter.url }?.id
             if (matchingChapterId != null) {
                 withContext(Dispatchers.Main) {
                     this@ReaderViewModel.init(manga.id!!, matchingChapterId)
@@ -524,7 +546,7 @@ class ReaderViewModel(
 
     fun toggleRead(chapter: Chapter) {
         chapter.read = !chapter.read
-        val lastPageToSave = if (chapter.read) chapter.last_page_read.toLong() else 0L 
+        val lastPageToSave = if (chapter.read) chapter.last_page_read.toLong() else 0L
         viewModelScope.launchNonCancellableIO {
             updateChapter.await(
                 ChapterUpdate(
@@ -535,6 +557,9 @@ class ReaderViewModel(
                     pagesLeft = if (chapter.read) 0 else chapter.pages_left.toLong()
                 )
             )
+            chapter.alternates.mapNotNull { it.id }.filter { it != chapter.id }.forEach {
+                updateChapter.await(ChapterUpdate(id = it, read = chapter.read))
+            }
         }
     }
     fun toggleBookmark(chapter: Chapter) {
@@ -549,6 +574,9 @@ class ReaderViewModel(
                     pagesLeft = chapter.pages_left.toLong(),
                 )
             )
+            chapter.alternates.mapNotNull { it.id }.filter { it != chapter.id }.forEach {
+                updateChapter.await(ChapterUpdate(id = it, bookmark = chapter.bookmark))
+            }
         }
     }
 
@@ -747,7 +775,7 @@ class ReaderViewModel(
                 // The whole entry, not the reader's list: with "skip read" that list leaves out
                 // the very chapters read in earlier sessions that are waiting to be deleted.
                 val manga = manga!!
-                val sorted = getChapter.awaitAll(manga).sortedWith(ChapterSort(manga, chapterFilter, preferences).sortComparator(true))
+                val sorted = getChapter.awaitAll(manga, true).sortedWith(ChapterSort(manga, chapterFilter, preferences).sortComparator(true))
                 val toDelete = readChaptersToRemove(sorted, currentChapter.chapter.id!!, removeAfterReadSlots)
                     .filter { downloadManager.isChapterDownloaded(it, manga) }
                 if (toDelete.isNotEmpty()) downloadManager.enqueueDeleteChapters(toDelete, manga)
@@ -786,13 +814,17 @@ class ReaderViewModel(
     }
 
     private fun savePageOffset(chapterId: Long) {
-        if (preferences.incognitoMode().get()) return
+        if (preferences.incognitoMode().get() || progressFloor?.first == chapterId) return
         val (id, fraction) = pageOffset ?: return
         pageOffsets.set(chapterId, if (id == chapterId) fraction else 0f)
     }
 
     private suspend fun saveChapterProgress(readerChapter: ReaderChapter, page: ReaderPage, hasExtraPage: Boolean) {
         readerChapter.requestLastRead()
+        progressFloor?.takeIf { it.first == readerChapter.chapter.id }?.let { (_, saved) ->
+            if (page.index < saved) return
+            progressFloor = null
+        }
         getChapter.awaitById(readerChapter.chapter.id!!)?.let { dbChapter ->
             readerChapter.chapter.bookmark = dbChapter.bookmark
         }
@@ -807,7 +839,7 @@ class ReaderViewModel(
                 (readerChapter.pages?.lastIndex == page.index && page.firstHalf != true) ||
                 (hasExtraPage && readerChapter.pages?.lastIndex?.minus(1) == page.index)
             ) {
-                onChapterReadComplete(readerChapter)
+                if (holdingReadMark) heldChapter = readerChapter else onChapterReadComplete(readerChapter)
             }
 
             updateChapter.await(
@@ -820,6 +852,30 @@ class ReaderViewModel(
                 )
             )
         }
+    }
+
+    /** Auto-scroll showing a last page does not mean it was read: wait for the reader to say. */
+    var holdingReadMark = false
+        private set
+    private var heldChapter: ReaderChapter? = null
+
+    fun holdReadMark() {
+        holdingReadMark = true
+    }
+
+    /** The reader answered: the chapter waiting on them, if any, was read. */
+    fun confirmHeldRead() {
+        val chapter = heldChapter ?: return
+        heldChapter = null
+        viewModelScope.launchNonCancellableIO {
+            onChapterReadComplete(chapter)
+            updateChapter.await(ChapterUpdate(id = chapter.chapter.id!!, read = true))
+        }
+    }
+
+    fun releaseReadMark(markRead: Boolean) {
+        holdingReadMark = false
+        if (markRead) confirmHeldRead() else heldChapter = null
     }
 
     private suspend fun onChapterReadComplete(readerChapter: ReaderChapter) {
@@ -859,6 +915,10 @@ class ReaderViewModel(
             it.chapter.id?.let(::savePageOffset)
             viewModelScope.launchNonCancellableIO {
                 saveChapterHistory(it)
+                // The continue-reading and week widgets draw from this history.
+                with(eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager()) {
+                    Injekt.get<Application>().refreshReading()
+                }
             }
         }
     }

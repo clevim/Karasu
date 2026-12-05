@@ -32,8 +32,11 @@ class GetLibraryManga(
     private suspend fun List<LibraryManga>.withMergedCounts(): List<LibraryManga> {
         // A manga in several categories is several rows; count it once.
         val counts = distinctBy { it.manga.id }
-            .filter { it.manga.id?.let { id -> mergedSources.hasMerges(id) } == true }
-            .associate { it.manga.id!! to getChapter.awaitAll(it.manga) }
+            // A preferred scanlator hides rows too, so those entries are recounted the same way.
+            .filter {
+                it.manga.id?.let { id -> mergedSources.hasMerges(id) || getChapter.scanlatorOrder(id).isNotEmpty() } == true
+            }
+            .associate { it.manga.id!! to getChapter.awaitAll(it.manga, true) }
         if (counts.isEmpty()) return this
         return map { libraryManga ->
             counts[libraryManga.manga.id]?.let { libraryManga.recount(it) } ?: libraryManga

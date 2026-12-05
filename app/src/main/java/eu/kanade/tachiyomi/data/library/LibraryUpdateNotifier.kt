@@ -140,7 +140,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                         },
                     ),
                 )
-                setContentIntent(pendingIntent)
+                setContentIntent(NotificationReceiver.openUpdateErrorsPendingActivity(context))
                 setSmallIcon(R.drawable.ic_karasu)
                 addAction(
                     R.drawable.ic_file_open_24dp,

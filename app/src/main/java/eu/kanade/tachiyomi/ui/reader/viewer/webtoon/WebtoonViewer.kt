@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.viewer.BaseViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
+import karasu.translation.model.TranslationBlock
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.MainScope
@@ -308,6 +309,29 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
                 is ChapterTransition -> onTransitionSelected(item)
             }
         }
+    }
+
+    /**
+     * The text blocks the last step brought into view, or null while a visible page is unread.
+     *
+     * ponytail: positions are scaled to the item's height, so cropped borders or split strips
+     * shift them a little; good enough for timing.
+     */
+    fun newlyShownBlocks(): List<TranslationBlock>? {
+        val shown = mutableListOf<TranslationBlock>()
+        val fresh = (recycler.height - scrollDistance).coerceAtLeast(0)..recycler.height
+        for (i in 0 until layoutManager.childCount) {
+            val child = layoutManager.getChildAt(i) ?: continue
+            val page = adapter.items.getOrNull(layoutManager.getPosition(child)) as? ReaderPage ?: continue
+            // Collapsed, so there is nothing of it to read.
+            if (page.isSkipped == true) continue
+            val text = page.translation ?: page.textLoad ?: return null
+            if (text.imgHeight <= 0f) continue
+            shown += text.blocks.filter {
+                child.top + ((it.y + it.height / 2) * child.height / text.imgHeight).toInt() in fresh
+            }
+        }
+        return shown
     }
 
     /**

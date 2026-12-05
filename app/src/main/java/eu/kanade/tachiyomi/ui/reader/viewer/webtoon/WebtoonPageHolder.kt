@@ -7,6 +7,10 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
+import android.widget.TextView
+import karasu.i18n.MR
+import karasu.reader.SkippedPages
+import karasu.util.lang.getString
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updateMargins
@@ -85,6 +89,9 @@ class WebtoonPageHolder(
 
     private var translationsView: WebtoonTranslationsView? = null
 
+    /** Stands in for a page marked "always skip"; tapping it shows the page after all. */
+    private var skippedBar: TextView? = null
+
     init {
         refreshLayoutParams()
 
@@ -124,6 +131,7 @@ class WebtoonPageHolder(
 
         removeErrorLayout()
         removeTranslationsView()
+        removeSkippedBar()
         frame.recycle()
         progressIndicator.setProgress(0)
         progressContainer.isVisible = true
@@ -188,9 +196,16 @@ class WebtoonPageHolder(
         progressIndicator.show()
         progressIndicator.completeAndFadeOut()
 
-        val streamFn = page?.stream ?: return
+        val page = page ?: return
+        val streamFn = page.stream ?: return
 
         try {
+            val skipped = page.isSkipped
+                ?: withIOContext { SkippedPages(context).isSkipped(streamFn) }.also { page.isSkipped = it }
+            if (skipped) {
+                withUIContext { showSkippedBar(page) }
+                return
+            }
             val (source, isAnimated) = withIOContext {
                 val source = streamFn().use { process(Buffer().readFrom(it)) }
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
@@ -221,6 +236,30 @@ class WebtoonPageHolder(
                 setError()
             }
         }
+    }
+
+    private fun showSkippedBar(page: ReaderPage) {
+        removeSkippedBar()
+        removeErrorLayout()
+        progressContainer.isVisible = false
+        skippedBar = TextView(context).apply {
+            text = context.getString(MR.strings.skipped_page)
+            gravity = Gravity.CENTER
+            setOnClickListener {
+                page.isSkipped = false
+                removeSkippedBar()
+                progressContainer.isVisible = true
+                bind(page)
+            }
+            frame.addView(this, MATCH_PARENT, 48.dpToPx)
+        }
+        // A saved reading spot waits for the decode that is not going to happen.
+        viewer.onPageDecoded(page)
+    }
+
+    private fun removeSkippedBar() {
+        skippedBar?.let { frame.removeView(it) }
+        skippedBar = null
     }
 
     private fun process(imageSource: BufferedSource): BufferedSource {

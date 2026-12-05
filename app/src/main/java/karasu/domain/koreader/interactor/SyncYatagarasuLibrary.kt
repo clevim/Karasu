@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.track.TrackPreferences
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import karasu.data.koreader.KoreaderApi
+import karasu.data.manga.MangaNotes
 import karasu.domain.category.interactor.GetCategories
 import karasu.domain.category.interactor.InsertCategories
 import karasu.domain.category.interactor.SetMangaCategories
@@ -70,6 +71,7 @@ class SyncYatagarasuLibrary(
     private val insertTrack: InsertTrack,
     private val trackManager: TrackManager,
     private val trackPreferences: TrackPreferences,
+    private val mangaNotes: MangaNotes,
 ) {
 
     data class Summary(
@@ -139,6 +141,7 @@ class SyncYatagarasuLibrary(
                     updatedAt = manga.last_update,
                 )
             }
+            val note = mangaNotes.get(mangaId)
             syncMangas += SyncManga(
                 sourceId = manga.source,
                 url = manga.url,
@@ -150,6 +153,8 @@ class SyncYatagarasuLibrary(
                 mergedSources = merges,
                 chapters = chapters,
                 tracks = tracks,
+                notes = note.text,
+                notesUpdatedAt = note.updatedAt,
             )
         }
 
@@ -292,6 +297,10 @@ class SyncYatagarasuLibrary(
             }
 
             val mangaId = localManga?.id ?: continue
+
+            if (remoteManga.notesUpdatedAt > mangaNotes.get(mangaId).updatedAt) {
+                mangaNotes.set(mangaId, remoteManga.notes, remoteManga.notesUpdatedAt)
+            }
 
             // Assign synced categories when present.
             if (remoteManga.categories.isNotEmpty()) {

@@ -120,6 +120,11 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             dismiss()
         }
 
+        binding.savedPagesItem.setOnClickListener {
+            activity.showSavedPages()
+            dismiss()
+        }
+
         binding.overflowCardView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = activity.toolbarHeight - 2.dpToPx
         }

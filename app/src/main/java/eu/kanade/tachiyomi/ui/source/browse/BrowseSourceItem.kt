@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.library.LibraryItem
+import eu.kanade.tachiyomi.ui.source.showBulkPick
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
 
@@ -87,6 +88,7 @@ class BrowseSourceItem(
         holder.onSetSubtitle(subtitle)
         holder.setInLibrary(inLibrary)
         holder.bindChapterCount(manga)
+        holder.itemView.showBulkPick(adapter.isSelected(position))
     }
 
     override fun equals(other: Any?): Boolean {

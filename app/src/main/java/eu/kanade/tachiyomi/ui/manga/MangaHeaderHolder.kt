@@ -96,6 +96,7 @@ class MangaHeaderHolder(
             startReadingButton.transitionName = "details start reading transition"
             chapterLayout.setOnClickListener { adapter.delegate.showChapterFilter() }
             startReadingButton.setOnClickListener { adapter.delegate.readNextChapter(it) }
+            mangaNotes.setOnClickListener { adapter.delegate.showPersonalNotesDialog() }
             topView.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 height = adapter.delegate.topCoverHeight()
             }
@@ -317,6 +318,12 @@ class MangaHeaderHolder(
         text = label?.format(context).orEmpty()
     }
 
+    fun bindPersonalNotes() {
+        val presenter = adapter.delegate.mangaPresenter()
+        binding?.mangaNotes?.text = presenter.personalNotes
+        binding?.mangaNotes?.isVisible = presenter.personalNotes.isNotEmpty() && !presenter.isLockedFromSearch
+    }
+
     @SuppressLint("SetTextI18n", "StringFormatInvalid")
     fun bind(item: MangaHeaderItem) {
         val presenter = adapter.delegate.mangaPresenter()
@@ -337,6 +344,7 @@ class MangaHeaderHolder(
             return
         }
         binding.title.text = manga.title
+        bindPersonalNotes()
 
         setGenreTags(binding, manga)
 

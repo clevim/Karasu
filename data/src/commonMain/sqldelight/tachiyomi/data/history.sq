@@ -71,7 +71,7 @@ ON C._id = O.chapter_id
 JOIN history AS H
 ON C._id = H.history_chapter_id
 AND H.history_last_read > 0
-LEFT JOIN scanlators_view AS S
+LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
 -- Reading something straight from a source still records where you stopped, but it is not on the
@@ -112,7 +112,7 @@ JOIN (
 ON O.manga_id = max_last_read.manga_id
 AND max_last_read.history_chapter_id = H.history_chapter_id
 AND max_last_read.history_last_read > 0
-LEFT JOIN scanlators_view AS S
+LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
 WHERE M.favorite = 1
@@ -170,7 +170,7 @@ JOIN (
 ON O.manga_id = max_last_read.manga_id
 AND max_last_read.history_chapter_id = history.history_chapter_id
 AND max_last_read.history_last_read > 0
-LEFT JOIN scanlators_view AS S
+LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
 WHERE M.favorite = 1
@@ -213,7 +213,7 @@ JOIN (
     GROUP BY display_id
 ) AS newest_chapter
 ON M._id = newest_chapter.display_id
-LEFT JOIN scanlators_view AS S
+LEFT JOIN excluded_scanlators AS S
 ON S.manga_id = M._id
 AND C.scanlator = S.name
 WHERE M.favorite = 1
@@ -267,3 +267,8 @@ AND lower(title) LIKE '%' || :search || '%'
 
 ORDER BY history_last_read DESC
 LIMIT :limit OFFSET :offset;
+
+getReadSince:
+SELECT history_last_read, history_time_read
+FROM history
+WHERE history_last_read >= :since;

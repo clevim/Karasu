@@ -283,13 +283,15 @@ class SetCategoriesSheet(
     private fun addMangaToCategories() {
         val addCategories = checkedItems.map(AddCategoryItem::category)
         val removeCategories = uncheckedItems.map(AddCategoryItem::category)
-        val newToLibrary = listManga.size == 1 && !listManga.first().favorite
+        val newToLibrary = if (addingToLibrary || listManga.size == 1) {
+            listManga.filterNot { it.favorite }
+        } else {
+            emptyList()
+        }
 
-        if (newToLibrary) {
-            listManga.first().apply {
-                favorite = true
-                date_added = Date().time
-            }
+        newToLibrary.forEach {
+            it.favorite = true
+            it.date_added = Date().time
         }
         if (addCategories.isNotEmpty() || listManga.size == 1) {
             Category.lastCategoriesAddedTo =
@@ -298,8 +300,7 @@ class SetCategoriesSheet(
 
         // Not the dialog's scope: it is already gone by the time this runs.
         launchIO {
-            if (newToLibrary) {
-                val manga = listManga.first()
+            newToLibrary.forEach { manga ->
                 updateManga.await(
                     MangaUpdate(
                         id = manga.id!!,

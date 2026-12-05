@@ -34,6 +34,11 @@ import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
 import com.google.android.material.snackbar.Snackbar
 import eu.davidea.flexibleadapter.FlexibleAdapter
+import eu.davidea.flexibleadapter.SelectableAdapter
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.view.ActionMode
+import eu.kanade.tachiyomi.ui.source.BulkAddMode
+import eu.kanade.tachiyomi.util.addToLibrary
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -158,6 +163,9 @@ open class BrowseSourceController(bundle: Bundle) :
      * Snackbar containing an error message when a request fails.
      */
     private var snack: Snackbar? = null
+
+    /** Set while picking several entries to add at once. */
+    private var selection: ActionMode? = null
 
     /**
      * Recycler view with the list of results.
@@ -313,6 +321,7 @@ open class BrowseSourceController(bundle: Bundle) :
     }
 
     override fun onDestroyView(view: View) {
+        selection?.finish()
         adapter = null
         snack = null
         recycler = null
@@ -452,6 +461,7 @@ open class BrowseSourceController(bundle: Bundle) :
         menu.findItem(R.id.action_recommendation_rebuild).isVisible = presenter.source is RecommendationSource
         menu.findItem(R.id.action_releases_refresh).isVisible = presenter.source is ReleasesSource
         menu.findItem(R.id.action_releases_settings).isVisible = presenter.source is ReleasesSource
+        menu.findItem(R.id.action_select).isVisible = presenter.source !is ReleasesSource
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -477,6 +487,7 @@ open class BrowseSourceController(bundle: Bundle) :
                 router.pushController(RecommendationTagsController().withFadeTransaction())
             }
             R.id.action_source_settings -> openSourceSettings()
+            R.id.action_select -> startSelecting()
             else -> return super.onOptionsItemSelected(item)
         }
         return true
@@ -755,6 +766,8 @@ open class BrowseSourceController(bundle: Bundle) :
         val adapter = adapter ?: return
         hideProgressBar()
         if (page == 1) {
+            // Picks are positions: they mean nothing on a reloaded list.
+            selection?.finish()
             adapter.clear()
             resetProgressItem()
             (presenter.source as? RecommendationSource)?.let { window ->
@@ -1000,6 +1013,10 @@ open class BrowseSourceController(bundle: Bundle) :
      */
     override fun onItemClick(view: View?, position: Int): Boolean {
         val item = adapter?.getItem(position) as? BrowseSourceItem ?: return false
+        if (selection != null) {
+            togglePick(position)
+            return false
+        }
         if (presenter.source is ReleasesSource) {
             // Not a manga of any source: its own page, with no chapters and nothing to track.
             router.pushController(ReleaseDetailsController(item.manga.url).withFadeTransaction())
@@ -1022,6 +1039,10 @@ open class BrowseSourceController(bundle: Bundle) :
      * @param position the position of the element clicked.
      */
     override fun onItemLongClick(position: Int) {
+        if (selection != null) {
+            togglePick(position)
+            return
+        }
         // Nothing to add to the library until a real source has it.
         if (presenter.source is ReleasesSource) {
             onItemClick(null, position)
@@ -1077,6 +1098,44 @@ open class BrowseSourceController(bundle: Bundle) :
                 view?.snack(if (ok) MR.strings.releases_refreshed else MR.strings.releases_refresh_failed)
                 if (ok) applyFilters()
             }
+        }
+    }
+
+    private fun startSelecting() {
+        val adapter = adapter ?: return
+        val view = view ?: return
+        adapter.mode = SelectableAdapter.Mode.MULTI
+        selection = (activity as? AppCompatActivity)?.startSupportActionMode(
+            BulkAddMode(view, { adapter.selectedItemCount }, ::addPicks) {
+                selection = null
+                adapter.clearSelection()
+                adapter.mode = SelectableAdapter.Mode.IDLE
+                adapter.notifyDataSetChanged()
+            },
+        )
+    }
+
+    private fun togglePick(position: Int) {
+        adapter?.toggleSelection(position)
+        adapter?.notifyItemChanged(position)
+        selection?.invalidate()
+    }
+
+    private fun addPicks() {
+        val adapter = adapter ?: return
+        val activity = activity ?: return
+        val picks = adapter.selectedPositions.mapNotNull { (adapter.getItem(it) as? BrowseSourceItem)?.manga }
+        viewScope.launchIO {
+            picks.addToLibrary(
+                activity,
+                onAdded = { added ->
+                    this@BrowseSourceController.adapter?.notifyDataSetChanged()
+                    view?.snack(MR.strings.added_to_library)
+                    val window = presenter.source as? RecommendationSource ?: return@addToLibrary
+                    added.forEach { window.feedback(it.source, it.url, RecommendationFeedback.Kind.ADDED) }
+                },
+                onMoved = { this@BrowseSourceController.adapter?.notifyDataSetChanged() },
+            )
         }
     }
 

@@ -97,6 +97,9 @@ import uy.kohesive.injekt.injectLazy
 import karasu.domain.category.interactor.ApplyCategoryRules
 import karasu.domain.category.interactor.GetCategories
 import karasu.domain.chapter.interactor.GetChapter
+import karasu.domain.library.NotifyThresholdStore
+import karasu.domain.library.encodeUpdateErrors
+import karasu.domain.library.pending
 import karasu.domain.manga.failures.FailureCause
 import karasu.domain.manga.failures.causeOf
 import karasu.domain.manga.failures.interactor.GetBrokenSources
@@ -438,8 +441,15 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         if (!wasStopped && !isStopped) {
             extraDeferredJobs.awaitAll()
         }
+        // Only when chapters were checked, so cancelling a details refresh keeps the last list.
+        if (mangaToUpdate.isNotEmpty()) {
+            preferences.lastUpdateErrors().set(
+                encodeUpdateErrors(failedUpdates.entries.mapNotNull { (manga, error) -> manga.id?.let { it to error } }.toMap()),
+            )
+        }
         if (newUpdates.isNotEmpty()) {
-            notifier.showResultNotification(newUpdates)
+            val toNotify = applyNotifyThresholds(newUpdates)
+            if (toNotify.isNotEmpty()) notifier.showResultNotification(toNotify)
             if (!wasStopped && preferences.refreshCoversToo().get() && !isStopped) {
                 updateDetails(newUpdates.keys.toList())
                 notifier.cancelProgressNotification()
@@ -474,15 +484,30 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             )
         }
         mangaShortcutManager.updateShortcuts(context)
-        // The run just moved every estimate it touched, which is exactly what the release widget
-        // draws. Nothing else would redraw it until the next hourly tick.
-        with(TachiyomiWidgetManager()) { context.refreshReleases() }
+        // The run just brought new chapters and moved every estimate it touched, which is what the
+        // updates and release widgets draw. Nothing else would redraw them until the next tick.
+        with(TachiyomiWidgetManager()) { context.init(force = true) }
         failedUpdates.clear()
         notifier.cancelProgressNotification()
         if (runExtensionUpdatesAfter && !DownloadJob.isRunning(context)) {
             ExtensionUpdateJob.runJobAgain(context, NetworkType.CONNECTED)
             runExtensionUpdatesAfter = false
         }
+    }
+
+    /** Holds back series set to notify every N chapters until N have piled up. */
+    private suspend fun applyNotifyThresholds(
+        updates: Map<LibraryManga, Array<Chapter>>,
+    ): Map<LibraryManga, Array<Chapter>> {
+        val store = NotifyThresholdStore(preferences)
+        return updates.mapNotNull { (manga, chapters) ->
+            val id = manga.manga.id!!
+            val threshold = store.get(id) ?: return@mapNotNull manga to chapters
+            val pending = threshold.pending(getChapter.awaitUnread(id, true))
+            if (pending.isEmpty()) return@mapNotNull null
+            store.set(id, threshold.copy(since = System.currentTimeMillis()))
+            manga to pending.toTypedArray()
+        }.toMap()
     }
 
     private fun checkIfMassiveUpdate() {
@@ -572,7 +597,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             // new chapters of this manga as far as the user is concerned. They download under
             // this manga's folder and their pages are fetched from the source they came from,
             // which `MergedSourceFallback` resolves.
-            val added = (newChapters.first + mergedChapters).sortedBy { it.chapter_number }
+            var added = (newChapters.first + mergedChapters).sortedBy { it.chapter_number }
+            // With a preferred scanlator, a hidden group's release is neither news nor a
+            // download, and neither is one already read in another group's.
+            if (added.isNotEmpty() && getChapter.scanlatorOrder(manga.manga.id!!).isNotEmpty()) {
+                val shown = getChapter.awaitAll(manga.manga.id!!, true).filterNot { it.read }.map { it.id }.toSet()
+                added = added.filter { it.id in shown }
+            }
             if (added.isNotEmpty()) {
                 if (shouldDownload && downloadChapters(manga.manga, added)) {
                     hasDownloads = true
@@ -590,7 +621,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     downloadManager.deleteChapters(removedChapters, manga.manga, source)
                 }
             }
-            if (added.isNotEmpty() || newChapters.second.isNotEmpty()) {
+            // Not `added`: hidden rows still change what the open entry lists in its dialogs.
+            if (newChapters.first.isNotEmpty() || mergedChapters.isNotEmpty() || newChapters.second.isNotEmpty()) {
                 sendUpdate(manga.manga.id)
             }
             // Reaching here means the source answered, which is what makes the failure count

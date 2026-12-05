@@ -73,6 +73,8 @@ data class TrackerExtra(
     val catalogStatus: Int? = null,
     /** When they were last asked, found or not; 0 = never. */
     val catalogAt: Long = 0,
+    /** Not from a tracker: the reader's preferred scanlators for this entry, best first. */
+    val scanlatorOrder: List<String> = emptyList(),
 ) {
     /** Every tag known about the series, catalogues and trackers first. */
     val allTags: List<String> get() = (catalogTags + tags + mbTags).distinctBy { it.lowercase() }

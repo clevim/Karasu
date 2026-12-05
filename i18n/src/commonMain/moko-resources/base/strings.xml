@@ -810,6 +810,18 @@
     <string name="all_read_manga">All read series</string>
     <string name="set_as_default">Set as default</string>
     <string name="filter_groups">Filter scanlator groups</string>
+    <string name="scanlator_priority">Scanlator priority</string>
+    <string name="scanlator_priority_hint">Tap a group to move it to the top</string>
+    <string name="duplicates">Duplicates in library</string>
+    <string name="duplicates_none">No series appears twice in your library.</string>
+    <string name="duplicates_explainer">These look like the same series. Check before acting: pick the one to keep, then merge or remove the others. Downloads are not deleted.</string>
+    <string name="duplicates_same_id">Same id</string>
+    <string name="duplicates_same_title">Same title</string>
+    <string name="duplicates_keep">Kept</string>
+    <string name="duplicates_merge">Merge into kept</string>
+    <string name="duplicates_same_source">The kept entry already has this source, so this one can only be removed.</string>
+    <string name="duplicates_merge_confirm">Merge “%1$s” (%2$s) into “%3$s” (%4$s)? It leaves the library and its source is added to the kept entry.</string>
+    <string name="duplicates_remove_confirm">Remove “%1$s” (%2$s) from the library? Downloads are kept.</string>
 
     <!-- Tracking -->
     <string name="tracking">Tracking</string>
@@ -888,6 +900,24 @@
     <string name="copy_now">Copy now</string>
     <string name="migrate">Migrate</string>
     <string name="migrate_">Migrate %1$s</string>
+    <!-- Notify every N chapters -->
+    <string name="notify_after">Notify after…</string>
+    <string name="notify_every_chapter">Every chapter</string>
+    <string name="notify_every_n_chapters">Every %1$d chapters</string>
+    <!-- Update errors -->
+    <string name="update_errors">Update errors</string>
+    <string name="update_errors_none">The last library update had no errors.</string>
+    <!-- Bulk add -->
+    <string name="select_manga">Select</string>
+    <string name="skipped_n_already_in_library">%1$d skipped: already in your library</string>
+    <!-- Skipped pages -->
+    <string name="always_skip_page">Always skip this page</string>
+    <string name="page_will_be_skipped">This page will be skipped from now on</string>
+    <string name="page_cannot_be_skipped">This page is too plain to be recognised</string>
+    <string name="skipped_page">Skipped page · Show</string>
+    <string name="skipped_pages">Skipped pages</string>
+    <string name="skipped_pages_none">No pages are being skipped. Long press a page in the reader to add one.</string>
+    <string name="skipped_pages_remove_title">Stop skipping this page?</string>
     <!-- Broken sources -->
     <string name="broken_sources">Broken sources</string>
     <string name="broken_sources_explainer">Sources your library depends on that stopped working.
@@ -1493,6 +1523,23 @@
     <string name="release_widget_soon">Coming up next</string>
     <string name="release_widget_nothing">Nothing expected yet</string>
     <string name="appwidget_unavailable_locked">Widget not available when app lock is enabled</string>
+    <string name="appwidget_continue_reading_description">Jump back into your last series</string>
+    <string name="appwidget_quick_actions_description">Open your library, search, your last source or downloads</string>
+    <string name="appwidget_week_description">Chapters and reading time over the last 7 days</string>
+    <string name="appwidget_quick_actions">Shortcuts</string>
+    <string name="appwidget_your_week">Your week</string>
+    <string name="appwidget_last_7_days">In the last 7 days</string>
+    <string name="appwidget_reading_time_approx">About %s of reading</string>
+    <string name="appwidget_load_failed">Couldn\'t load.</string>
+    <string name="appwidget_open_app">Open the app</string>
+    <string name="appwidget_tap_to_unlock">Tap to unlock</string>
+    <string name="appwidget_nothing_read">Nothing read yet</string>
+    <string name="appwidget_nothing_read_hint">Open a chapter and it shows up here.</string>
+    <string name="appwidget_recently_read">Recently read</string>
+    <string name="appwidget_this_week">This week</string>
+    <string name="appwidget_updated_at">Updated: %s</string>
+    <string name="appwidget_no_updates">No new chapters yet</string>
+    <string name="appwidget_last_source">Last source</string>
 
     <!-- Miscellaneous -->
     <string name="add">Add</string>
@@ -1636,4 +1683,31 @@
     <string name="crash_screen_restart_application">Restart the application</string>
 
     <string name="refresh">Refresh</string>
+    <string name="auto_scroll">Auto-scroll</string>
+    <string name="auto_scroll_pace">Time per page</string>
+    <string name="auto_scroll_grace">Screen stays on at a stop for</string>
+    <string name="auto_scroll_timer">Sleep timer</string>
+    <string name="auto_scroll_timer_off">Off</string>
+    <string name="auto_scroll_adaptive">Time pages by the amount of text</string>
+    <string name="auto_scroll_seconds_format">%d seconds</string>
+    <string name="auto_scroll_minutes_format">%d minutes</string>
+    <string name="auto_scroll_paused">Paused. Resuming in 10 seconds</string>
+    <string name="auto_scroll_hold_to_stop">Hold to stop</string>
+    <string name="auto_scroll_next">Next chapter</string>
+    <string name="auto_scroll_continue">Keep reading</string>
+    <string name="auto_scroll_chapter_end">End of the chapter</string>
+    <string name="auto_scroll_timer_done">Sleep timer finished</string>
+    <string name="auto_scroll_page_failed">The page did not load</string>
+    <string name="auto_scroll_slept">Did you fall asleep?</string>
+    <string name="auto_scroll_slept_back">Back to page %d</string>
+    <string name="auto_scroll_off">Auto-scroll off</string>
+
+    <string name="personal_notes">Personal notes</string>
+    <string name="personal_notes_hint">Where you stopped, what you thought, who is who</string>
+    <string name="saved_pages">Saved pages</string>
+    <string name="no_saved_pages">No saved pages. Long press a page while reading to save it.</string>
+    <string name="bookmark_page">Bookmark page</string>
+    <string name="bookmark_first_page">Bookmark first page</string>
+    <string name="bookmark_second_page">Bookmark second page</string>
+    <string name="page_note_hint">Note (optional)</string>
 </resources>

@@ -88,11 +88,13 @@ import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.library.LibraryController
 import eu.kanade.tachiyomi.ui.library.broken.BrokenSourcesController
+import eu.kanade.tachiyomi.ui.library.errors.UpdateErrorsController
 import eu.kanade.tachiyomi.ui.library.calendar.ReleaseCalendarController
 import eu.kanade.tachiyomi.ui.library.compose.LibraryComposeController
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationListController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationProcedureConfig
+import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksController
 import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.more.OverflowDialog
 import eu.kanade.tachiyomi.ui.more.stats.StatsController
@@ -1155,6 +1157,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     router.pushController(BrokenSourcesController().withFadeTransaction())
                 }
             }
+            SHORTCUT_UPDATE_ERRORS -> {
+                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.lastOrNull()?.controller !is UpdateErrorsController) {
+                    router.pushController(UpdateErrorsController().withFadeTransaction())
+                }
+            }
             SHORTCUT_DOWNLOADS -> {
                 nav.selectedItemId = R.id.nav_recents
                 router.popToRoot()
@@ -1427,6 +1435,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         router.pushController(AboutController().withFadeTransaction())
     }
 
+    fun showSavedPages() {
+        router.pushController(PageBookmarksController().withFadeTransaction())
+    }
+
     fun showStats() {
         router.pushController(StatsController().withFadeTransaction())
     }
@@ -1675,6 +1687,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         const val SHORTCUT_READER_SETTINGS = "eu.kanade.tachiyomi.READER_SETTINGS"
         const val SHORTCUT_EXTENSIONS = "eu.kanade.tachiyomi.EXTENSIONS"
         const val SHORTCUT_BROKEN_SOURCES = "eu.kanade.tachiyomi.SHOW_BROKEN_SOURCES"
+        const val SHORTCUT_UPDATE_ERRORS = "eu.kanade.tachiyomi.SHOW_UPDATE_ERRORS"
         const val SHORTCUT_MIGRATE_REVIEW = "eu.kanade.tachiyomi.SHOW_MIGRATE_REVIEW"
 
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"

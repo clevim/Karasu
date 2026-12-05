@@ -4,8 +4,10 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import karasu.domain.chapter.ChapterRepository
+import karasu.domain.manga.ExcludedScanlatorsRepository
 import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.merged.interactor.MergedSources
+import karasu.domain.recommendation.TrackerExtrasStore
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.map
 
@@ -14,6 +16,8 @@ class GetChapter(
     private val mergedSources: MergedSources,
     private val getManga: GetManga,
     private val sourceManager: SourceManager,
+    private val excludedScanlators: ExcludedScanlatorsRepository,
+    private val extrasStore: TrackerExtrasStore,
 ) {
     /**
      * Chapters belonging to [mangaId] itself, never merged.
@@ -35,14 +39,20 @@ class GetChapter(
         .filter { it.isNotBlank() }
         .toSet()
 
-    suspend fun awaitAll(mangaId: Long, filterScanlators: Boolean): List<Chapter> {
-        val own = chapterRepository.getChapters(mangaId, filterScanlators).distinctChapters()
-        if (!mergedSources.hasMerges(mangaId)) return own
-        return mergeChapters(own, langOf(mangaId), chaptersFromMergedSources(mangaId, filterScanlators))
+    /** The reader's preferred scanlators for [mangaId], best first; empty when none was picked. */
+    suspend fun scanlatorOrder(mangaId: Long): List<String> = extrasStore.get(mangaId)?.scanlatorOrder.orEmpty()
+
+    suspend fun awaitAll(mangaId: Long, filterScanlators: Boolean): List<Chapter> =
+        merge(mangaId, chapterRepository.getChapters(mangaId, filterScanlators).distinctChapters(), filterScanlators)
+
+    private suspend fun merge(mangaId: Long, own: List<Chapter>, filterScanlators: Boolean): List<Chapter> {
+        val order = scanlatorOrder(mangaId)
+        if (!mergedSources.hasMerges(mangaId)) return mergeChapters(own, "", emptyList(), order)
+        return mergeChapters(own, langOf(mangaId), chaptersFromMergedSources(mangaId, filterScanlators), order)
     }
 
-    suspend fun awaitAll(manga: Manga, filterScanlators: Boolean? = null) =
-        awaitAll(manga.id!!, filterScanlators ?: (manga.filtered_scanlators?.isNotEmpty() == true))
+    suspend fun awaitAll(manga: Manga, filterScanlators: Boolean) =
+        awaitAll(manga.id!!, filterScanlators)
 
     /**
      * Both callers re-sort with `ChapterSort`, so the merged path can drop the query's own
@@ -50,7 +60,7 @@ class GetChapter(
      * eligible to be the next unread one.
      */
     suspend fun awaitUnread(mangaId: Long, filterScanlators: Boolean): List<Chapter> {
-        if (!mergedSources.hasMerges(mangaId)) {
+        if (!mergedSources.hasMerges(mangaId) && scanlatorOrder(mangaId).isEmpty()) {
             return chapterRepository.getUnread(mangaId, filterScanlators).distinctChapters()
         }
         return awaitAll(mangaId, filterScanlators).filterNot { it.read }
@@ -73,26 +83,26 @@ class GetChapter(
 
     fun subscribeAll(mangaId: Long, filterScanlators: Boolean) =
         chapterRepository.getChaptersAsFlow(mangaId, filterScanlators).map { raw ->
-            val own = raw.distinctChapters()
-            if (!mergedSources.hasMerges(mangaId)) {
-                own
-            } else {
-                mergeChapters(own, langOf(mangaId), chaptersFromMergedSources(mangaId, filterScanlators))
-            }
+            merge(mangaId, raw.distinctChapters(), filterScanlators)
         }
 
     private suspend fun chaptersFromMergedSources(
         mangaId: Long,
         filterScanlators: Boolean,
-    ): List<MergedChapters> = mergedSources.await(mangaId).filter { it.updatesEnabled }.mapNotNull { merge ->
-        // Each merged source keeps its own manga row, so its chapters sync and download
-        // under a real source of their own. Here we only borrow them for the reading list.
-        val childId = getManga.awaitByUrlAndSource(merge.url, merge.source)?.id ?: return@mapNotNull null
-        MergedChapters(
-            priority = merge.priority,
-            lang = sourceManager.getOrStub(merge.source).lang,
-            chapters = chapterRepository.getChapters(childId, filterScanlators),
-        )
+    ): List<MergedChapters> {
+        // Exclusions are saved on the library entry, and the query only matches a row's own manga.
+        val excluded = if (filterScanlators) excludedScanlators.getExcludedScanlators(mangaId) else emptySet()
+        return mergedSources.await(mangaId).filter { it.updatesEnabled }.mapNotNull { merge ->
+            // Each merged source keeps its own manga row, so its chapters sync and download
+            // under a real source of their own. Here we only borrow them for the reading list.
+            val childId = getManga.awaitByUrlAndSource(merge.url, merge.source)?.id ?: return@mapNotNull null
+            MergedChapters(
+                priority = merge.priority,
+                lang = sourceManager.getOrStub(merge.source).lang,
+                chapters = chapterRepository.getChapters(childId, filterScanlators)
+                    .filterNot { it.scanlator in excluded },
+            )
+        }
     }
 
     private suspend fun langOf(mangaId: Long): String =
@@ -129,13 +139,24 @@ private fun Chapter.numberKey(): Int = chapterNumberKey(chapter_number)
  * language — chapter 5 is chapter 5 whoever translated it. The losing languages are not thrown
  * away though: the surviving row lists them in [Chapter.alternates], which is what lets the
  * chapter list show a flag per language and offer the choice when the row is opened.
+ *
+ * A non-empty [order] (preferred scanlators, best first, exact names) outranks source priority,
+ * and the surviving row then lists the whole group in `alternates`, itself first, so read marks
+ * reach the hidden rows. Without merged sources, a number no listed group released keeps all its
+ * rows, as do unnumbered chapters.
  */
+// ponytail: collapses by number only, so multi-part or per-season chapters reusing a number
+// hide each other. Opt-in per series; group by name too if that bites.
 internal fun mergeChapters(
     own: List<Chapter>,
     ownLang: String,
     extra: List<MergedChapters>,
+    order: List<String> = emptyList(),
 ): List<Chapter> {
-    if (extra.isEmpty()) return own
+    if (extra.isEmpty() && order.isEmpty()) return own
+
+    val rankOf = order.withIndex().associate { it.value to it.index }
+    fun Ranked.rank() = rankOf[chapter.scanlator] ?: Int.MAX_VALUE
 
     val ranked = own.map { Ranked(OWN_PRIORITY, ownLang, it) } +
         extra.flatMap { merged -> merged.chapters.map { Ranked(merged.priority, merged.lang, it) } }
@@ -144,20 +165,29 @@ internal fun mergeChapters(
 
     val merged = numbered
         .groupBy { it.chapter.numberKey() }
-        .map { (_, group) ->
-            val ordered = group.sortedBy { it.priority }
-            // One entry per language: two sources in the same language are the same read, and
-            // offering to pick between them would be a choice about nothing.
-            val languages = ordered.distinctBy { it.lang }.map { it.chapter }
-            ordered.first().chapter.copy().apply {
-                // Read state lives on whichever row the user happened to open. OR it across
-                // the group so that reordering the sources later — which can change the
-                // winning row — never makes finished chapters look unread again.
-                read = group.any { it.chapter.read }
-                bookmark = group.any { it.chapter.bookmark }
-                if (languages.size > 1) alternates = languages
+        .flatMap { (_, group) ->
+            if (extra.isEmpty() && group.all { it.rank() == Int.MAX_VALUE }) {
+                return@flatMap group.map { it.chapter }
             }
+            val ordered = group.sortedWith(compareBy<Ranked> { it.rank() }.thenBy { it.priority })
+            // One entry per language: two sources in the same language are the same read, and
+            // offering to pick between them would be a choice about nothing. With a scanlator
+            // order the hidden rows are all kept, see above.
+            val alternates = if (order.isEmpty()) ordered.distinctBy { it.lang } else ordered
+            listOf(
+                ordered.first().chapter.copy().also { row ->
+                    // Read state lives on whichever row the user happened to open. OR it across
+                    // the group so that reordering the sources later — which can change the
+                    // winning row — never makes finished chapters look unread again.
+                    row.read = group.any { it.chapter.read }
+                    row.bookmark = group.any { it.chapter.bookmark }
+                    if (alternates.size > 1) row.alternates = alternates.map { it.chapter }
+                },
+            )
         }
+
+    // A single source's own list: nothing to match across, and its order still means something.
+    if (extra.isEmpty()) return (merged + unnumbered.map { it.chapter }).sortedBy { it.source_order }
 
     // An unrecognised number has nothing to be grouped by, so these are matched on their name
     // instead: one row per distinct title, from the highest-priority source that has it. They used

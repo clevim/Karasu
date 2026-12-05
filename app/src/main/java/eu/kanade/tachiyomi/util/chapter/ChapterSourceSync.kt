@@ -19,6 +19,7 @@ import karasu.domain.chapter.interactor.UpdateChapter
 import karasu.domain.chapter.models.ChapterUpdate
 import karasu.domain.chapter.services.ChapterRecognition
 import karasu.domain.library.LibraryPreferences
+import karasu.domain.manga.interactor.GetExcludedScanlators
 import karasu.domain.manga.interactor.UpdateManga
 import karasu.domain.manga.models.MangaUpdate
 
@@ -42,6 +43,7 @@ suspend fun syncChaptersWithSource(
     updateManga: UpdateManga = Injekt.get(),
     handler: DatabaseHandler = Injekt.get(),
     libraryPreferences: LibraryPreferences = Injekt.get(),
+    getExcludedScanlators: GetExcludedScanlators = Injekt.get(),
 ): Pair<List<Chapter>, List<Chapter>> {
     if (rawSourceChapters.isEmpty()) {
         throw Exception("No chapters found")
@@ -242,7 +244,7 @@ suspend fun syncChaptersWithSource(
         updateManga.await(MangaUpdate(manga.id!!, lastUpdate = manga.last_update))
     }
 
-    val filteredScanlators = ChapterUtil.getScanlators(manga.filtered_scanlators).toHashSet()
+    val filteredScanlators = manga.id?.let { getExcludedScanlators.await(it) }.orEmpty()
 
     return Pair(
         updatedToAdd.filterNot {

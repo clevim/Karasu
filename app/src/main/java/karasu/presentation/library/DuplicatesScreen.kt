@@ -1,0 +1,174 @@
+package karasu.presentation.library
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.domain.manga.models.Manga
+import karasu.domain.manga.duplicates.DuplicateGroup
+import karasu.domain.manga.models.cover
+import karasu.i18n.MR
+import karasu.presentation.manga.components.MangaCover
+import karasu.presentation.manga.components.MangaCoverRatio
+
+data class DuplicateEntry(
+    val manga: Manga,
+    val sourceName: String,
+    val chapters: Int,
+    val mergedSources: Set<Long>,
+)
+
+@Composable
+fun DuplicatesScreen(
+    groups: List<DuplicateGroup<DuplicateEntry>>?,
+    onOpen: (DuplicateEntry) -> Unit,
+    onMerge: (keeper: DuplicateEntry, duplicate: DuplicateEntry) -> Unit,
+    onRemove: (DuplicateEntry) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Column {
+                Text(
+                    text = stringResource(MR.strings.duplicates),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                )
+                Text(
+                    text = stringResource(
+                        when {
+                            groups == null -> MR.strings.loading
+                            groups.isEmpty() -> MR.strings.duplicates_none
+                            else -> MR.strings.duplicates_explainer
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+
+        items(groups.orEmpty(), key = { group -> group.entries.first().manga.id!! }) { group ->
+            DuplicateCard(group, onOpen, onMerge, onRemove)
+        }
+    }
+}
+
+@Composable
+private fun DuplicateCard(
+    group: DuplicateGroup<DuplicateEntry>,
+    onOpen: (DuplicateEntry) -> Unit,
+    onMerge: (keeper: DuplicateEntry, duplicate: DuplicateEntry) -> Unit,
+    onRemove: (DuplicateEntry) -> Unit,
+) {
+    var picked by remember { mutableStateOf<Long?>(null) }
+    val keeper = group.entries.find { it.manga.id == picked } ?: group.entries.maxBy { it.chapters }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
+    ) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
+            Text(
+                text = stringResource(
+                    if (group.sameId) MR.strings.duplicates_same_id else MR.strings.duplicates_same_title,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            group.entries.forEach { entry ->
+                val isKeeper = entry === keeper
+                // One link per source: such a copy can only be removed.
+                val canMerge = entry.manga.source != keeper.manga.source &&
+                    entry.manga.source !in keeper.mergedSources
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpen(entry) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MangaCover(
+                        data = entry.manga.cover(),
+                        ratio = MangaCoverRatio.BOOK,
+                        contentDescription = entry.manga.title,
+                        modifier = Modifier.width(56.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.manga.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${entry.sourceName} • ${stringResource(MR.strings.chapters)}: ${entry.chapters}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (!isKeeper) {
+                            Row {
+                                TextButton(onClick = { onMerge(keeper, entry) }, enabled = canMerge) {
+                                    Text(stringResource(MR.strings.duplicates_merge))
+                                }
+                                TextButton(onClick = { onRemove(entry) }) {
+                                    Text(stringResource(MR.strings.remove))
+                                }
+                            }
+                            if (!canMerge) {
+                                Text(
+                                    text = stringResource(MR.strings.duplicates_same_source),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = stringResource(MR.strings.duplicates_keep),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    RadioButton(selected = isKeeper, onClick = { picked = entry.manga.id })
+                }
+            }
+        }
+    }
+}

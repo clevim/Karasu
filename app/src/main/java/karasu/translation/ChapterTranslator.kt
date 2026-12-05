@@ -566,7 +566,7 @@ class ChapterTranslator(private val context: Context) {
      * once the detector has scaled it down to its working size, is a few pixels high — which is
      * why long strips came back as gibberish. Slicing bounds both.
      */
-    private fun recognizePage(bytes: ByteArray, recognizer: TextRecognizer, rtl: Boolean): PageTranslation? {
+    internal fun recognizePage(bytes: ByteArray, recognizer: TextRecognizer, rtl: Boolean): PageTranslation? {
         // The deprecated overload on purpose: the replacement was added in API 31 and this app
         // ships to API 26. Do not "fix" the warning without a version branch.
         @Suppress("DEPRECATION")

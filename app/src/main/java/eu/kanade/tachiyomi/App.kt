@@ -153,9 +153,8 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             .onEach { ImageUtil.hardwareBitmapThreshold = it }
             .launchIn(scope)
 
-        scope.launchIO {
-            with(TachiyomiWidgetManager()) { this@App.init() }
-        }
+        // Redraws the widgets now and again whenever the theme changes, so they match the app.
+        TachiyomiWidgetManager.watchTheme(this, scope, preferences)
 
         // The release estimator changed since these estimates were written: redo them once.
         if (preferences.releaseEstimateVersion().get() != ReleaseEstimate.ESTIMATOR_VERSION) {

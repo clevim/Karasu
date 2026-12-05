@@ -48,6 +48,7 @@ import kotlinx.coroutines.GlobalScope
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import karasu.domain.category.interactor.GetCategories
+import karasu.domain.library.bulkAddable
 import karasu.domain.category.interactor.SetMangaCategories
 import karasu.domain.chapter.interactor.GetChapter
 import karasu.domain.manga.interactor.GetManga
@@ -145,6 +146,37 @@ suspend fun List<Manga>.moveCategories(
             false,
         ) {
             onMangaMoved()
+        }.show()
+    }
+}
+
+/** Adds every pick not already in the library, asking for categories once. */
+suspend fun List<Manga>.addToLibrary(
+    activity: Activity,
+    onAdded: (List<Manga>) -> Unit,
+    onMoved: () -> Unit,
+) {
+    val getManga: GetManga = Injekt.get()
+    val picks = bulkAddable { getManga.awaitDuplicateFavorite(it.title, it.source) != null }
+    val skipped = distinctBy { it.id }.size - picks.size
+    val categories = Injekt.get<GetCategories>().await()
+    val defaultCategoryId = Injekt.get<PreferencesHelper>().defaultCategory().get()
+
+    withUIContext {
+        if (skipped > 0) activity.toast(activity.getString(MR.strings.skipped_n_already_in_library, skipped))
+        if (picks.isEmpty()) return@withUIContext
+        SetCategoriesSheet(
+            activity,
+            picks,
+            categories.toMutableList(),
+            categories.map {
+                if (it.id == defaultCategoryId) TriStateCheckBox.State.CHECKED else TriStateCheckBox.State.UNCHECKED
+            }.toTypedArray(),
+            true,
+        ) {
+            (activity as? MainActivity)?.showNotificationPermissionPrompt()
+            picks.forEach { it.autoAddTrack(onMoved) }
+            onAdded(picks)
         }.show()
     }
 }

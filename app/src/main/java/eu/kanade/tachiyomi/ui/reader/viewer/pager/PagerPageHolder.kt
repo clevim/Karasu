@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.util.view.backgroundColor
 import eu.kanade.tachiyomi.util.view.isVisibleOnScreen
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
 import karasu.domain.translation.TranslationPreferences
+import karasu.reader.SkippedPages
 import karasu.translation.presentation.PagerTranslationsView
 import java.io.InputStream
 import kotlin.math.min
@@ -463,6 +464,10 @@ class PagerPageHolder(
         val streamFn2 = extraPage?.stream
 
         try {
+            // Never in double page mode: skipping one half would take the other with it.
+            if (page.isSkipped == null && extraPage == null && !viewer.config.doublePages) {
+                page.isSkipped = withIOContext { SkippedPages(context).isSkipped(streamFn) }
+            }
             val (source, isAnimated) = withIOContext {
                 streamFn().buffered(16).use { source1 ->
                     if (extraPage != null) {
@@ -515,6 +520,8 @@ class PagerPageHolder(
                         pageView?.background = page.bg
                     }
                 }
+                // The answer may arrive after the page was already turned to.
+                if (extraPage == null) viewer.skipIfCurrent(page)
             }
         } catch (e: Throwable) {
             val logMsg = "Failed to set reader page image"

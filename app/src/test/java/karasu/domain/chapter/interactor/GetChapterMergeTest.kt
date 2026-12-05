@@ -225,6 +225,23 @@ class GetChapterMergeTest {
         assertTrue(merged.single().read, "read on the copy that loses is not lost")
     }
 
+    @Test
+    fun `scanlator order picks the preferred group, falls back, and keeps read marks`() {
+        val own = listOf(
+            chapter("a/1", 1f).apply { scanlator = "A"; source_order = 1 },
+            chapter("b/1", 1f).apply { scanlator = "B"; source_order = 2; read = true },
+            chapter("b/2", 2f).apply { scanlator = "B"; source_order = 0 },
+            chapter("c/3", 3f).apply { scanlator = "C"; source_order = 3 },
+            chapter("d/3", 3f).apply { scanlator = "D"; source_order = 4 },
+        )
+
+        val merged = mergeChapters(own, "en", emptyList(), order = listOf("A", "B"))
+
+        assertEquals(listOf("b/2", "a/1", "c/3", "d/3"), merged.map { it.url }, "source order is kept")
+        assertTrue(merged.first { it.url == "a/1" }.read, "read on the hidden group's row")
+        assertEquals(listOf("a/1", "b/1"), merged.first { it.url == "a/1" }.alternates.map { it.url })
+    }
+
     private fun chapters(prefix: String, range: IntRange): List<Chapter> =
         range.map { chapter("$prefix/$it", it.toFloat()) }
 

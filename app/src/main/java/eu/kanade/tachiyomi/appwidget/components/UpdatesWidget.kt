@@ -1,76 +1,77 @@
 package eu.kanade.tachiyomi.appwidget.components
 
-import android.content.Intent
-import android.graphics.Bitmap
+import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CircularProgressIndicator
-import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
-import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.text.Text
-import eu.kanade.tachiyomi.appwidget.ContainerModifier
-import eu.kanade.tachiyomi.appwidget.util.calculateRowAndColumnCount
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.appwidget.RefreshWidgetsAction
+import eu.kanade.tachiyomi.appwidget.util.coverGrid
+import eu.kanade.tachiyomi.appwidget.util.hasHeader
+import eu.kanade.tachiyomi.appwidget.util.inner
 import eu.kanade.tachiyomi.appwidget.util.stringResource
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.main.SearchActivity
+import java.text.DateFormat
 import karasu.i18n.MR
-import karasu.presentation.core.Constants
+
+class UpdatesWidgetData(val covers: List<CoverItem>, val updatedAt: Long)
+
+private val HeaderHeight = 28.dp
+private val FooterHeight = 20.dp
 
 @Composable
-fun UpdatesWidget(data: List<Pair<Long, Bitmap?>>?) {
-    val (rowCount, columnCount) = LocalSize.current.calculateRowAndColumnCount()
-    val mainIntent = Intent(LocalContext.current, MainActivity::class.java).setAction(Constants.SHORTCUT_RECENTS)
-        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    Column(
-        modifier = ContainerModifier.clickable(actionStartActivity(mainIntent)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (data == null) {
-            CircularProgressIndicator()
-        } else if (data.isEmpty()) {
-            Text(text = stringResource(MR.strings.no_recent_read_updated_manga))
-        } else {
-            (0 until rowCount).forEach { i ->
-                val coverRow = (0 until columnCount).mapNotNull { j ->
-                    data.getOrNull(j + (i * columnCount))
-                }
-                if (coverRow.isNotEmpty()) {
-                    Row(
-                        modifier = GlanceModifier
-                            .padding(vertical = 4.dp)
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        coverRow.forEach { (mangaId, cover) ->
-                            Box(
-                                modifier = GlanceModifier
-                                    .padding(horizontal = 3.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val intent = SearchActivity.openMangaIntent(LocalContext.current, mangaId, true)
-                                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                                    // https://issuetracker.google.com/issues/238793260
-                                    .addCategory(mangaId.toString())
-                                UpdatesMangaCover(
-                                    modifier = GlanceModifier.clickable(actionStartActivity(intent)),
-                                    cover = cover,
-                                )
-                            }
-                        }
-                    }
-                }
+fun UpdatesWidget(data: UpdatesWidgetData) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val chrome = hasHeader(size)
+    val inner = size.inner()
+    val grid = coverGrid(inner.width, inner.height - if (chrome) HeaderHeight + FooterHeight else 0.dp)
+
+    WidgetContainer(intent = appIntent(context, MainActivity.SHORTCUT_RECENTLY_UPDATED)) {
+        if (chrome) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().padding(bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(MR.strings.updates), style = titleStyle(), modifier = GlanceModifier.defaultWeight())
+                Image(
+                    provider = ImageProvider(R.drawable.ic_refresh_24dp),
+                    contentDescription = stringResource(MR.strings.refresh),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                    modifier = GlanceModifier.size(20.dp).clickable(actionRunCallback<RefreshWidgetsAction>()),
+                )
             }
+        }
+        if (data.covers.isEmpty()) {
+            Text(stringResource(MR.strings.appwidget_no_updates), style = bodyStyle())
+        } else {
+            CoverGridView(data.covers, grid)
+        }
+        if (chrome && data.updatedAt > 0) {
+            Text(
+                stringResource(
+                    MR.strings.appwidget_updated_at,
+                    // A time rather than "20 min ago": the widget is not redrawn as the minutes pass.
+                    DateUtils.formatSameDayTime(data.updatedAt, System.currentTimeMillis(), DateFormat.SHORT, DateFormat.SHORT),
+                ),
+                style = bodyStyle(),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(top = 4.dp),
+            )
         }
     }
 }

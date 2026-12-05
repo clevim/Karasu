@@ -94,6 +94,21 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_notify_after"
+        android:title="@string/notify_after"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_personal_notes"
+        android:title="@string/personal_notes"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_saved_pages"
+        android:title="@string/saved_pages"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_translation"
         android:icon="@drawable/ic_translate_24dp"
         android:title="@string/translation"

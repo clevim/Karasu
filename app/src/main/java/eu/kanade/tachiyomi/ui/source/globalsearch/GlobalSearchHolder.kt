@@ -85,6 +85,8 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
     @SuppressLint("NotifyDataSetChanged")
     fun updateAll() = mangaAdapter.notifyDataSetChanged()
 
+    fun showPicks() = mangaAdapter.allBoundViewHolders.forEach { (it as? GlobalSearchMangaHolder)?.showPick() }
+
     /**
      * Called from the presenter when a manga is initialized.
      *

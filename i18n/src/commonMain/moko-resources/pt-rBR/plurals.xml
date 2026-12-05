@@ -33,6 +33,18 @@
         <item quantity="many">%1$s capítulos</item>
         <item quantity="other">%1$s capítulos</item>
     </plurals>
+
+    <plurals name="appwidget_series_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
+
+    <plurals name="appwidget_unread_chapters">
+        <item quantity="one">%1$d não lido</item>
+        <item quantity="many">%1$d não lidos</item>
+        <item quantity="other">%1$d não lidos</item>
+    </plurals>
     <plurals name="category_plural">
         <item quantity="one">%d categoria</item>
         <item quantity="many">%d categorias</item>

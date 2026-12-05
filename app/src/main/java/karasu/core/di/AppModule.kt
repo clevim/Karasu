@@ -35,6 +35,8 @@ import uy.kohesive.injekt.api.get
 import karasu.data.AndroidDatabaseHandler
 import karasu.data.Database
 import karasu.data.DatabaseHandler
+import karasu.data.manga.MangaNotes
+import karasu.data.manga.PageBookmarks
 import karasu.domain.SplashState
 import karasu.domain.storage.StorageManager
 import karasu.translation.TranslationManager
@@ -133,6 +135,9 @@ fun appModule(app: Application) = module {
     single { TranslationManager(app) }
     single { TranslationCache(get()) }
     single { TranslationContexts(get()) }
+
+    single { MangaNotes(get()) }
+    single { PageBookmarks(get(), app) }
 
     single { CustomMangaManager(app) }
 

@@ -228,7 +228,7 @@ private fun BreakageKind.label() = when (this) {
 }
 
 /** Null when there is nothing useful to add beyond the raw message. */
-private fun FailureCause.label() = when (this) {
+internal fun FailureCause.label() = when (this) {
     FailureCause.OUTDATED_EXTENSION -> MR.strings.broken_cause_outdated_extension
     FailureCause.SOURCE_REFUSED -> MR.strings.broken_cause_source_refused
     FailureCause.UNKNOWN -> null

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.settings
 import android.content.Context
 import android.util.AttributeSet
 import androidx.core.view.isVisible
+import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
 import eu.kanade.tachiyomi.databinding.ReaderGeneralLayoutBinding
@@ -11,6 +12,8 @@ import eu.kanade.tachiyomi.util.bindToPreference
 import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.widget.BaseReaderSettingsView
+import eu.kanade.tachiyomi.widget.MaterialSpinnerView
+import karasu.i18n.MR
 import karasu.domain.translation.TranslationPreferences
 import karasu.util.lang.getString
 import uy.kohesive.injekt.injectLazy
@@ -77,7 +80,38 @@ class ReaderGeneralView @JvmOverloads constructor(context: Context, attrs: Attri
             (context as ReaderActivity).viewModel.setTranslationsEnabled(isChecked)
         }
 
+        initAutoScroll()
         updatePrefs()
+    }
+
+    private fun initAutoScroll() {
+        // Through the context, for the same reason as the translation switch above.
+        val reader = context as ReaderActivity
+        binding.autoScroll.isChecked = reader.autoScroll.isOn
+        binding.autoScroll.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) reader.autoScroll.start() else reader.autoScroll.stop(userAwake = true)
+        }
+        binding.autoScrollAdaptive.bindToPreference(readerPreferences.autoScrollAdaptive())
+        bindChoices(binding.autoScrollPace, readerPreferences.autoScrollSeconds(), listOf(6, 8, 12, 16, 20, 30)) {
+            context.getString(MR.strings.auto_scroll_seconds_format, it)
+        }
+        bindChoices(binding.autoScrollGrace, readerPreferences.autoScrollGraceSeconds(), listOf(30, 60, 120, 300)) {
+            context.getString(MR.strings.auto_scroll_seconds_format, it)
+        }
+        bindChoices(binding.autoScrollTimer, readerPreferences.autoScrollTimerMinutes(), listOf(0, 15, 30, 45, 60)) {
+            if (it == 0) context.getString(MR.strings.auto_scroll_timer_off) else context.getString(MR.strings.auto_scroll_minutes_format, it)
+        }
+    }
+
+    private fun bindChoices(
+        spinner: MaterialSpinnerView,
+        preference: Preference<Int>,
+        values: List<Int>,
+        label: (Int) -> String,
+    ) {
+        spinner.setEntries(values.map(label))
+        spinner.setSelection(values.indexOf(preference.get()).coerceAtLeast(0))
+        spinner.onItemSelectedListener = { preference.set(values[it]) }
     }
 
     /**

@@ -61,7 +61,7 @@ class MergedSourceSync(
 
         // A merged source gaining a chapter the manga already has changes nothing the user
         // can see, so only the rows that survive the merge count as new.
-        val shown = getChapter.awaitAll(mangaId, false).mapNotNull { it.id }.toSet()
+        val shown = getChapter.awaitAll(mangaId, true).mapNotNull { it.id }.toSet()
         return added.filter { it.id in shown }
     }
 

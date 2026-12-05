@@ -73,6 +73,24 @@
     <string name="move_to_categories">Mover para categorias</string>
     <string name="category_with_name_exists">Já existe uma categoria com este nome!</string>
     <string name="category_deleted">Categoria excluída</string>
+    <!-- Notify every N chapters -->
+    <string name="notify_after">Notificar após…</string>
+    <string name="notify_every_chapter">A cada capítulo</string>
+    <string name="notify_every_n_chapters">A cada %1$d capítulos</string>
+    <!-- Update errors -->
+    <string name="update_errors">Erros de atualização</string>
+    <string name="update_errors_none">A última atualização da biblioteca não teve erros.</string>
+    <!-- Bulk add -->
+    <string name="select_manga">Selecionar</string>
+    <string name="skipped_n_already_in_library">%1$d ignorados: já estão na sua biblioteca</string>
+    <!-- Skipped pages -->
+    <string name="always_skip_page">Sempre pular esta página</string>
+    <string name="page_will_be_skipped">Esta página será pulada daqui em diante</string>
+    <string name="page_cannot_be_skipped">Esta página é lisa demais para ser reconhecida</string>
+    <string name="skipped_page">Página pulada · Mostrar</string>
+    <string name="skipped_pages">Páginas puladas</string>
+    <string name="skipped_pages_none">Nenhuma página está sendo pulada. Toque e segure uma página no leitor para adicionar.</string>
+    <string name="skipped_pages_remove_title">Parar de pular esta página?</string>
     <!-- Broken sources -->
     <string name="broken_sources">Fontes quebradas</string>
     <string name="broken_sources_explainer">Fontes de que sua biblioteca depende e que pararam de
@@ -1251,6 +1269,18 @@
     <string name="log_out_from_">Sair de %1$s\?</string>
     <string name="remove_from_">Remover de %1$s</string>
     <string name="filter_groups">Filtrar grupos de scanlators</string>
+    <string name="scanlator_priority">Prioridade de scanlators</string>
+    <string name="scanlator_priority_hint">Toque num grupo para levá-lo ao topo</string>
+    <string name="duplicates">Duplicados na biblioteca</string>
+    <string name="duplicates_none">Nenhuma série aparece duas vezes na sua biblioteca.</string>
+    <string name="duplicates_explainer">Parecem ser a mesma série. Confira antes: escolha qual manter e depois junte ou remova as outras. Os downloads não são apagados.</string>
+    <string name="duplicates_same_id">Mesmo id</string>
+    <string name="duplicates_same_title">Mesmo título</string>
+    <string name="duplicates_keep">Mantido</string>
+    <string name="duplicates_merge">Juntar ao mantido</string>
+    <string name="duplicates_same_source">O item mantido já tem esta fonte, então este só pode ser removido.</string>
+    <string name="duplicates_merge_confirm">Juntar “%1$s” (%2$s) a “%3$s” (%4$s)? Ele sai da biblioteca e a fonte dele é adicionada ao item mantido.</string>
+    <string name="duplicates_remove_confirm">Remover “%1$s” (%2$s) da biblioteca? Os downloads são mantidos.</string>
     <string name="cannot_remove_tracking_while_offline">Monitorador não pode ser removido do %1$s enquanto offline</string>
     <string name="notification_size_warning">Grandes atualizações podem levar ao aumento do uso da bateria e as fontes a ficarem lentas. Toque para saber mais.</string>
     <string name="channel_errors">Erros</string>
@@ -1397,6 +1427,23 @@
     <string name="release_widget_soon">A seguir</string>
     <string name="release_widget_nothing">Nada previsto ainda</string>
     <string name="appwidget_unavailable_locked">Widget não disponível quando o bloqueio do aplicativo está habilitado</string>
+    <string name="appwidget_continue_reading_description">Volte para a última série que você leu</string>
+    <string name="appwidget_quick_actions_description">Abra a biblioteca, a busca, a última fonte ou os downloads</string>
+    <string name="appwidget_week_description">Capítulos e tempo de leitura nos últimos 7 dias</string>
+    <string name="appwidget_quick_actions">Atalhos</string>
+    <string name="appwidget_your_week">Sua semana</string>
+    <string name="appwidget_last_7_days">Nos últimos 7 dias</string>
+    <string name="appwidget_reading_time_approx">Cerca de %s de leitura</string>
+    <string name="appwidget_load_failed">Não foi possível carregar.</string>
+    <string name="appwidget_open_app">Abrir o app</string>
+    <string name="appwidget_tap_to_unlock">Toque para desbloquear</string>
+    <string name="appwidget_nothing_read">Nada lido ainda</string>
+    <string name="appwidget_nothing_read_hint">Abra um capítulo e ele aparece aqui.</string>
+    <string name="appwidget_recently_read">Lidos há pouco</string>
+    <string name="appwidget_this_week">Esta semana</string>
+    <string name="appwidget_updated_at">Atualizado: %s</string>
+    <string name="appwidget_no_updates">Nenhum capítulo novo ainda</string>
+    <string name="appwidget_last_source">Última fonte</string>
     <string name="mean_tracking_score">Significa pontuação de rastreamento</string>
     <string name="failed_to_update_">Falha na atualização de %1$s</string>
     <string name="show_more_chapters">Mostrar mais capítulos</string>
@@ -1540,4 +1587,31 @@
     <string name="auto_migration_day">Dia</string>
     <string name="auto_migration_daily">Todo dia</string>
     <string name="auto_migration_off">Desligado</string>
+    <string name="auto_scroll">Rolagem automática</string>
+    <string name="auto_scroll_pace">Tempo por página</string>
+    <string name="auto_scroll_grace">Manter a tela ao parar por</string>
+    <string name="auto_scroll_timer">Temporizador de sono</string>
+    <string name="auto_scroll_timer_off">Desligado</string>
+    <string name="auto_scroll_adaptive">Ajustar o tempo pela quantidade de texto</string>
+    <string name="auto_scroll_seconds_format">%d segundos</string>
+    <string name="auto_scroll_minutes_format">%d minutos</string>
+    <string name="auto_scroll_paused">Pausado. Retoma em 10 segundos</string>
+    <string name="auto_scroll_hold_to_stop">Segure para parar</string>
+    <string name="auto_scroll_next">Próximo capítulo</string>
+    <string name="auto_scroll_continue">Continuar lendo</string>
+    <string name="auto_scroll_chapter_end">Fim do capítulo</string>
+    <string name="auto_scroll_timer_done">Temporizador de sono encerrado</string>
+    <string name="auto_scroll_page_failed">A página não carregou</string>
+    <string name="auto_scroll_slept">Você dormiu lendo?</string>
+    <string name="auto_scroll_slept_back">Voltar à página %d</string>
+    <string name="auto_scroll_off">Rolagem automática desligada</string>
+
+    <string name="personal_notes">Notas pessoais</string>
+    <string name="personal_notes_hint">Onde você parou, o que achou, quem é quem</string>
+    <string name="saved_pages">Páginas salvas</string>
+    <string name="no_saved_pages">Nenhuma página salva. Toque e segure uma página durante a leitura para salvá-la.</string>
+    <string name="bookmark_page">Marcar página</string>
+    <string name="bookmark_first_page">Marcar primeira página</string>
+    <string name="bookmark_second_page">Marcar segunda página</string>
+    <string name="page_note_hint">Nota (opcional)</string>
 </resources>

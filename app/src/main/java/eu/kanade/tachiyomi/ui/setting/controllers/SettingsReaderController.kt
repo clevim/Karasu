@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.util.view.activityBinding
+import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import uy.kohesive.injekt.injectLazy
 import eu.kanade.tachiyomi.ui.setting.infoPreference
 import karasu.domain.ui.settings.ReaderPreferences
@@ -193,6 +194,10 @@ class SettingsReaderController : SettingsLegacyController() {
             switchPreference {
                 bindTo(preferences.skipDupe())
                 titleRes = MR.strings.skip_dupe_chapters
+            }
+            preference {
+                titleRes = MR.strings.skipped_pages
+                onClick { router.pushController(SkippedPagesController().withFadeTransaction()) }
             }
             switchPreference {
                 key = Keys.alwaysShowChapterTransition

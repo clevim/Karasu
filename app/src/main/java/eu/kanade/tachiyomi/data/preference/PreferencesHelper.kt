@@ -261,6 +261,12 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     /** JSON object of chapter id to how far into its last read page the reader was (0..1). */
     fun readerPageOffsets() = preferenceStore.getString("reader_page_offsets", "{}")
 
+    /** JSON object of manga id to how many new chapters it takes to be notified. */
+    fun notifyThresholds() = preferenceStore.getString(Preference.appStateKey("notify_thresholds"), "{}")
+
+    /** JSON object of manga id to error message, from the last chapter update run. */
+    fun lastUpdateErrors() = preferenceStore.getString(Preference.appStateKey("last_update_errors"), "{}")
+
     /** Hour of the day the recommendations are rebuilt, or -1 for never. */
     fun recommendationHour() = preferenceStore.getInt("recommendation_hour", 3)
 

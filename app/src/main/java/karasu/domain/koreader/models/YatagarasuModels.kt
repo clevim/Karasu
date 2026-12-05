@@ -118,6 +118,9 @@ data class SyncManga(
     val mergedSources: List<SyncMergedSource> = emptyList(),
     val chapters: List<SyncChapter> = emptyList(),
     val tracks: List<SyncTrack> = emptyList(),
+    /** The user's personal notes; the newer [notesUpdatedAt] wins, a blank one included. */
+    val notes: String = "",
+    val notesUpdatedAt: Long = 0L,
 )
 
 @Serializable

@@ -1,5 +1,6 @@
 package karasu.translation
 
+import karasu.translation.recognizer.TextRecognizer
 import android.content.Context
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.database.models.Chapter
@@ -31,6 +32,10 @@ class TranslationManager(context: Context) {
     private val sourceManager: SourceManager by injectLazy()
 
     private val translator = ChapterTranslator(context)
+
+    /** One page's text, without translating it. Blocking: call off the main thread. */
+    fun readPageText(bytes: ByteArray, recognizer: TextRecognizer): PageTranslation? =
+        translator.recognizePage(bytes, recognizer, rtl = false)
     private val cache: TranslationCache by injectLazy()
     private val preferences: TranslationPreferences by injectLazy()
 

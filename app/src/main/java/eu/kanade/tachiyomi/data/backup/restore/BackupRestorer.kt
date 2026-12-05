@@ -99,9 +99,6 @@ class BackupRestorer(
                         errors.add(Date() to "${manga.title} [$sourceName]: ${e.message}")
                     },
                 )
-                if (it.notes.isNotBlank()) {
-                    errors.add(Date() to "${it.title}: notes not imported, this app has no notes. They were: ${it.notes}")
-                }
             }
         }
         // TODO: optionally trigger online library + tracker update

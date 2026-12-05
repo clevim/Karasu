@@ -166,7 +166,7 @@ class ChaptersSortBottomSheet(controller: MangaDetailsController) :
         binding.filterGroupsButton.setOnClickListener {
             val scanlators = presenter.allChapterScanlators.toList()
             val filteredScanlators =
-                presenter.manga.filtered_scanlators?.let { ChapterUtil.getScanlators(it) }.orEmpty()
+                presenter.excludedScanlators
                     .filter { it in scanlators }
                     .toMutableSet()
             val preselected = scanlators.map { it in filteredScanlators }.toBooleanArray()
@@ -195,6 +195,27 @@ class ChaptersSortBottomSheet(controller: MangaDetailsController) :
                     setOnDismissListener { alertDialog = null }
                 }
         }
+
+        binding.scanlatorPriorityButton.isVisible = presenter.allChapterScanlators.size > 1
+        binding.scanlatorPriorityButton.setOnClickListener { showScanlatorPriority() }
+    }
+
+    /** Tapping a group moves it to the top; the dialog comes back so more can be arranged. */
+    private fun showScanlatorPriority() {
+        val order = presenter.scanlatorOrder
+        val scanlators = order + (presenter.allChapterScanlators - order.toSet()).sorted()
+        val items = scanlators.mapIndexed { i, name -> if (order.isEmpty()) name else "${i + 1}. $name" }
+        activity.materialAlertDialog()
+            .setTitle(MR.strings.scanlator_priority_hint)
+            .setItems(items.toTypedArray<CharSequence>()) { _, pos ->
+                presenter.setScanlatorOrder(listOf(scanlators[pos]) + (scanlators - scanlators[pos]))
+                showScanlatorPriority()
+            }
+            .setPositiveButton(AR.string.ok, null)
+            .setNeutralButton(MR.strings.reset) { _, _ ->
+                presenter.setScanlatorOrder(emptyList())
+            }
+            .show()
     }
 
     private fun setHideTitleListener() {

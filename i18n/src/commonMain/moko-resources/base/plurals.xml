@@ -34,6 +34,16 @@
         <item quantity="other">%1$s chapters</item>
     </plurals>
 
+    <plurals name="appwidget_series_count">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+
+    <plurals name="appwidget_unread_chapters">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
+
     <plurals name="missing_chapters_count">
         <item quantity="one">%1$s missing</item>
         <item quantity="other">%1$s missing</item>

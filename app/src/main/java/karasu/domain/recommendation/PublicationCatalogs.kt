@@ -142,22 +142,6 @@ class CheckPublication(
         }
     }
 
-    /** The ids of the trackers the reader bound: their own word on which series it is. */
-    private fun boundIds(tracks: List<Track>): Map<String, String> = tracks.mapNotNull { track ->
-        when (track.sync_id) {
-            TrackManager.ANILIST -> ExternalIds.ANILIST
-            TrackManager.MYANIMELIST -> ExternalIds.MAL
-            TrackManager.KITSU -> ExternalIds.KITSU
-            TrackManager.MANGA_UPDATES -> ExternalIds.MANGA_UPDATES
-            else -> null
-        }?.let { it to track.media_id.toString() }
-    }.toMap()
-
-    /** The ids earlier lookups found. MangaBaka files MangaUpdates ids in either base; decimal is what the API takes. */
-    private fun learnedIds(before: TrackerExtra?): Map<String, String> = before?.ids.orEmpty().mapValues { (key, value) ->
-        if (key == ExternalIds.MANGA_UPDATES) (value.toLongOrNull() ?: value.toLongOrNull(36))?.toString() ?: value else value
-    }
-
     /**
      * What kind of comic the source says it is, only when it says: [seriesType] falls back to
      * manga for an entry with no tags at all, and that is no evidence against a manhwa.
@@ -495,6 +479,22 @@ internal fun String.titleKey(): String = Normalizer.normalize(trim().replace(QUA
     .replace(Regex("\\p{M}+"), "")
     .lowercase()
     .filter { it.isLetterOrDigit() }
+
+/** The ids of the trackers the reader bound: their own word on which series it is. */
+internal fun boundIds(tracks: List<Track>): Map<String, String> = tracks.mapNotNull { track ->
+    when (track.sync_id) {
+        TrackManager.ANILIST -> ExternalIds.ANILIST
+        TrackManager.MYANIMELIST -> ExternalIds.MAL
+        TrackManager.KITSU -> ExternalIds.KITSU
+        TrackManager.MANGA_UPDATES -> ExternalIds.MANGA_UPDATES
+        else -> null
+    }?.let { it to track.media_id.toString() }
+}.toMap()
+
+/** The ids earlier lookups found. MangaBaka files MangaUpdates ids in either base; decimal is what the API takes. */
+internal fun learnedIds(before: TrackerExtra?): Map<String, String> = before?.ids.orEmpty().mapValues { (key, value) ->
+    if (key == ExternalIds.MANGA_UPDATES) (value.toLongOrNull() ?: value.toLongOrNull(36))?.toString() ?: value else value
+}
 
 /** Whether most of the letters are Latin: a name the reader's sources can be searched by. */
 internal fun String.isLatin(): Boolean {

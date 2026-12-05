@@ -89,6 +89,16 @@
         android:id="@+id/chapters_sheet"/>
 
     <View
+        android:id="@+id/auto_scroll_dim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="#000000" />
+
+    <include layout="@layout/reader_auto_scroll_bar"
+        android:id="@+id/auto_scroll_bar" />
+
+    <View
         android:id="@+id/brightness_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

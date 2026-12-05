@@ -1,5 +1,6 @@
 package karasu.domain.ui.settings
 
+import eu.kanade.tachiyomi.core.preference.Preference
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
@@ -46,6 +47,20 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
     }
 
     fun webtoonDoubleTapZoomEnabled() = preferenceStore.getBoolean("pref_enable_double_tap_zoom_webtoon", true)
+
+    fun autoScrollSeconds() = preferenceStore.getInt("auto_scroll_seconds", 12)
+
+    fun autoScrollAdaptive() = preferenceStore.getBoolean("auto_scroll_adaptive", false)
+
+    fun autoScrollGraceSeconds() = preferenceStore.getInt("auto_scroll_grace_seconds", 60)
+
+    fun autoScrollTimerMinutes() = preferenceStore.getInt("auto_scroll_timer_minutes", 0)
+
+    /** One factor for each pace choice, so picking another pace starts over. */
+    fun autoScrollLearned(pace: Int) = preferenceStore.getFloat("auto_scroll_learned_$pace", 1f)
+
+    /** "chapterId:pageIndex" of where a reader who fell asleep was last awake. */
+    fun autoScrollSleptAt() = preferenceStore.getString(Preference.appStateKey("auto_scroll_slept_at"), "")
 
     fun debugMode() = preferenceStore.getBoolean("pref_enable_reader_debug_mode", BuildConfig.DEBUG)
 }

@@ -166,7 +166,7 @@ class SyncKoreaderShelf(
             .take(preferences.maxManga().get().coerceAtLeast(1))
             .flatMap { manga ->
                 val mangaId = manga.manga.id ?: return@flatMap emptyList()
-                getChapter.awaitUnread(mangaId, manga.manga.filtered_scanlators?.isNotEmpty() == true)
+                getChapter.awaitUnread(mangaId, true)
                     .filter { it.id != null }
                     .sortedBy { it.chapter_number }
                     .take(perManga)

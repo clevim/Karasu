@@ -9,7 +9,6 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.source.model.memoToString
 import eu.kanade.tachiyomi.source.model.toMemo
-import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 import karasu.domain.library.custom.model.CustomMangaInfo
@@ -46,10 +45,7 @@ data class BackupManga(
     @ProtoNumber(104) var history: List<BackupHistory> = emptyList(),
     @ProtoNumber(105) var updateStrategy: UpdateStrategy = UpdateStrategy.ALWAYS_UPDATE,
     @ProtoNumber(108) var excludedScanlators: List<String> = emptyList(),
-    /**
-     * Mihon's notes on an entry. Read only: this app has nowhere to keep them, so the restore
-     * writes them into its log rather than dropping them without a word. Never written here.
-     */
+    /** The user's notes on the entry, under Mihon's number so they carry both ways. */
     @ProtoNumber(110) var notes: String = "",
 
     // SY specific values
@@ -77,6 +73,9 @@ data class BackupManga(
      * fresh install gives a new value.
      */
     @ProtoNumber(808) var extras: String? = null,
+    @ProtoNumber(809) var pageBookmarks: List<BackupPageBookmark> = emptyList(),
+    /** When [notes] last changed, 0 if never. */
+    @ProtoNumber(810) var notesUpdatedAt: Long = 0,
 ) {
     fun getMangaImpl(): MangaImpl {
         return MangaImpl(
@@ -137,7 +136,7 @@ data class BackupManga(
     }
 
     companion object {
-        fun copyFrom(manga: Manga, customMangaManager: CustomMangaManager?): BackupManga {
+        fun copyFrom(manga: Manga, excludedScanlators: Set<String>, customMangaManager: CustomMangaManager?): BackupManga {
             return BackupManga(
                 url = manga.url,
                 title = manga.originalTitle,
@@ -154,7 +153,7 @@ data class BackupManga(
                 viewer_flags = manga.viewer_flags.takeIf { it != -1 } ?: 0,
                 chapterFlags = manga.chapter_flags,
                 updateStrategy = manga.update_strategy,
-                excludedScanlators = ChapterUtil.getScanlators(manga.filtered_scanlators),
+                excludedScanlators = excludedScanlators.toList(),
                 memo = manga.memo.memoToString(),
             ).also { backupManga ->
                 customMangaManager?.getManga(manga)?.let {

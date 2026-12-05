@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import karasu.domain.manga.interactor.GetExcludedScanlators
 import karasu.domain.migration.MangaAliases
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import karasu.domain.recommendation.CheckPublication
@@ -91,6 +92,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -102,7 +104,6 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import karasu.domain.category.interactor.ApplyCategoryRules
 import karasu.domain.category.interactor.GetCategories
-import karasu.domain.category.interactor.SetMangaCategories
 import karasu.domain.chapter.interactor.ChapterGap
 import karasu.domain.chapter.interactor.findChapterGaps
 import karasu.domain.chapter.interactor.GetAvailableScanlators
@@ -118,6 +119,7 @@ import karasu.domain.manga.interval.FetchInterval
 import karasu.domain.translation.TranslationPreferences
 import karasu.translation.TranslationManager
 import karasu.translation.data.TranslationContexts
+import karasu.data.manga.MangaNotes
 import karasu.domain.manga.interval.ReleaseEstimate
 import karasu.domain.manga.merged.interactor.MergeHealth
 import karasu.domain.manga.merged.interactor.MergedSourceHealth
@@ -159,6 +161,7 @@ class MangaDetailsPresenter(
     private val getTrack: GetTrack by injectLazy()
     private val insertTrack: InsertTrack by injectLazy()
     private val getHistory: GetHistory by injectLazy()
+    private val getExcludedScanlators: GetExcludedScanlators by injectLazy()
 
     private val networkPreferences: NetworkPreferences by injectLazy()
     private val koreaderPreferences: KoreaderPreferences by injectLazy()
@@ -167,6 +170,7 @@ class MangaDetailsPresenter(
 //    val currentManga get() = currentMangaInternal.asStateFlow()
 
     lateinit var manga: Manga
+    var excludedScanlators: Set<String> = setOf()
     fun isMangaLateInitInitialized() = ::manga.isInitialized
 
     private val customMangaManager: CustomMangaManager by injectLazy()
@@ -198,6 +202,18 @@ class MangaDetailsPresenter(
         val id = manga.id
         releaseEstimate = if (id != null && inReleaseSchedule(id)) fetchInterval.awaitAll()[id] else null
         manualReleaseIntervalDays = id?.let { fetchInterval.manualIntervalDays(it) }
+    }
+
+    private val mangaNotes: MangaNotes by injectLazy()
+
+    /** The user's own notes about the series, as last read or written. */
+    var personalNotes = ""
+        private set
+
+    fun setPersonalNotes(notes: String) {
+        if (notes.trim() == personalNotes) return
+        personalNotes = notes.trim()
+        presenterScope.launchNonCancellableIO { mangaNotes.set(mangaId, notes) }
     }
 
     private val translationContexts: TranslationContexts by injectLazy()
@@ -287,6 +303,8 @@ class MangaDetailsPresenter(
         private set
 
     var allChapterScanlators: Set<String> = emptySet()
+    var scanlatorOrder: List<String> = emptyList()
+        private set
 
     override val progressJobs: MutableMap<Download, Job> = mutableMapOf()
     override val queueListenerScope get() = presenterScope
@@ -295,7 +313,11 @@ class MangaDetailsPresenter(
         val controller = view ?: return
 
         isLockedFromSearch = controller.shouldLockIfNeeded && SecureActivityDelegate.shouldBeLocked()
-        if (!::manga.isInitialized) runBlocking { refreshMangaFromDb() }
+        runBlocking {
+            // Only the field: refreshing here would hop to Main from inside runBlocking on Main
+            excludedScanlators = getExcludedScanlators.await(mangaId)
+            if (!::manga.isInitialized) refreshMangaFromDb()
+        }
         syncData()
 
         presenterScope.launchUI {
@@ -313,9 +335,15 @@ class MangaDetailsPresenter(
         presenterScope.launchIO {
             downloadManager.queueState.collectLatest(::onQueueUpdate)
         }
+        presenterScope.launchIO {
+            getExcludedScanlators.subscribe(mangaId)
+                .distinctUntilChanged()
+                .collect(::setCurrentExcludedScanlators)
+        }
 
         runBlocking {
             tracks = getTrack.awaitAllByMangaId(mangaId)
+            personalNotes = mangaNotes.get(mangaId).text
         }
     }
 
@@ -369,6 +397,11 @@ class MangaDetailsPresenter(
     fun setCurrentManga(manga: Manga?) {
 //        currentMangaInternal.update { manga }
         this.manga = manga!!
+    }
+
+    suspend fun setCurrentExcludedScanlators(scanlators: Set<String>) {
+        this.excludedScanlators = scanlators
+        asyncUpdateMangaAndChapters(true)
     }
 
     // TODO: Use flow to "sync" data instead
@@ -455,7 +488,12 @@ class MangaDetailsPresenter(
 
         // Find downloaded chapters
         setDownloadedChapters(chapters, queue)
-        allChapterScanlators = allChapters.mapNotNull { it.chapter.scanlator }.toSet()
+        scanlatorOrder = getChapter.scanlatorOrder(mangaId)
+        // Hidden rows' groups too, or they would drop out of both scanlator dialogs.
+        allChapterScanlators = allChapters
+            .flatMap { item -> listOf(item.chapter.scanlator) + item.chapter.alternates.map { it.scanlator } }
+            .filterNotNull()
+            .toSet()
         chapterGaps = findChapterGaps(allChapters.map { it.chapter.chapter_number })
 
         this.chapters = applyChapterFilters(chapters)
@@ -646,7 +684,8 @@ class MangaDetailsPresenter(
         if (!fetchDetails && !fetchChapters) return
         withIOContext {
             val existingChapters = if (fetchChapters) {
-                getChapter.awaitAll(mangaId, false)
+                // Raw: a source may hand these back, and a row hidden from them would be deleted.
+                getChapter.awaitAllRaw(mangaId, false)
             } else {
                 emptyList()
             }
@@ -817,13 +856,7 @@ class MangaDetailsPresenter(
             // merge exists to undo: fold it in. Its categories come along; its read state is on
             // its own rows, which the merged list reads, so nothing is lost by unfavouriting it.
             getManga.awaitByUrlAndSource(url, source)?.takeIf { it.favorite }?.let { duplicate ->
-                val duplicateId = duplicate.id!!
-                val mine = getCategories.awaitByMangaId(mangaId).mapNotNull { it.id?.toLong() }
-                val theirs = getCategories.awaitByMangaId(duplicateId).mapNotNull { it.id?.toLong() }
-                if ((theirs - mine).isNotEmpty()) {
-                    Injekt.get<SetMangaCategories>().await(mangaId, (mine + theirs).distinct())
-                }
-                updateManga.await(MangaUpdate(id = duplicateId, favorite = false))
+                Injekt.get<karasu.domain.manga.duplicates.MergeLibraryEntries>().fold(manga, duplicate)
             }
             // Only a new source needs the network: its chapters aren't stored yet.
             try {
@@ -969,7 +1002,10 @@ class MangaDetailsPresenter(
                 it.bookmark = bookmarked
                 it.toProgressUpdate()
             }
-            updateChapter.awaitAll(updates)
+            // Hidden versions too, or their flag brings the bookmark back on the shown row.
+            val alternates = selectedChapters.flatMap { it.chapter.alternates }.filter { it.id != null }
+                .map { ChapterUpdate(id = it.id!!, bookmark = bookmarked) }
+            updateChapter.awaitAll(updates + alternates)
             getChapters()
             withUIContext { view?.updateChapters() }
         }
@@ -1144,7 +1180,7 @@ class MangaDetailsPresenter(
         withUIContext { view?.updateChapters() }
     }
 
-    private fun isScanlatorFiltered() = manga.filtered_scanlators?.isNotEmpty() == true
+    private fun isScanlatorFiltered() = excludedScanlators.isNotEmpty()
 
     fun currentFilters(): String {
         val filtersId = mutableListOf<StringResource?>()
@@ -1159,11 +1195,20 @@ class MangaDetailsPresenter(
             .joinToString(", ") { view?.view?.context?.getString(it) ?: "" }
     }
 
+    fun setScanlatorOrder(order: List<String>) {
+        scanlatorOrder = order
+        presenterScope.launchNonCancellableIO {
+            Injekt.get<karasu.domain.recommendation.TrackerExtrasStore>()
+                .update(mangaId) { it.copy(scanlatorOrder = order) }
+            getChapters()
+            withUIContext { view?.updateChapters() }
+        }
+    }
+
     fun setScanlatorFilter(filteredScanlators: Set<String>) {
         presenterScope.launchNonCancellableIO {
             val manga = manga
             MangaUtil.setScanlatorFilter(
-                updateManga,
                 manga,
                 if (filteredScanlators.size == allChapterScanlators.size) emptySet() else filteredScanlators
             )

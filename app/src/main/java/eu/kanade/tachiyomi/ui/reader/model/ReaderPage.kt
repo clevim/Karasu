@@ -23,6 +23,12 @@ open class ReaderPage(
     /** The key [translation] sits under in the chapter's file, so an edit can be written back. */
     var translationKey: String? = null
 
+    /** Text found on this page only to time auto-scroll; never shown or saved as a translation */
+    var textLoad: PageTranslation? = null
+
+    /** Whether this page matches one marked "always skip". Null until the image has been checked. */
+    var isSkipped: Boolean? = null
+
     /** Value to check if a page is can be doubled up, but can't because the next page is too wide */
     var isolatedPage: Boolean = false
     var firstHalf: Boolean? = null

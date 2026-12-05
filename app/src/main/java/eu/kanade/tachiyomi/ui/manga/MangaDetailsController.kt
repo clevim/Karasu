@@ -79,6 +79,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
+import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksController
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
@@ -162,6 +163,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import karasu.domain.library.NotifyThreshold
+import karasu.domain.library.NotifyThresholdStore
 import karasu.domain.manga.merged.interactor.MergeHealth
 import karasu.domain.manga.models.cover
 import karasu.i18n.MR
@@ -1357,8 +1360,12 @@ class MangaDetailsController :
         // A schedule is only kept for library entries, so the question only makes sense there.
         menu.findItem(R.id.action_release_interval)?.isVisible =
             !presenter.isLockedFromSearch && presenter.manga.favorite
+        menu.findItem(R.id.action_notify_after)?.isVisible =
+            !presenter.isLockedFromSearch && presenter.manga.favorite
         menu.findItem(R.id.action_translation)?.isVisible = !presenter.isLockedFromSearch
         menu.findItem(R.id.action_translation_notes)?.isVisible = presenter.translationNotesApply
+        menu.findItem(R.id.action_personal_notes)?.isVisible = !presenter.isLockedFromSearch
+        menu.findItem(R.id.action_saved_pages)?.isVisible = !presenter.isLockedFromSearch
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -1383,7 +1390,11 @@ class MangaDetailsController :
             R.id.action_merged_sources -> if (!isNotOnline()) showMergedSourcesDialog()
             R.id.action_missing_chapters -> showMissingChaptersDialog()
             R.id.action_release_interval -> showReleaseIntervalDialog()
+            R.id.action_notify_after -> showNotifyAfterDialog()
             R.id.action_translation_notes -> showTranslationNotesDialog()
+            R.id.action_personal_notes -> showPersonalNotesDialog()
+            R.id.action_saved_pages ->
+                router.pushController(PageBookmarksController(presenter.mangaId).withFadeTransaction())
             R.id.translate_downloaded -> {
                 viewScope.launchIO {
                     val queued = presenter.translateDownloadedChapters()
@@ -1892,6 +1903,39 @@ class MangaDetailsController :
         }.show()
     }
 
+    private fun showNotifyAfterDialog() {
+        val activity = activity ?: return
+        val mangaId = presenter.manga.id ?: return
+        val store = NotifyThresholdStore(presenter.preferences)
+        val labels = arrayOf(activity.getString(MR.strings.notify_every_chapter)) +
+            NOTIFY_AFTER_CHOICES.map { activity.getString(MR.strings.notify_every_n_chapters, it) }
+        val checked = NOTIFY_AFTER_CHOICES.indexOf(store.get(mangaId)?.n) + 1
+
+        activity.materialAlertDialog().apply {
+            setTitle(activity.getString(MR.strings.notify_after))
+            setSingleChoiceItems(labels, checked) { dialog, which ->
+                val n = NOTIFY_AFTER_CHOICES.getOrNull(which - 1)
+                store.set(mangaId, n?.let { NotifyThreshold(it, System.currentTimeMillis()) })
+                dialog.dismiss()
+            }
+            setNegativeButton(AR.string.cancel, null)
+        }.show()
+    }
+
+    override fun showPersonalNotesDialog() {
+        val activity = activity ?: return
+        var notes = presenter.personalNotes
+        activity.materialAlertDialog()
+            .setTitle(activity.getString(MR.strings.personal_notes))
+            .setTextInput(hint = activity.getString(MR.strings.personal_notes_hint), prefill = notes) { notes = it }
+            .setPositiveButton(AR.string.ok) { _, _ ->
+                presenter.setPersonalNotes(notes)
+                getHeader()?.bindPersonalNotes()
+            }
+            .setNegativeButton(AR.string.cancel, null)
+            .show()
+    }
+
     /** Names, terms and how to render them: what the LLM translator gets told about this series. */
     private fun showTranslationNotesDialog() {
         viewScope.launchIO {
@@ -2238,6 +2282,7 @@ class MangaDetailsController :
     companion object {
         /** Offered intervals, in days. Anything else is what "automatic" is for. */
         private val RELEASE_INTERVAL_DAYS = listOf(1, 2, 3, 7, 14, 30)
+        private val NOTIFY_AFTER_CHOICES = listOf(3, 5, 10)
 
         const val UPDATE_EXTRA = "update"
         const val SMART_SEARCH_CONFIG_EXTRA = "smartSearchConfig"

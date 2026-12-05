@@ -32,7 +32,7 @@ class ChapterMemoTest {
             source = 1, url = "/a", artist = null, author = null, description = null, genre = null,
             title = "Series", status = 1, thumbnailUrl = null, favorite = true, lastUpdate = 0,
             initialized = true, viewer = 0, hideTitle = false, chapterFlags = 0, dateAdded = 0,
-            filteredScanlators = null, updateStrategy = 0, coverLastModified = 0,
+            updateStrategy = 0, coverLastModified = 0,
             memo = JsonObject(mapOf("slug" to JsonPrimitive("series-9f8e"))).memoToString(),
         )
         val mangaId = db.mangasQueries.selectLastInsertedRowId().executeAsOne()

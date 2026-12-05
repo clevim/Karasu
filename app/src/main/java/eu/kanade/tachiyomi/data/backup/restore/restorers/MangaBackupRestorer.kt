@@ -14,13 +14,15 @@ import eu.kanade.tachiyomi.data.library.CustomMangaManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.manga.MangaUtil
 import eu.kanade.tachiyomi.util.system.launchNow
 import kotlin.math.max
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import karasu.data.DatabaseHandler
+import karasu.data.manga.MangaNotes
+import karasu.data.manga.PageBookmark
+import karasu.data.manga.PageBookmarks
 import karasu.domain.category.interactor.GetCategories
 import karasu.domain.category.interactor.SetMangaCategories
 import karasu.domain.chapter.interactor.GetChapter
@@ -29,6 +31,7 @@ import karasu.domain.chapter.interactor.UpdateChapter
 import karasu.domain.history.interactor.GetHistory
 import karasu.domain.history.interactor.UpsertHistory
 import karasu.domain.library.custom.model.CustomMangaInfo
+import karasu.domain.manga.interactor.GetExcludedScanlators
 import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.interactor.InsertManga
 import karasu.domain.manga.interactor.UpdateManga
@@ -51,8 +54,11 @@ class MangaBackupRestorer(
     private val upsertHistory: UpsertHistory = Injekt.get(),
     private val getTrack: GetTrack = Injekt.get(),
     private val insertTrack: InsertTrack = Injekt.get(),
+    private val getExcludedScanlators: GetExcludedScanlators = Injekt.get(),
     private val mergedSources: MergedSources = Injekt.get(),
     private val extrasStore: TrackerExtrasStore = Injekt.get(),
+    private val mangaNotes: MangaNotes = Injekt.get(),
+    private val pageBookmarks: PageBookmarks = Injekt.get(),
 ) {
     suspend fun restoreManga(
         backupManga: BackupManga,
@@ -78,7 +84,6 @@ class MangaBackupRestorer(
                 // Manga in database
                 // Copy information from manga already in database
                 manga.id = dbManga.id
-                manga.filtered_scanlators = dbManga.filtered_scanlators
                 manga.copyFrom(dbManga)
                 updateManga.await(manga.toMangaUpdate())
                 // Fetch rest of manga information
@@ -88,7 +93,21 @@ class MangaBackupRestorer(
             // Only where this install knows nothing yet: a fresher lookup here beats an old one.
             val extra = backupManga.extras?.let(extrasStore::decode)
             val id = manga.id
-            if (extra != null && id != null && extrasStore.get(id) == null) extrasStore.putAll(mapOf(id to extra))
+            if (extra != null && id != null) {
+                val local = extrasStore.get(id)
+                if (local == null) {
+                    extrasStore.putAll(mapOf(id to extra))
+                } else if (local.scanlatorOrder.isEmpty() && extra.scanlatorOrder.isNotEmpty()) {
+                    // The reader's own choice, not a lookup: it comes back even where lookups exist.
+                    extrasStore.update(id) { it.copy(scanlatorOrder = extra.scanlatorOrder) }
+                }
+            }
+            if (id != null) {
+                mangaNotes.setIfAbsent(id, backupManga.notes, backupManga.notesUpdatedAt)
+                backupManga.pageBookmarks.forEach {
+                    pageBookmarks.insert(PageBookmark(id, it.chapterUrl, it.page, it.note, it.createdAt))
+                }
+            }
         } catch (e: Exception) {
             onError(manga, e)
         }
@@ -164,7 +183,7 @@ class MangaBackupRestorer(
     private suspend fun restoreChapters(manga: Manga, chapters: List<Chapter>) {
         // Unmerged: chapters are matched by url below and have their ids copied over, so a
         // merged list could hand this manga an id belonging to another source's manga row.
-        val dbChapters = getChapter.awaitAllRaw(manga.id!!, manga.filtered_scanlators?.isNotEmpty() == true)
+        val dbChapters = getChapter.awaitAllRaw(manga.id!!, false)
 
         chapters.forEach { chapter ->
             val dbChapter = dbChapters.find { it.url == chapter.url }
@@ -313,7 +332,8 @@ class MangaBackupRestorer(
     }
 
     private suspend fun restoreFilteredScanlatorsForManga(manga: Manga, filteredScanlators: List<String>) {
-        val actualList = ChapterUtil.getScanlators(manga.filtered_scanlators) + filteredScanlators
-        MangaUtil.setScanlatorFilter(updateManga, manga, actualList.toSet())
+        val currentExcluded = manga.id?.let { getExcludedScanlators.await(it) }.orEmpty()
+        val actualList = currentExcluded + filteredScanlators
+        MangaUtil.setScanlatorFilter(manga, actualList.toSet())
     }
 }

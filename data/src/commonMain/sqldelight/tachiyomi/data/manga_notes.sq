@@ -1,0 +1,17 @@
+-- Notes the user keeps about a series, for themself. Not the translator's, see
+-- manga_translation_context. A cleared note stays as an empty row so the deletion syncs.
+CREATE TABLE manga_notes(
+    manga_id INTEGER NOT NULL PRIMARY KEY,
+    notes TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    FOREIGN KEY(manga_id) REFERENCES mangas (_id)
+    ON DELETE CASCADE
+);
+
+find:
+SELECT notes, updated_at FROM manga_notes WHERE manga_id = :manga_id;
+
+upsert:
+INSERT INTO manga_notes(manga_id, notes, updated_at)
+VALUES (:manga_id, :notes, :updated_at)
+ON CONFLICT(manga_id) DO UPDATE SET notes = :notes, updated_at = :updated_at;

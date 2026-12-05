@@ -79,6 +79,9 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
 
     var hasMoved = false
 
+    /** Which way the reader was going, so a skipped page is left the same way. */
+    private var goingBack = false
+
     /**
      * Variable used to hold the forward pos for reader activity shared transitions
      * Without this var landscapezoom wont work with activity transitions
@@ -207,6 +210,15 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
                         (currentPage as ChapterTransition).to == pageF.chapter
                     else -> true
                 }
+            if (pageF is ReaderPage && forward != null) {
+                // Straight into another chapter, page numbers restart: backwards lands further in.
+                val previous = currentPage as? ReaderPage
+                goingBack = if (previous != null && previous.chapter != pageF.chapter) {
+                    pageF.index > previous.index
+                } else {
+                    !forward
+                }
+            }
             currentPage = pageF
             when (pageF) {
                 is ReaderPage -> {
@@ -251,6 +263,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         } else {
             holder?.onPageSelected(forward)
         }
+        // After the activity has counted it, so a skipped last page still marks the chapter read.
+        if (!hasExtraPage) skipIfCurrent(page)
         val offset = if (hasExtraPage) 1 else 0
         val pages = page.chapter.pages ?: return
 
@@ -265,6 +279,21 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
         if (inPreloadRange && allowPreload && page.chapter == adapter.currentChapter) {
             Logger.d { "Request preload next chapter because we're at page ${page.number} of ${pages.size}" }
             adapter.nextTransition?.to?.let(activity::requestPreloadChapter)
+        }
+    }
+
+    /** Turns past [page] if it is the one on screen and the reader asked never to see it. */
+    fun skipIfCurrent(page: ReaderPage) {
+        if (page.isSkipped != true || config.doublePages) return
+        // Posted: the pager must not be moved from inside its own page change callback.
+        pager.post {
+            if (currentPage !== page || activity.isScrollingThroughPagesOrChapters) return@post
+            val step = if (this is R2LPagerViewer) -1 else 1
+            val target = pager.currentItem + if (goingBack) -step else step
+            if (target !in 0 until adapter.count) return@post
+            activity.autoScroll.onAutoSkip()
+            hasMoved = true
+            pager.setCurrentItem(target, config.usePageTransitions)
         }
     }
 

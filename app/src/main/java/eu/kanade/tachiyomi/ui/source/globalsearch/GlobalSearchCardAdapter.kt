@@ -18,6 +18,7 @@ class GlobalSearchCardAdapter(controller: GlobalSearchController) :
      * Listen for browse item clicks.
      */
     val mangaClickListener: OnMangaClickListener = controller
+    val isPicked: (Manga) -> Boolean = controller::isPicked
     private val uiPreferences: UiPreferences by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
     val showOutlines = uiPreferences.outlineOnCovers().get()

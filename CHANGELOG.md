@@ -10,6 +10,33 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [1.15.0]
+### Additions
+- Scanlator priority per series (chapter sort sheet): one row per chapter number, from the preferred group, falling back to the others. Read marks carry across groups, and updates and auto-download follow the choice
+- Duplicate finder (Settings): series that appear twice in the library, by shared id or by title, to merge into one or remove
+- Auto-scroll for reading in bed (reader settings): fixed time per page or timed by the text on screen. A tap only pauses; scrolling back turns it off. It stops at the end of each chapter, only then marks it read after you answer, and lets the phone lock. Optional sleep timer
+- Auto-scroll learns your pace from pages you turn early or go back to, offers the way back to where you fell asleep, and dims the screen as the sleep timer runs out
+- Personal notes per series, shown on its page. They are in backups (Mihon's notes are read), follow a migration and are sent along with Yatagarasu sync (the server does not store them yet)
+- Bookmark a page by long pressing it, with an optional note. *Saved pages* (More menu, or a series' menu) is a gallery that opens each one without moving your reading progress back
+- Notify after N chapters (a series' menu): stay quiet until 3, 5 or 10 unread chapters have piled up
+- Update errors screen (Settings, or tap the error notification): every series that failed in the last library update, with migration one tap away
+- Add several series at once: *Select* in a source's or global search's menu; categories are asked once and series already in the library are skipped
+- Skip ad pages: long press one and choose *Always skip this page*; look-alikes in other chapters are passed over. Manage the list in reader settings
+- New home screen widgets: *Continue reading* (the next chapter with a Resume button, sized from 1×1 to tablet), *Shortcuts* (library, search, last source, downloads) and *Your week* (chapters and about how long you read over the last 7 days)
+- The updates and release widgets were redone: unread count on each cover, a refresh button and the last update time, the whole week side by side on a tablet, and colours that follow the app's theme, AMOLED included. A failed load says so instead of spinning, and a locked app shows no covers
+
+
+### Fixes
+- Changing the excluded scanlators refreshes the chapter list right away (from yokai)
+- A source that fails to give the details no longer takes the chapter list down with it, and browsing and global search ask for details the same way the rest of the app does (from yokai)
+- Excluding a scanlator now also hides its chapters that came from a merged source, in the list, the reader and update notifications
+- Restoring a backup over a series with excluded scanlators no longer duplicates their chapters
+
+### Other
+- Excluded scanlators moved to their own table (from yokai)
+- Sources may now implement only what they use of `HttpSource` (from yokai)
+- Update voyager to 2.2.21-1.10.3 and jsoup to 1.23.2 (from yokai)
+
 ## [1.14.2]
 
 ### Additions
