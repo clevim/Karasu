@@ -25,7 +25,7 @@ class AppUpdateChecker(
 ) {
 
     // A hung GitHub call must not hold the check for the client's two minutes.
-    private val client = networkService.client.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
+    private val client by lazy { networkService.client.newBuilder().callTimeout(30, TimeUnit.SECONDS).build() }
 
     suspend fun checkForUpdate(context: Context, isUserPrompt: Boolean = false, doExtrasAfterNewUpdate: Boolean = true): AppUpdateResult {
         // Limit checks to once a day at most
