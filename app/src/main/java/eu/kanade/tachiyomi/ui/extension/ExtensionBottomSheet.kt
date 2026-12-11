@@ -51,6 +51,7 @@ import uy.kohesive.injekt.injectLazy
 import karasu.domain.base.BasePreferences
 import karasu.domain.base.BasePreferences.ExtensionInstaller
 import karasu.i18n.MR
+import eu.kanade.tachiyomi.util.system.toast
 import karasu.util.lang.getString
 import android.R as AR
 
@@ -192,8 +193,12 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
 
     fun fetchOnlineExtensionsIfNeeded() {
         if (shouldCallApi) {
-            presenter.findAvailableExtensions()
             shouldCallApi = false
+            // Failed: the next visit to the tab tries again, instead of staying stuck on the old list.
+            presenter.findAvailableExtensions {
+                shouldCallApi = true
+                context.toast(MR.strings.extensions_refresh_failed)
+            }
         }
     }
 

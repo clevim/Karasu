@@ -757,6 +757,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         autoScroll.onKey()
+        if (autoScroll.onVolumeKey(event)) return true
         val handled = viewer?.handleKeyEvent(event) ?: false
         return handled || super.dispatchKeyEvent(event)
     }

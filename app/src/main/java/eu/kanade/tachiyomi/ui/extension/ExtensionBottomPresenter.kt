@@ -325,9 +325,9 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
         extensionManager.uninstallExtension(pkgName)
     }
 
-    fun findAvailableExtensions() {
+    fun findAvailableExtensions(onError: () -> Unit = {}) {
         presenterScope.launch {
-            extensionManager.findAvailableExtensions()
+            if (!extensionManager.findAvailableExtensions()) onError()
         }
     }
 

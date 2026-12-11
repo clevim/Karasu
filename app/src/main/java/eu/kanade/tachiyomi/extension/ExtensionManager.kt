@@ -141,6 +141,8 @@ class ExtensionManager(
             withIOContext {
                 try {
                     findAvailableExtensions()
+                    // Failed fetch leaves the list empty: don't stamp the check as done
+                    if (availableExtensionsFlow.value.isEmpty()) return@withIOContext
                     val pendingUpdates = ExtensionApi().checkForUpdates(
                         context,
                         availableExtensionsFlow.value.takeIf { it.isNotEmpty() },
@@ -155,13 +157,14 @@ class ExtensionManager(
 
     /**
      * Finds the available extensions in the [api] and updates [availableExtensionsFlow].
+     * False when nothing could be fetched and the list in memory was kept.
      */
-    suspend fun findAvailableExtensions() {
+    suspend fun findAvailableExtensions(): Boolean {
         val extensions: List<Extension.Available> = try {
             api.findExtensions()
         } catch (e: Exception) {
             Logger.e(e) { "Failed to find available extensions" }
-            return
+            return false
         }
 
         enableAdditionalSubLanguages(extensions)
@@ -170,6 +173,7 @@ class ExtensionManager(
         updatedInstalledExtensionsStatuses(extensions)
         setupAvailableSourcesMap()
         emitToInstaller("Finished/Available/${extensions.size}", (InstallStep.Done to null))
+        return true
     }
 
     /**

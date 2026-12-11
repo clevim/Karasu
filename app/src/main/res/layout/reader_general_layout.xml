@@ -95,14 +95,6 @@
             android:textColor="?attr/colorOnBackground" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/translate_pages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/translate_pages"
-            android:textColor="?attr/colorOnBackground" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/always_show_chapter_transition"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -110,12 +102,38 @@
             android:text="@string/always_show_chapter_transition"
             android:textColor="?attr/colorOnBackground" />
 
+        <com.google.android.material.textview.MaterialTextView
+            style="?textAppearanceTitleSmall"
+            android:textSize="15sp"
+            android:layout_width="match_parent"
+            android:textColor="?attr/colorSecondary"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/translation" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/translate_pages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/translate_pages"
+            android:textColor="?attr/colorOnBackground" />
+
+        <com.google.android.material.textview.MaterialTextView
+            style="?textAppearanceTitleSmall"
+            android:textSize="15sp"
+            android:layout_width="match_parent"
+            android:textColor="?attr/colorSecondary"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/auto_scroll" />
+
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/auto_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/auto_scroll"
+            android:text="@string/auto_scroll_start"
             android:textColor="?attr/colorOnBackground" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
@@ -124,6 +142,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             app:title="@string/auto_scroll_pace" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/auto_scroll_adaptive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/auto_scroll_adaptive"
+            android:textColor="?attr/colorOnBackground" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/auto_scroll_grace"
@@ -138,13 +164,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             app:title="@string/auto_scroll_timer" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/auto_scroll_adaptive"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/auto_scroll_adaptive"
-            android:textColor="?attr/colorOnBackground" />
     </LinearLayout>
 </eu.kanade.tachiyomi.ui.reader.settings.ReaderGeneralView>

@@ -89,7 +89,14 @@ class ReaderGeneralView @JvmOverloads constructor(context: Context, attrs: Attri
         val reader = context as ReaderActivity
         binding.autoScroll.isChecked = reader.autoScroll.isOn
         binding.autoScroll.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) reader.autoScroll.start() else reader.autoScroll.stop(userAwake = true)
+            if (isChecked) {
+                // The sheet is a window of its own: left open, it holds focus, the pages stay
+                // behind it, and the menu it came from would not hide.
+                sheet.dismiss()
+                reader.autoScroll.start()
+            } else {
+                reader.autoScroll.stop(userAwake = true)
+            }
         }
         binding.autoScrollAdaptive.bindToPreference(readerPreferences.autoScrollAdaptive())
         bindChoices(binding.autoScrollPace, readerPreferences.autoScrollSeconds(), listOf(6, 8, 12, 16, 20, 30)) {

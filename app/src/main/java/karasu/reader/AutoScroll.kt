@@ -2,6 +2,8 @@ package karasu.reader
 
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.Choreographer
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowManager
@@ -22,12 +24,16 @@ import karasu.translation.TranslationManager
 import karasu.translation.model.PageTranslation
 import karasu.translation.recognizer.TextRecognizer
 import karasu.util.lang.getString
+import kotlin.coroutines.resume
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,6 +57,7 @@ class AutoScroll(private val activity: ReaderActivity) {
     private var current: ReaderPage? = null
     private var hasExtraPage = false
     private var turnJob: Job? = null
+    private var scrollJob: Job? = null
     private var sleepTimer: Job? = null
     private var graceJob: Job? = null
 
@@ -71,6 +78,9 @@ class AutoScroll(private val activity: ReaderActivity) {
     private var shownSince = 0L
     private var shownFor = 0L
     private var heldSince = 0L
+
+    /** The reader's own correction, with the volume keys, over the pace. */
+    private val speedScale get() = readerPreferences.autoScrollSpeedScale().get()
 
     private val bar get() = activity.binding.autoScrollBar
     private val scope get() = activity.lifecycleScope
@@ -99,6 +109,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         if (!isOn) return
         state = State.OFF
         turnJob?.cancel()
+        scrollJob?.cancel()
         sleepTimer?.cancel()
         graceJob?.cancel()
         ocrJob?.cancel()
@@ -125,6 +136,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         if (!activity.isChangingConfigurations) activity.viewModel.releaseReadMark(markRead = false)
         state = State.OFF
         turnJob?.cancel()
+        scrollJob?.cancel()
         sleepTimer?.cancel()
         graceJob?.cancel()
         ocrJob?.cancel()
@@ -221,6 +233,22 @@ class AutoScroll(private val activity: ReaderActivity) {
         lastInput = 0L
     }
 
+    /** Volume up speeds a strip up, volume down slows it. True when the key was taken. */
+    fun onVolumeKey(event: KeyEvent): Boolean {
+        if ((state != State.RUNNING && state != State.PAUSED) || activity.viewer !is WebtoonViewer || activity.menuVisible) return false
+        val up = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> true
+            KeyEvent.KEYCODE_VOLUME_DOWN -> false
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val scale = (speedScale * if (up) SPEED_STEP else 1 / SPEED_STEP).coerceIn(0.3f, 4f)
+            readerPreferences.autoScrollSpeedScale().set(scale)
+            activity.toast("${(scale * 100).roundToInt()}%")
+        }
+        return true
+    }
+
     fun onKey() {
         lastInput = SystemClock.elapsedRealtime()
         lastAwake = current
@@ -251,6 +279,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         state = State.PAUSED
         turnJob?.cancel()
         showBar(MR.strings.auto_scroll_paused, action = null)
+        if (activity.viewer is WebtoonViewer) bar.autoScrollMessage.append(" · ${(speedScale * 100).roundToInt()}%")
         turnJob = scope.launch {
             delay(PAUSE_MILLIS)
             run()
@@ -275,6 +304,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         bar.root.isVisible = false
         val page = current ?: return
         readAhead(page)
+        (activity.viewer as? WebtoonViewer)?.let { return scrollContinuously(it) }
         turnJob = scope.launch {
             var blocked = 0L
             while (true) {
@@ -302,6 +332,70 @@ class AutoScroll(private val activity: ReaderActivity) {
         }
     }
 
+    /**
+     * A strip is not turned in steps: it moves every frame, and its speed follows the text
+     * ahead, eased so it never jumps. A touch, a menu or a busy window ease it to a stop.
+     */
+    private fun scrollContinuously(webtoon: WebtoonViewer) {
+        if (scrollJob?.isActive == true) return
+        scrollJob = scope.launch {
+            var speed = 0f
+            var target = 0f
+            var carry = 0f
+            var blocked = 0L
+            var stalled = 0L
+            var targetAt = 0L
+            var last = nextFrame()
+            while (true) {
+                val now = nextFrame()
+                val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
+                last = now
+                val page = current ?: continue
+                val held = activity.menuVisible || !activity.hasWindowFocus()
+                if (held) {
+                    blocked += (dt * 1000).toLong()
+                    if (blocked >= BLOCKED_MILLIS) return@launch waitForReader(MR.strings.auto_scroll)
+                } else {
+                    blocked = 0L
+                }
+                if (isChapterEnd(page) && webtoon.transitionVisible()) {
+                    return@launch waitForReader(MR.strings.auto_scroll_chapter_end, chapterEnd = true)
+                }
+                // A page that never arrives must not keep the screen on for ever.
+                val loading = state == State.RUNNING && webtoon.loadingAhead()
+                stalled = if (loading) stalled + (dt * 1000).toLong() else 0L
+                if (stalled >= STALLED_MILLIS) return@launch waitForReader(MR.strings.auto_scroll_page_failed)
+                if (state != State.RUNNING || held || loading) {
+                    target = 0f
+                } else if (now / 1_000_000 - targetAt > TARGET_REFRESH_MILLIS) {
+                    targetAt = now / 1_000_000
+                    // A step's distance over the time the text in it deserves.
+                    target = webtoon.stepPx * 1000f / duration(page) * speedScale
+                }
+                // A finger on the strip owns it: no easing, or the two fight over the scroll.
+                if (webtoon.userScrolling()) {
+                    speed = 0f
+                    carry = 0f
+                    continue
+                }
+                speed += (target - speed) * (1 - exp(-dt / if (target == 0f) STOP_EASE else RAMP_EASE))
+                carry += speed * dt
+                val px = carry.toInt()
+                carry -= px
+                if (px != 0) webtoon.scrollByPx(px)
+                // Lets a swipe forward count as "too slow" at any moment.
+                shownSince = SystemClock.elapsedRealtime()
+                shownFor = 1_000_000L
+            }
+        }
+    }
+
+    private suspend fun nextFrame(): Long = suspendCancellableCoroutine { cont ->
+        val callback = Choreographer.FrameCallback { cont.resume(it) }
+        Choreographer.getInstance().postFrameCallback(callback)
+        cont.invokeOnCancellation { Choreographer.getInstance().removeFrameCallback(callback) }
+    }
+
     private fun isChapterEnd(page: ReaderPage): Boolean {
         val last = page.chapter.pages?.lastIndex ?: return false
         // The same rule that marks a chapter read in `saveChapterProgress`.
@@ -312,6 +406,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         state = State.WAITING
         sleepTimer?.cancel()
         turnJob?.cancel()
+        scrollJob?.cancel()
         val action = when {
             !chapterEnd -> MR.strings.auto_scroll_continue
             activity.viewModel.adjacentChapter(true) != null -> MR.strings.auto_scroll_next
@@ -500,11 +595,24 @@ private const val DIM_ALPHA = 0.7f
 private const val DIM_STEPS = 36
 private const val DIM_STEP_MILLIS = 5_000L
 
+/** Time constants (seconds) of the speed easing: up to the pace, and down to a stop. */
+private const val RAMP_EASE = 1.5f
+private const val STOP_EASE = 0.4f
+
+/** What one press of a volume key does to the speed. */
+private const val SPEED_STEP = 1.2f
+
+/** How often the pace is looked up again from the text on screen. */
+private const val TARGET_REFRESH_MILLIS = 250L
+
 /** How long a touch holds the pages still. */
 private const val PAUSE_MILLIS = 10_000L
 
 /** How long a menu or dialog can sit over the pages before this gives up on the reader. */
 private const val BLOCKED_MILLIS = 120_000L
+
+/** How long the strip waits for a page to load before giving up on it. */
+private const val STALLED_MILLIS = 60_000L
 
 /** A page change this soon after a touch or key is the reader's doing. */
 private const val USER_ACTION_WINDOW = 3_000L

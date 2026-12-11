@@ -24,6 +24,9 @@ class AppUpdateChecker(
     private val preferences: PreferencesHelper = Injekt.get(),
 ) {
 
+    // A hung GitHub call must not hold the check for the client's two minutes.
+    private val client = networkService.client.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
+
     suspend fun checkForUpdate(context: Context, isUserPrompt: Boolean = false, doExtrasAfterNewUpdate: Boolean = true): AppUpdateResult {
         // Limit checks to once a day at most
         if (!isUserPrompt && Date().time < preferences.lastAppCheck().get() + TimeUnit.DAYS.toMillis(1)) {
@@ -32,7 +35,7 @@ class AppUpdateChecker(
 
         return withIOContext {
             val result = if (preferences.checkForBetas().get()) {
-                networkService.client
+                client
                     .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases"))
                     .await()
                     .parseAs<List<GithubRelease>>()
@@ -57,7 +60,7 @@ class AppUpdateChecker(
                         }
                     }
             } else {
-                networkService.client
+                client
                     .newCall(GET("https://api.github.com/repos/$GITHUB_REPO/releases/latest"))
                     .await()
                     .parseAs<GithubRelease>()

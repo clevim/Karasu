@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.WebtoonLayoutManager
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -312,14 +313,16 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
     }
 
     /**
-     * The text blocks the last step brought into view, or null while a visible page is unread.
+     * The text blocks in the reading zone, a step tall and centered on 40% of the screen height
+     * (where the eye is), or null while a visible page is unread.
      *
      * ponytail: positions are scaled to the item's height, so cropped borders or split strips
      * shift them a little; good enough for timing.
      */
     fun newlyShownBlocks(): List<TranslationBlock>? {
         val shown = mutableListOf<TranslationBlock>()
-        val fresh = (recycler.height - scrollDistance).coerceAtLeast(0)..recycler.height
+        val middle = recycler.height * 2 / 5
+        val fresh = (middle - scrollDistance / 2).coerceAtLeast(0)..(middle + scrollDistance / 2)
         for (i in 0 until layoutManager.childCount) {
             val child = layoutManager.getChildAt(i) ?: continue
             val page = adapter.items.getOrNull(layoutManager.getPosition(child)) as? ReaderPage ?: continue
@@ -332,6 +335,29 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
             }
         }
         return shown
+    }
+
+    /** The distance a page turn covers, in pixels: the unit auto-scroll paces itself in. */
+    val stepPx get() = scrollDistance
+
+    /** One frame of auto-scroll. */
+    fun scrollByPx(dy: Int) = recycler.scrollBy(0, dy)
+
+    /** A finger is dragging the strip, or it is flinging. */
+    fun userScrolling() = recycler.scrollState != RecyclerView.SCROLL_STATE_IDLE
+
+    /** The last page on screen, or the one under it, is still loading: scrolling on shows a gap. */
+    fun loadingAhead(): Boolean {
+        val last = layoutManager.findLastVisibleItemPosition()
+        return (last..last + 1).any {
+            val status = (adapter.items.getOrNull(it) as? ReaderPage)?.status
+            status != null && status !is Page.State.Ready && status !is Page.State.Error
+        }
+    }
+
+    /** A chapter transition is on screen. */
+    fun transitionVisible() = (0 until layoutManager.childCount).any {
+        adapter.items.getOrNull(layoutManager.getPosition(layoutManager.getChildAt(it)!!)) is ChapterTransition
     }
 
     /**

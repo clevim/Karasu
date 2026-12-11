@@ -109,21 +109,22 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
 
         val notifyOnInstall = inputData.getBoolean(EXTRA_NOTIFY_ON_INSTALL, false)
 
-        withIOContext {
+        val retry = withIOContext {
             downloadApk(url, notifyOnInstall)
         }
 
         runningCall?.cancel()
         instance = null
-        return Result.success()
+        return if (retry) Result.retry() else Result.success()
     }
 
     /**
      * Called to start downloading apk of new update
      *
      * @param url url location of file
+     * @return true when the download failed and is worth trying again
      */
-    private suspend fun downloadApk(url: String, notifyOnInstall: Boolean) = coroutineScope {
+    private suspend fun downloadApk(url: String, notifyOnInstall: Boolean): Boolean = coroutineScope {
         val progressListener = object : ProgressListener {
             // Progress of the download
             var savedProgress = 0
@@ -132,6 +133,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             var lastTick = 0L
 
             override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+                if (contentLength <= 0) return
                 val progress = (100 * (bytesRead.toFloat() / contentLength)).toInt()
                 val currentTime = System.currentTimeMillis()
                 if (progress > savedProgress && currentTime - 200 > lastTick) {
@@ -149,7 +151,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             val response = call.await()
             if (isStopped) {
                 cancel()
-                return@coroutineScope
+                return@coroutineScope false
             }
 
             // File where the apk will be saved.
@@ -160,6 +162,10 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             } else {
                 response.close()
                 throw Exception("Unsuccessful response")
+            }
+            // A cut-off download is no package: fail here, and try again, not at the installer.
+            if (context.packageManager.getPackageArchiveInfo(apkFile.path, 0) == null) {
+                throw java.io.IOException("Downloaded update is not a valid apk")
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 startInstalling(apkFile, notifyOnInstall)
@@ -172,10 +178,14 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
                 (error is StreamResetException && error.errorCode == ErrorCode.CANCEL)
             ) {
                 notifier.cancel()
+            } else if (runAttemptCount < MAX_RETRIES) {
+                // Quiet: the error notification only comes when the last try fails.
+                return@coroutineScope true
             } else {
                 notifier.onDownloadError(url)
             }
         }
+        false
     }
 
     @RequiresApi(31)
@@ -246,6 +256,7 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
         internal const val EXTRA_DOWNLOAD_URL = "DOWNLOAD_URL"
         internal const val NOTIFY_ON_INSTALL_KEY = "notify_on_install_complete"
         private const val IDLE_RUN = "idle_run"
+        private const val MAX_RETRIES = 2
 
         const val ALWAYS = 0
         const val ONLY_ON_UNMETERED = 1

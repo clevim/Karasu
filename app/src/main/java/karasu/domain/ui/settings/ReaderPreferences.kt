@@ -48,6 +48,9 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
 
     fun webtoonDoubleTapZoomEnabled() = preferenceStore.getBoolean("pref_enable_double_tap_zoom_webtoon", true)
 
+    /** The reader's own correction of the strip speed, made with the volume keys. */
+    fun autoScrollSpeedScale() = preferenceStore.getFloat("auto_scroll_speed_scale", 1f)
+
     fun autoScrollSeconds() = preferenceStore.getInt("auto_scroll_seconds", 12)
 
     fun autoScrollAdaptive() = preferenceStore.getBoolean("auto_scroll_adaptive", false)

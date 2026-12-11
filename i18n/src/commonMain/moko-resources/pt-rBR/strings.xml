@@ -1588,6 +1588,8 @@
     <string name="auto_migration_daily">Todo dia</string>
     <string name="auto_migration_off">Desligado</string>
     <string name="auto_scroll">Rolagem automática</string>
+    <string name="auto_scroll_start">Iniciar rolagem automática</string>
+    <string name="extensions_refresh_failed">Não foi possível atualizar a lista de extensões. Verifique a conexão.</string>
     <string name="auto_scroll_pace">Tempo por página</string>
     <string name="auto_scroll_grace">Manter a tela ao parar por</string>
     <string name="auto_scroll_timer">Temporizador de sono</string>

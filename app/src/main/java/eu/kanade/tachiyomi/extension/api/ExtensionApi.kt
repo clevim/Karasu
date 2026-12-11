@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
@@ -35,26 +36,37 @@ internal class ExtensionApi {
 
     suspend fun findExtensions(): List<Extension.Available> {
         return withIOContext {
-            getExtensionRepo.getAll()
-                .map { async { getExtensions(it) } }
-                .awaitAll()
-                .flatten()
+            val repos = getExtensionRepo.getAll()
+            val results = repos.map { async { getExtensions(it) } }.awaitAll()
+            // Every repo failed (offline, timeout): throw so the caller keeps the list it has
+            // instead of replacing it with an empty one, which made users tap refresh again.
+            if (repos.isNotEmpty() && results.all { it == null }) {
+                throw java.io.IOException("Failed to fetch any extension repo")
+            }
+            results.filterNotNull().flatten()
         }
     }
 
+    /** Null when the repo could not be fetched, after one retry. */
     private suspend fun getExtensions(
         repo: ExtensionRepo,
-    ): List<Extension.Available> {
+    ): List<Extension.Available>? {
         val repoBaseUrl = repo.baseUrl
-        return try {
-            // Prefer protobuf index; Keiyoushi stubbed index.min.json with "Outdated App" entries
-            fetchProtobufExtensions(repoBaseUrl)
-                ?.takeIf { it.isNotEmpty() }
-                ?: fetchJsonExtensions(repoBaseUrl)
-        } catch (e: Throwable) {
-            Logger.e(e) { "Failed to get extensions from $repoBaseUrl" }
-            emptyList()
+        var failure: Throwable? = null
+        repeat(2) {
+            try {
+                // Prefer protobuf index; Keiyoushi stubbed index.min.json with "Outdated App" entries
+                return fetchProtobufExtensions(repoBaseUrl)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: fetchJsonExtensions(repoBaseUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                failure = e
+            }
         }
+        Logger.e(failure) { "Failed to get extensions from $repoBaseUrl" }
+        return null
     }
 
     private suspend fun fetchProtobufExtensions(repoBaseUrl: String): List<Extension.Available>? {
