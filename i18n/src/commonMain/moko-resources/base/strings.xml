@@ -1686,6 +1686,8 @@
     <string name="auto_scroll">Auto-scroll</string>
     <string name="auto_scroll_start">Start auto-scroll</string>
     <string name="extensions_refresh_failed">Could not refresh the extension list. Check your connection.</string>
+    <string name="follow_up">Follow-up</string>
+    <string name="sources_and_chapters">Sources &amp; chapters</string>
     <string name="auto_scroll_pace">Time per page</string>
     <string name="auto_scroll_grace">Screen stays on at a stop for</string>
     <string name="auto_scroll_timer">Sleep timer</string>

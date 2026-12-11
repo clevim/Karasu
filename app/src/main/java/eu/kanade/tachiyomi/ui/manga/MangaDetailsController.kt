@@ -132,6 +132,7 @@ import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.setNotesInput
 import eu.kanade.tachiyomi.util.system.setTextInput
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
@@ -1366,6 +1367,12 @@ class MangaDetailsController :
         menu.findItem(R.id.action_translation_notes)?.isVisible = presenter.translationNotesApply
         menu.findItem(R.id.action_personal_notes)?.isVisible = !presenter.isLockedFromSearch
         menu.findItem(R.id.action_saved_pages)?.isVisible = !presenter.isLockedFromSearch
+        // A group with nothing left in it would open an empty list.
+        for (group in listOf(R.id.action_group_follow, R.id.action_group_sources)) {
+            menu.findItem(group)?.let { item ->
+                item.isVisible = item.subMenu?.hasVisibleItems() == true
+            }
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -1926,8 +1933,9 @@ class MangaDetailsController :
         val activity = activity ?: return
         var notes = presenter.personalNotes
         activity.materialAlertDialog()
+            .setIcon(R.drawable.ic_edit_24dp)
             .setTitle(activity.getString(MR.strings.personal_notes))
-            .setTextInput(hint = activity.getString(MR.strings.personal_notes_hint), prefill = notes) { notes = it }
+            .setNotesInput(placeholder = activity.getString(MR.strings.personal_notes_hint), prefill = notes) { notes = it }
             .setPositiveButton(AR.string.ok) { _, _ ->
                 presenter.setPersonalNotes(notes)
                 getHeader()?.bindPersonalNotes()
@@ -1946,7 +1954,8 @@ class MangaDetailsController :
                 activity.materialAlertDialog()
                     .setTitle(activity.getString(MR.strings.translation_notes))
                     .setMessage(activity.getString(MR.strings.translation_notes_summary))
-                    .setTextInput(hint = activity.getString(MR.strings.translation_notes_hint), prefill = current) { notes = it }
+                    .setIcon(R.drawable.ic_translate_24dp)
+                    .setNotesInput(placeholder = activity.getString(MR.strings.translation_notes_hint), prefill = current) { notes = it }
                     .setPositiveButton(AR.string.ok) { _, _ -> presenter.setTranslationNotes(notes) }
                     .setNegativeButton(AR.string.cancel, null)
                     .show()

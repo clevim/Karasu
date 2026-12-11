@@ -1590,6 +1590,8 @@
     <string name="auto_scroll">Rolagem automática</string>
     <string name="auto_scroll_start">Iniciar rolagem automática</string>
     <string name="extensions_refresh_failed">Não foi possível atualizar a lista de extensões. Verifique a conexão.</string>
+    <string name="follow_up">Acompanhamento</string>
+    <string name="sources_and_chapters">Fontes e capítulos</string>
     <string name="auto_scroll_pace">Tempo por página</string>
     <string name="auto_scroll_grace">Manter a tela ao parar por</string>
     <string name="auto_scroll_timer">Temporizador de sono</string>

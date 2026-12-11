@@ -1,12 +1,15 @@
 package karasu.reader
 
+import android.animation.ValueAnimator
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.LinearInterpolator
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import co.touchlab.kermit.Logger
@@ -58,6 +61,7 @@ class AutoScroll(private val activity: ReaderActivity) {
     private var hasExtraPage = false
     private var turnJob: Job? = null
     private var scrollJob: Job? = null
+    private var ringAnimator: ValueAnimator? = null
     private var sleepTimer: Job? = null
     private var graceJob: Job? = null
 
@@ -125,6 +129,7 @@ class AutoScroll(private val activity: ReaderActivity) {
             }
         }
         bar.root.isVisible = false
+        hidePauseChip()
         activity.viewModel.releaseReadMark(markRead = userAwake)
         if (preferences.keepScreenOn().get()) keepScreenOn() else releaseScreen()
     }
@@ -143,6 +148,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         // A read still in flight fails against the closed recognizer, and nobody is waiting for it.
         recognizer?.close()
         recognizer = null
+        ringAnimator?.cancel()
     }
 
     /** Call before the view model moves to [page]'s chapter, or "previous chapter" has moved too. */
@@ -196,8 +202,11 @@ class AutoScroll(private val activity: ReaderActivity) {
                 if (state != State.WAITING && activity.binding.autoScrollDim.alpha > 0f) startSleepTimer()
                 downX = event.rawX
                 downY = event.rawY
-                val onBar = bar.root.isVisible && Rect().also { bar.root.getGlobalVisibleRect(it) }
-                    .contains(event.rawX.toInt(), event.rawY.toInt())
+                // The bar and the pause chip take their own touches.
+                val onBar = listOf<View>(bar.root, activity.binding.autoScrollChip).any { view ->
+                    view.isVisible && Rect().also { view.getGlobalVisibleRect(it) }
+                        .contains(event.rawX.toInt(), event.rawY.toInt())
+                }
                 swallowTap = !onBar && !activity.menuVisible && state != State.PAUSED
                 when {
                     state == State.WAITING -> startGrace()
@@ -278,12 +287,41 @@ class AutoScroll(private val activity: ReaderActivity) {
         if (state == State.RUNNING) heldSince = SystemClock.elapsedRealtime()
         state = State.PAUSED
         turnJob?.cancel()
-        showBar(MR.strings.auto_scroll_paused, action = null)
-        if (activity.viewer is WebtoonViewer) bar.autoScrollMessage.append(" · ${(speedScale * 100).roundToInt()}%")
+        showPauseChip()
         turnJob = scope.launch {
             delay(PAUSE_MILLIS)
             run()
         }
+    }
+
+    /** A small ring in the corner, not a panel over the page: it fills as the pause runs out. */
+    private fun showPauseChip() {
+        val chip = activity.binding.autoScrollChip
+        bar.root.isVisible = false
+        val percent = activity.binding.autoScrollChipPercent
+        percent.isVisible = activity.viewer is WebtoonViewer
+        percent.text = "${(speedScale * 100).roundToInt()}%"
+        chip.isVisible = true
+        chip.setOnClickListener {
+            turnJob?.cancel()
+            run()
+        }
+        chip.setOnLongClickListener {
+            stop(userAwake = true)
+            true
+        }
+        ringAnimator?.cancel()
+        ringAnimator = ValueAnimator.ofInt(0, 1000).apply {
+            duration = PAUSE_MILLIS
+            interpolator = LinearInterpolator()
+            addUpdateListener { activity.binding.autoScrollRing.setProgressCompat(it.animatedValue as Int, false) }
+            start()
+        }
+    }
+
+    private fun hidePauseChip() {
+        ringAnimator?.cancel()
+        activity.binding.autoScrollChip.isVisible = false
     }
 
     private fun resume() {
@@ -302,6 +340,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         turnJob?.cancel()
         state = State.RUNNING
         bar.root.isVisible = false
+        hidePauseChip()
         val page = current ?: return
         readAhead(page)
         (activity.viewer as? WebtoonViewer)?.let { return scrollContinuously(it) }
@@ -407,6 +446,7 @@ class AutoScroll(private val activity: ReaderActivity) {
         sleepTimer?.cancel()
         turnJob?.cancel()
         scrollJob?.cancel()
+        hidePauseChip()
         val action = when {
             !chapterEnd -> MR.strings.auto_scroll_continue
             activity.viewModel.adjacentChapter(true) != null -> MR.strings.auto_scroll_next

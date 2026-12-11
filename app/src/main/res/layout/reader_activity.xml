@@ -98,6 +98,58 @@
     <include layout="@layout/reader_auto_scroll_bar"
         android:id="@+id/auto_scroll_bar" />
 
+    <!-- Paused by a touch: the ring fills while the pages wait to move again. Tap to go now, hold to stop. -->
+    <LinearLayout
+        android:id="@+id/auto_scroll_chip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:alpha="0.65"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/auto_scroll_chip_percent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/auto_scroll_chip_background"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="2dp"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            tools:text="100%" />
+
+        <FrameLayout
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/auto_scroll_chip_background"
+            android:contentDescription="@string/auto_scroll_paused">
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/auto_scroll_ring"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="false"
+                android:max="1000"
+                app:indicatorColor="#FFFFFF"
+                app:indicatorSize="44dp"
+                app:trackColor="#33FFFFFF"
+                app:trackThickness="3dp" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_pause_24dp"
+                app:tint="#FFFFFF" />
+        </FrameLayout>
+    </LinearLayout>
+
     <View
         android:id="@+id/brightness_overlay"
         android:layout_width="match_parent"

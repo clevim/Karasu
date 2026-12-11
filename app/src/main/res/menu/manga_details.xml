@@ -40,16 +40,75 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_edit"
+        android:icon="@drawable/ic_edit_24dp"
+        android:title="@string/edit"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_personal_notes"
+        android:title="@string/personal_notes"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_saved_pages"
+        android:title="@string/saved_pages"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_mark_all_as_unread"
         android:title="@string/mark_all_as_unread"
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_refresh_tracking"
-        android:icon="@drawable/ic_refresh_24dp"
-        android:title="@string/refresh_tracking"
+        android:id="@+id/action_group_follow"
+        android:title="@string/follow_up"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/action_release_interval"
+                android:title="@string/release_interval" />
+            <item
+                android:id="@+id/action_notify_after"
+                android:title="@string/notify_after" />
+            <item
+                android:id="@+id/action_refresh_tracking"
+                android:title="@string/refresh_tracking" />
+        </menu>
+    </item>
 
-        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_group_sources"
+        android:title="@string/sources_and_chapters"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/action_migrate"
+                android:title="@string/migrate" />
+            <item
+                android:id="@+id/action_merged_sources"
+                android:title="@string/merged_sources" />
+            <item
+                android:id="@+id/action_missing_chapters"
+                android:title="@string/missing_chapters" />
+        </menu>
+    </item>
+
+    <item
+        android:id="@+id/action_translation"
+        android:icon="@drawable/ic_translate_24dp"
+        android:title="@string/translation"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/translate_downloaded"
+                android:title="@string/translate_downloaded_chapters" />
+            <item
+                android:id="@+id/action_translation_notes"
+                android:title="@string/translation_notes" />
+        </menu>
+    </item>
+
     <item
         android:id="@+id/action_remove_downloads"
         android:title="@string/remove_downloads"
@@ -69,64 +128,5 @@
                 android:title="@string/custom_range" />
         </menu>
     </item>
-    <item
-        android:id="@+id/action_edit"
-        android:icon="@drawable/ic_edit_24dp"
-        android:title="@string/edit"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_migrate"
-        android:icon="@drawable/ic_swap_calls_24dp"
-        android:title="@string/migrate"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_merged_sources"
-        android:icon="@drawable/ic_swap_calls_24dp"
-        android:title="@string/merged_sources"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_release_interval"
-        android:icon="@drawable/ic_calendar_month_24dp"
-        android:title="@string/release_interval"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_notify_after"
-        android:title="@string/notify_after"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_personal_notes"
-        android:title="@string/personal_notes"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_saved_pages"
-        android:title="@string/saved_pages"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/action_translation"
-        android:icon="@drawable/ic_translate_24dp"
-        android:title="@string/translation"
-        app:showAsAction="never">
-        <menu>
-            <item
-                android:id="@+id/translate_downloaded"
-                android:title="@string/translate_downloaded_chapters" />
-            <item
-                android:id="@+id/action_translation_notes"
-                android:title="@string/translation_notes" />
-        </menu>
-    </item>
-
-    <item
-        android:id="@+id/action_missing_chapters"
-        android:icon="@drawable/ic_warning_white_24dp"
-        android:title="@string/missing_chapters"
-        app:showAsAction="never" />
 
 </menu>

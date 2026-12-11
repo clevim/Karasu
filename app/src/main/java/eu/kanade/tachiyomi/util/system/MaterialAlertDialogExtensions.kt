@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.databinding.CustomDialogTitleMessageBinding
+import eu.kanade.tachiyomi.databinding.DialogNotesInputBinding
 import eu.kanade.tachiyomi.databinding.DialogQuadstateBinding
 import eu.kanade.tachiyomi.databinding.DialogTextInputBinding
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
@@ -169,6 +170,29 @@ fun MaterialAlertDialogBuilder.setTextInput(
     binding.textField.hint = hint
     binding.textField.editText?.apply {
         setText(prefill, TextView.BufferType.EDITABLE)
+        doAfterTextChanged {
+            onTextChanged(it?.toString() ?: "")
+        }
+        post {
+            requestFocusFromTouch()
+            context.getSystemService<InputMethodManager>()?.showSoftInput(this, 0)
+        }
+    }
+    return setView(binding.root)
+}
+
+/** Like [setTextInput], for text that runs to paragraphs: a tall multi-line field with a count. */
+fun MaterialAlertDialogBuilder.setNotesInput(
+    placeholder: String? = null,
+    prefill: String? = null,
+    onTextChanged: (String) -> Unit,
+): MaterialAlertDialogBuilder {
+    val binding = DialogNotesInputBinding.inflate(LayoutInflater.from(context))
+    binding.textField.placeholderText = placeholder
+    binding.textField.editText?.apply {
+        setText(prefill, TextView.BufferType.EDITABLE)
+        // End of the text, not the start, so a long note can be added to.
+        setSelection(text.length)
         doAfterTextChanged {
             onTextChanged(it?.toString() ?: "")
         }
