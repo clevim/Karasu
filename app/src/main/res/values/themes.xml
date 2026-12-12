@@ -56,6 +56,10 @@
         <item name="materialButtonStyle">@style/Widget.Tachiyomi.Button.Primary</item>
         <item name="navigationRailStyle">@style/Widget.Tachiyomi.NavigationRail</item>
         <item name="elevationOverlayEnabled">false</item>
+        <item name="karasuInkStyle">false</item>
+        <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Material3.TitleLarge</item>
+        <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Material3.TitleMedium</item>
+        <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Material3.TitleSmall</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -287,6 +291,12 @@
         <item name="materialAlertDialogTheme">@style/Theme.Widget.Karasu.AlertDialog.Sumi</item>
         <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
         <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
+        <item name="karasuInkStyle">true</item>
+        <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Karasu.Sumi.TitleLarge</item>
+        <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Karasu.Sumi.TitleMedium</item>
+        <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <!-- Sheets, menus and popups sit one step above the ink background. -->
+        <item name="colorBackgroundFloating">@color/sumi_primary_variant</item>
     </style>
 
     <style name="Theme.Tachiyomi.Monet"/>

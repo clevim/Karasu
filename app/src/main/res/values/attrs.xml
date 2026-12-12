@@ -20,6 +20,14 @@
          Compose reads them in KarasuTheme; unset means the platform default. -->
     <attr name="karasuDisplayFont" format="reference"/>
     <attr name="karasuTitleFont" format="reference"/>
+    <!-- True under themes that use the ink language (Sumi): hanko badges, Mincho section titles.
+         Read it with Context.isInkStyle(). -->
+    <attr name="karasuInkStyle" format="boolean"/>
+    <!-- Section/heading text appearances. Theme.Base maps them to the Material 3 styles of the same
+         size, so swapping a layout to these changes nothing outside the Sumi theme. -->
+    <attr name="textAppearanceKarasuTitleLarge" format="reference"/>
+    <attr name="textAppearanceKarasuTitleMedium" format="reference"/>
+    <attr name="textAppearanceKarasuTitleSmall" format="reference"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

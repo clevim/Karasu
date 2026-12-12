@@ -219,6 +219,21 @@
     </style>
 
     <!-- Sumi type scale: Mincho for display and headline roles only. -->
+    <style name="TextAppearance.Karasu.Sumi.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+    </style>
+
     <style name="TextAppearance.Karasu.Sumi.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
         <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
         <item name="fontFamily">@font/shippori_mincho_extrabold</item>
