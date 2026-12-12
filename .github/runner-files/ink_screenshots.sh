@@ -51,6 +51,21 @@ shot 08-calendario eu.kanade.tachiyomi.SHOW_RELEASE_CALENDAR
 shot 09-fontes-quebradas eu.kanade.tachiyomi.SHOW_BROKEN_SOURCES
 shot 10-erros-atualizacao eu.kanade.tachiyomi.SHOW_UPDATE_ERRORS
 
+# Close the app with Back while its process stays alive, then open it again, the way a phone
+# does when the app is closed by accident. The theme must still be Sumi.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACTIVITY" >/dev/null
+sleep 8
+adb exec-out screencap -p > "$OUT/13-antes-de-fechar.png"
+adb shell input keyevent 4
+sleep 2
+adb shell input keyevent 4
+sleep 3
+adb shell am start -W -n "$ACTIVITY" >/dev/null
+sleep 6
+adb exec-out screencap -p > "$OUT/14-reaberto.png"
+echo "saved 13 and 14"
+
 # The light side of the theme, for comparison.
 write_prefs 1
 shot 11-biblioteca-claro eu.kanade.tachiyomi.SHOW_LIBRARY
