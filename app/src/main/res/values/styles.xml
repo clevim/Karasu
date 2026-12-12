@@ -373,6 +373,10 @@
         <item name="tabRippleColor">?colorControlHighlight</item>
     </style>
 
+    <style name="Widget.Karasu.Sumi.BottomNavigationView" parent="Widget.Tachiyomi.BottomNavigationView">
+        <item name="android:background">@drawable/ink_nav_background</item>
+    </style>
+
     <style name="Widget.Tachiyomi.NavigationRail" parent="Widget.Material3.NavigationRailView">
         <item name="android:minHeight">68dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_selector</item>

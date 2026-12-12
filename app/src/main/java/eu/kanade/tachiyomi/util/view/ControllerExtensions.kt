@@ -471,7 +471,12 @@ fun Controller.scrollViewWith(
                         (params as? FrameLayout.LayoutParams)?.gravity = Gravity.BOTTOM
                         fakeBottomNavView?.translationY = bottomNav.translationY
                         params?.width = MATCH_PARENT
-                        v.setBackgroundColor(v.context.getResourceColor(R.attr.colorPrimaryVariant))
+                        // Stand-in for the bottom bar during the transition: same look as the real one.
+                        if (v.context.isInkStyle()) {
+                            v.setBackgroundResource(R.drawable.ink_nav_background)
+                        } else {
+                            v.setBackgroundColor(v.context.getResourceColor(R.attr.colorPrimaryVariant))
+                        }
                         v.layoutParams = params
                     }
                     toolbarColorAnim?.cancel()
