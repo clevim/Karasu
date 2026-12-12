@@ -19,10 +19,13 @@ data class Backup(
 ) {
 
     companion object {
-        val filenameRegex = """(${BuildConfig.APPLICATION_ID}|tachiyomi)?_\d+-\d+-\d+_\d+-\d+\.(tachibk|proto\.gz)""".toRegex()
+        val filenameRegex = """(${BuildConfig.APPLICATION_ID}|tachiyomi)?_\d+-\d+-\d+_\d+-\d+(-\d+)?\.(tachibk|proto\.gz)""".toRegex()
 
         fun getBackupFilename(): String {
-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date())
+            // English digits whatever the locale: the names are sorted to find the oldest automatic
+            // backups to delete, and other locales' digits don't sort with them. Seconds keep two
+            // backups made in the same minute from sharing a name.
+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
             return "${BuildConfig.APPLICATION_ID}_$date.tachibk"
         }
     }

@@ -10,6 +10,21 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Additions
+- TRAWL as a second Cloudflare solver (Settings → Advanced → TRAWL URL), asked through its FlareSolverr-compatible API after FlareSolverr when the WebView can't clear a challenge
+
+### Fixes
+- FlareSolverr requests now send their `cmd`, which FlareSolverr refuses a request without, and ask for the cookies alone
+- Pages read from archives (CBZ/CBR/7z) are no longer corrupted when the reader asks for them in pieces (from Mihon)
+- A WebView renderer that dies no longer takes the app down, in the WebView screen and while solving Cloudflare (from Mihon)
+- The WebView screen only sends a source's headers to that source, not to every site a link leads to, and leaves out an `Origin` header, which got the page killed (from Mihon)
+- Requests that hit the same Cloudflare challenge together wait for one WebView instead of each opening its own; challenges are also told apart by Cloudflare's `cf-mitigated` header (from Mihon)
+- Two backups made in the same minute no longer share a name, and backup and log names use English digits in every language (from Mihon)
+- Cancelling a download no longer reports its pages as failed (from Mihon)
+- A failed extension update no longer leaves the installed one broken (from Mihon)
+- Editing a text setting of an extension no longer crashes on some extensions (from yokai)
+- An extension filter in an unknown state is shown unchecked instead of crashing (from Mihon)
+
 ## [1.15.0]
 ### Additions
 - Scanlator priority per series (chapter sort sheet): one row per chapter number, from the preferred group, falling back to the others. Read marks carry across groups, and updates and auto-download follow the choice

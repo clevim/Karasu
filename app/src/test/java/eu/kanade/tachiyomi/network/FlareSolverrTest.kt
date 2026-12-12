@@ -146,4 +146,37 @@ class FlareSolverrTest {
         val cookies = parsed.solution!!.toCookies(url)
         assertEquals(listOf("good"), cookies.map { it.name })
     }
+
+    @Test
+    fun `request carries the command and asks only for cookies`() {
+        val payload = FlareSolverr.json.encodeToString(
+            FlareSolverr.SolveRequest.serializer(),
+            FlareSolverr.SolveRequest(url = url.toString(), maxTimeout = 45_000L),
+        )
+        // FlareSolverr refuses a request without cmd, and both are defaults that a Json without
+        // encodeDefaults silently leaves out
+        assertTrue("\"cmd\":\"request.get\"" in payload, payload)
+        assertTrue("\"returnOnlyCookies\":true" in payload, payload)
+    }
+
+    @Test
+    fun `trawl response yields cookie and agent`() {
+        // TRAWL's /v1 answer, as its FlareSolverr compatibility reference documents it
+        val parsed = parse(
+            """
+            {"status":"ok","message":"","startTimestamp":1,"endTimestamp":2,"version":"2.0.0",
+             "solution":{"url":"https://manga.example.com/series/1","status":200,"headers":{},
+               "cookies":[{"name":"cf_clearance","value":"abc","domain":".example.com","path":"/",
+                 "expires":4102444800,"httpOnly":true,"secure":true,"sameSite":"None"}],
+               "userAgent":"Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0"}}
+            """.trimIndent(),
+        )
+
+        val solution = parsed.solution!!
+        assertEquals("Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0.0.0", solution.userAgent)
+        val cookie = solution.toCookies(url).single()
+        assertEquals("cf_clearance", cookie.name)
+        assertEquals("example.com", cookie.domain)
+        assertEquals(4102444800_000L, cookie.expiresAt)
+    }
 }

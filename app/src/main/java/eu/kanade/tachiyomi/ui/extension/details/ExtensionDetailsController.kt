@@ -302,7 +302,9 @@ class ExtensionDetailsController(bundle: Bundle? = null) :
         val matPref = when (preference) {
             is EditTextPreference -> EditTextResetPreference(activity, context).apply {
                 dialogSummary = preference.dialogMessage
-                onPreferenceChangeListener = preference.onPreferenceChangeListener
+                // Through the source's own preference: handing its listener over as it is called it
+                // with this one, which extensions cast to EditTextPreference (ClassCastException)
+                onChange { preference.callChangeListener(it) }
             }
 
             is ListPreference -> ListMatPreference(activity, context).apply {
