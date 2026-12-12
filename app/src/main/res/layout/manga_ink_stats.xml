@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sumi details: three figures under the title, on an equal grid. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/stat_chapters_label"
+            style="@style/Widget.Karasu.Sumi.StatLabel" />
+
+        <TextView
+            android:id="@+id/stat_chapters"
+            style="@style/Widget.Karasu.Sumi.StatValue" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/stat_pace_label"
+            style="@style/Widget.Karasu.Sumi.StatLabel" />
+
+        <TextView
+            android:id="@+id/stat_pace"
+            style="@style/Widget.Karasu.Sumi.StatValue"
+            android:layout_height="28dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingBottom="2dp"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/stat_read_label"
+            style="@style/Widget.Karasu.Sumi.StatLabel" />
+
+        <TextView
+            android:id="@+id/stat_read"
+            style="@style/Widget.Karasu.Sumi.StatValue" />
+    </LinearLayout>
+</LinearLayout>

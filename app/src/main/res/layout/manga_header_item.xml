@@ -39,6 +39,7 @@
         app:layout_constraintBottom_toBottomOf="@+id/true_backdrop" />
 
     <View
+        android:id="@+id/backdrop_fill"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="?attr/background"
@@ -157,6 +158,16 @@
         android:orientation="horizontal"
         app:barrierDirection="bottom"
         app:constraint_referenced_ids="manga_source,cover_card" />
+
+    <include
+        android:id="@+id/ink_stats"
+        layout="@layout/manga_ink_stats"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/bottom_line" />
 
     <HorizontalScrollView
         android:id="@+id/sub_button_scroll"

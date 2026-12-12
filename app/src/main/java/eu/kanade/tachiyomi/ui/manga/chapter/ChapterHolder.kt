@@ -7,6 +7,9 @@ import android.view.View
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.isVisible
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import androidx.core.widget.TextViewCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -118,6 +121,7 @@ class ChapterHolder(
             else -> item.status
         }
 
+        bindInkDot(item, showPagesLeft)
         notifyStatus(status, item.isLocked, item.progress)
         resetFrontView()
         if (flexibleAdapterPosition == 1) {
@@ -191,5 +195,24 @@ class ChapterHolder(
         }
         isVisible = !localSource
         setDownloadStatus(status, progress, animated)
+    }
+
+    private val isInk = itemView.context.isInkStyle()
+
+    /** Sumi: unread is an open ring, the chapter in progress a filled accent dot, read a grey one. */
+    private fun bindInkDot(item: ChapterItem, reading: Boolean) {
+        binding.inkDot.isVisible = isInk
+        if (!isInk) return
+        val context = itemView.context
+        val color = when {
+            reading -> context.getResourceColor(R.attr.colorPrimary)
+            item.read -> context.getResourceColor(R.attr.colorOutline)
+            else -> context.getResourceColor(R.attr.colorOnBackground)
+        }
+        binding.inkDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setStroke(2.dpToPx, color)
+            setColor(if (reading || item.read) color else Color.TRANSPARENT)
+        }
     }
 }

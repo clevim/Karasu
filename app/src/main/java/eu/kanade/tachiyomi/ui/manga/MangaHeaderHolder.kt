@@ -1,5 +1,16 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import androidx.constraintlayout.widget.ConstraintSet
+import android.view.Gravity
+import android.util.TypedValue
+import androidx.core.content.res.ResourcesCompat
+import android.text.TextUtils
+import android.widget.ImageView
+import android.graphics.drawable.GradientDrawable
+import androidx.appcompat.widget.TooltipCompat
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import android.view.ViewGroup
+import eu.kanade.tachiyomi.util.system.dpToPx
 import android.animation.AnimatorInflater
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
@@ -83,6 +94,12 @@ class MangaHeaderHolder(
     var hadSelection = false
     private var canCollapse = true
 
+    private val isInk = itemView.context.isInkStyle()
+
+    /** Sumi phones show the cover as a band above the title: room it takes under the toolbar. */
+    private val inkHero: Int
+        get() = if (isInk && binding?.inkStats != null) 150.dpToPx else 0
+
     init {
 
         if (binding == null) {
@@ -98,7 +115,7 @@ class MangaHeaderHolder(
             startReadingButton.setOnClickListener { adapter.delegate.readNextChapter(it) }
             mangaNotes.setOnClickListener { adapter.delegate.showPersonalNotesDialog() }
             topView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                height = adapter.delegate.topCoverHeight()
+                height = adapter.delegate.topCoverHeight() + inkHero
             }
             moreButton.setOnClickListener {
                 expandDesc(true)
@@ -181,6 +198,7 @@ class MangaHeaderHolder(
             } else {
                 collapseDesc()
             }
+            if (isInk) applyInkLayout()
             if (isTablet) {
                 chapterLayout.isVisible = false
                 expandDesc()
@@ -189,6 +207,11 @@ class MangaHeaderHolder(
     }
 
     private fun applyBlur() {
+        if (isInk) {
+            // Sumi: the cover is the page's header, seen rather than smudged.
+            binding?.backdrop?.alpha = 0.72f
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             binding?.backdrop?.alpha = 0.2f
             binding?.backdrop?.setRenderEffect(
@@ -469,7 +492,7 @@ class MangaHeaderHolder(
         binding.chaptersTitle.text = itemView.context.getString(MR.plurals.chapters_plural, count, count)
 
         binding.topView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = adapter.delegate.topCoverHeight()
+            height = adapter.delegate.topCoverHeight() + inkHero
         }
 
         binding.mangaStatus.isVisible = manga.status != 0
@@ -511,12 +534,221 @@ class MangaHeaderHolder(
             binding.shareButton.isVisible = false
         }
 
+        if (isInk) bindInk()
         if (!manga.initialized) return
         updateCover(manga)
         if (adapter.preferences.themeMangaDetails().get()) {
             updateColors(false)
         }
     }
+
+    /**
+     * Sumi (design A): the cover fills the top of the page, the author and status sit over the
+     * title as one small line, three figures follow, then the reading button as a pill beside
+     * round icon buttons. Every view keeps its listener; only where it sits and how it looks
+     * change, so nothing the old header could do is lost.
+     */
+    private fun applyInkLayout() {
+        val b = binding ?: return
+        // Only the phone header carries the figures; the tablet keeps its own layout.
+        val stats = b.inkStats ?: return
+        val context = itemView.context
+        val dp = { v: Int -> v.dpToPx }
+        val set = ConstraintSet().apply { clone(b.mangaHeaderLayout) }
+        val parent = ConstraintSet.PARENT_ID
+        val top = ConstraintSet.TOP
+        val bottom = ConstraintSet.BOTTOM
+        val start = ConstraintSet.START
+        val end = ConstraintSet.END
+
+        // The cover card stays laid out, unseen, where the hero is: the full-cover zoom grows
+        // out of it.
+        set.setVisibility(b.coverCard.id, View.INVISIBLE)
+        set.connect(b.backdrop.id, top, parent, top)
+
+        set.clear(b.mangaAuthor.id)
+        set.constrainWidth(b.mangaAuthor.id, ConstraintSet.WRAP_CONTENT)
+        set.constrainHeight(b.mangaAuthor.id, ConstraintSet.WRAP_CONTENT)
+        set.setHorizontalBias(b.mangaAuthor.id, 0f)
+        set.constrainedWidth(b.mangaAuthor.id, true)
+        set.connect(b.mangaAuthor.id, top, b.topView.id, bottom)
+        set.connect(b.mangaAuthor.id, start, parent, start, dp(20))
+        set.connect(b.mangaAuthor.id, end, parent, end, dp(20))
+
+        set.clear(b.title.id)
+        set.constrainWidth(b.title.id, ConstraintSet.WRAP_CONTENT)
+        set.constrainHeight(b.title.id, ConstraintSet.WRAP_CONTENT)
+        set.setHorizontalBias(b.title.id, 0f)
+        set.constrainedWidth(b.title.id, true)
+        set.connect(b.title.id, top, b.mangaAuthor.id, bottom, dp(6))
+        set.connect(b.title.id, start, parent, start, dp(20))
+        set.connect(b.title.id, end, parent, end, dp(20))
+
+        set.setVisibility(b.mangaStatus.id, View.GONE)
+        set.clear(b.mangaSource.id)
+        set.constrainWidth(b.mangaSource.id, ConstraintSet.WRAP_CONTENT)
+        set.constrainHeight(b.mangaSource.id, ConstraintSet.WRAP_CONTENT)
+        set.setHorizontalBias(b.mangaSource.id, 0f)
+        set.constrainedWidth(b.mangaSource.id, true)
+        set.connect(b.mangaSource.id, top, b.title.id, bottom, dp(4))
+        set.connect(b.mangaSource.id, start, parent, start, dp(20))
+        set.connect(b.mangaSource.id, end, parent, end, dp(20))
+
+        set.setVisibility(stats.root.id, View.VISIBLE)
+        set.connect(stats.root.id, top, b.bottomLine.id, bottom, dp(10))
+        set.connect(stats.root.id, start, parent, start, dp(20))
+        set.connect(stats.root.id, end, parent, end, dp(20))
+
+        // Reading pill and round buttons share one row, both hung from the figures so the row
+        // stays level when either side is hidden.
+        set.clear(b.startReadingButton.id)
+        set.constrainWidth(b.startReadingButton.id, ConstraintSet.MATCH_CONSTRAINT)
+        set.constrainHeight(b.startReadingButton.id, dp(50))
+        set.connect(b.startReadingButton.id, top, stats.root.id, bottom, dp(18))
+        set.connect(b.startReadingButton.id, start, parent, start, dp(20))
+        set.connect(b.startReadingButton.id, end, b.subButtonScroll.id, start, dp(10))
+
+        set.clear(b.subButtonScroll.id)
+        set.constrainWidth(b.subButtonScroll.id, ConstraintSet.WRAP_CONTENT)
+        set.constrainHeight(b.subButtonScroll.id, dp(50))
+        set.constrainedWidth(b.subButtonScroll.id, true)
+        set.connect(b.subButtonScroll.id, top, stats.root.id, bottom, dp(18))
+        set.connect(b.subButtonScroll.id, start, b.startReadingButton.id, end)
+        set.connect(b.subButtonScroll.id, end, parent, end, dp(20))
+        set.setHorizontalBias(b.subButtonScroll.id, 1f)
+
+        set.connect(b.mangaSummaryLabel.id, top, b.subButtonScroll.id, bottom, dp(22))
+        set.connect(b.mangaSummaryLabel.id, start, parent, start, dp(20))
+        set.connect(b.mangaSummary.id, start, parent, start, dp(20))
+        set.connect(b.mangaSummary.id, end, parent, end, dp(20))
+        set.connect(b.mangaGenresTags.id, start, parent, start, dp(20))
+        set.connect(b.mangaGenresTags.id, end, parent, end, dp(20))
+
+        set.clear(b.lessButton.id, bottom)
+        set.connect(b.mangaNotes.id, top, b.lessButton.id, bottom, dp(14))
+        set.connect(b.mangaNotes.id, start, parent, start, dp(20))
+        set.connect(b.mangaNotes.id, end, parent, end, dp(20))
+        set.applyTo(b.mangaHeaderLayout)
+
+        b.bottomLine.referencedIds = intArrayOf(b.mangaSource.id)
+        b.chaptersTitle.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = dp(20) }
+        b.filterButton.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = dp(15) }
+        b.buttonLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 0 }
+        b.buttonLayout.gravity = Gravity.CENTER_VERTICAL
+        b.buttonLayout.setPaddingRelative(0, 0, 0, 0)
+        b.backdrop.setOnClickListener { b.mangaCover.performClick() }
+
+        b.mangaAuthor.isAllCaps = true
+        b.mangaAuthor.letterSpacing = 0.14f
+        b.mangaAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        b.mangaAuthor.setTextColor(context.getResourceColor(R.attr.colorOnSurfaceVariant))
+        b.title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
+        b.title.setLineSpacing(0f, 1.05f)
+        b.title.typeface = ResourcesCompat.getFont(context, R.font.shippori_mincho_extrabold)
+        b.mangaSource.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+
+        stats.statChaptersLabel.text = context.getString(MR.strings.ink_stat_chapters)
+        stats.statPaceLabel.text = context.getString(MR.strings.ink_stat_pace)
+        stats.statReadLabel.text = context.getString(MR.strings.ink_stat_read)
+
+        with(b.startReadingButton) {
+            insetTop = 0
+            insetBottom = 0
+            cornerRadius = dp(25)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            icon = ContextCompat.getDrawable(context, R.drawable.ic_play_arrow_24dp)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = dp(8)
+            iconTint = textColors
+        }
+        listOf(b.favoriteButton, b.trackButton, b.shelfButton).forEach {
+            it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                width = dp(50)
+                height = dp(50)
+                marginStart = dp(8)
+            }
+            it.insetTop = 0
+            it.insetBottom = 0
+            it.minWidth = 0
+            it.minimumWidth = 0
+            it.cornerRadius = dp(25)
+            it.iconPadding = 0
+            it.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            it.setPaddingRelative(dp(13), 0, 0, 0)
+            it.strokeWidth = 1.dpToPx
+        }
+        b.favoriteButton.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
+        listOf(b.webviewButton, b.shareButton).forEach {
+            it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                width = dp(44)
+                height = dp(44)
+                marginStart = dp(4)
+                marginEnd = 0
+            }
+            it.scaleType = ImageView.ScaleType.CENTER
+            it.setPadding(0, 0, 0, 0)
+        }
+
+        with(b.mangaNotes) {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+            }
+            foreground = ContextCompat.getDrawable(context, R.drawable.list_item_selector)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setLineSpacing(0f, 1.3f)
+            compoundDrawablePadding = dp(10)
+        }
+    }
+
+    /** Fills what the Sumi header shows beyond the shared views: figures, short labels, icons only. */
+    private fun bindInk() {
+        val b = binding ?: return
+        val stats = b.inkStats ?: return
+        val context = itemView.context
+        val presenter = adapter.delegate.mangaPresenter()
+        val manga = presenter.manga
+        val status = b.mangaStatus.text?.takeIf { manga.status != 0 }
+        b.mangaAuthor.text = listOfNotNull(b.mangaAuthor.text?.toString()?.takeIf { it.isNotBlank() }, status)
+            .joinToString(" · ")
+        b.mangaAuthor.isVisible = b.mangaAuthor.text.isNotBlank()
+        b.mangaStatus.isVisible = false
+
+        val all = presenter.allChapters
+        stats.statChapters.text = all.size.toString()
+        val pace = presenter.releaseEstimate?.releaseLabel(
+            grace = ReleaseEstimate.graceOf(presenter.preferences.releaseMissGraceDays().get()),
+        )?.format(context)
+        stats.statPace.text = pace ?: "—"
+        stats.statRead.text = if (all.isEmpty()) "—" else "${all.count { it.read } * 100 / all.size}%"
+
+        val next = presenter.getNextUnreadChapter()
+        if (next != null && next.chapter_number > 0) {
+            val number = adapter.decimalFormat.format(next.chapter_number.toDouble())
+            b.startReadingButton.text = context.getString(
+                if (next.last_page_read > 0) MR.strings.ink_continue_chapter else MR.strings.ink_start_chapter,
+                number,
+            )
+        }
+        bindInkIconButtons()
+    }
+
+    /** The library, tracking and shelf buttons are round icons in Sumi; their words move to the description. */
+    private fun bindInkIconButtons() {
+        val b = binding ?: return
+        listOf(b.favoriteButton, b.trackButton, b.shelfButton).forEach { button ->
+            val label = button.text?.toString().orEmpty()
+            if (label.isNotEmpty()) {
+                button.contentDescription = label
+                TooltipCompat.setTooltipText(button, label)
+                button.text = null
+            }
+        }
+    }
+
 
     private fun setGenreTags(binding: MangaHeaderItemBinding, manga: Manga) {
         with(binding.mangaGenresTags) {
@@ -617,9 +849,9 @@ class MangaHeaderHolder(
 
     fun setTopHeight(newHeight: Int) {
         binding ?: return
-        if (newHeight == binding.topView.height) return
+        if (newHeight + inkHero == binding.topView.height) return
         binding.topView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = newHeight
+            height = newHeight + inkHero
         }
     }
 
@@ -701,6 +933,7 @@ class MangaHeaderHolder(
             )
             checked(tracked)
         }
+        if (isInk && binding.inkStats != null) bindInkIconButtons()
     }
 
     fun collapse() {

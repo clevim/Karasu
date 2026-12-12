@@ -1726,4 +1726,10 @@
     <string name="ink_continue">Continue</string>
     <string name="ink_chapter_page">Ch. %1$s · page %2$d of %3$d</string>
     <string name="ink_chapter">Ch. %1$s</string>
+    <string name="ink_stat_chapters">Chapters</string>
+    <string name="ink_stat_pace">Pace</string>
+    <string name="ink_stat_read">Read</string>
+    <string name="ink_continue_chapter">Continue · ch. %1$s</string>
+    <string name="ink_start_chapter">Start · ch. %1$s</string>
+    <string name="ink_your_note">Your note</string>
 </resources>

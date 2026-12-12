@@ -1630,4 +1630,10 @@
     <string name="ink_continue">Continuar</string>
     <string name="ink_chapter_page">Cap. %1$s · página %2$d de %3$d</string>
     <string name="ink_chapter">Cap. %1$s</string>
+    <string name="ink_stat_chapters">Capítulos</string>
+    <string name="ink_stat_pace">Ritmo</string>
+    <string name="ink_stat_read">Lido</string>
+    <string name="ink_continue_chapter">Continuar · cap. %1$s</string>
+    <string name="ink_start_chapter">Começar · cap. %1$s</string>
+    <string name="ink_your_note">Sua nota</string>
 </resources>

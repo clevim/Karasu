@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import karasu.domain.recommendation.chaptersBehind
 import karasu.domain.recommendation.TrackerExtrasStore
@@ -586,7 +587,11 @@ class MangaDetailsController :
         adapter?.isSwipeEnabled = true
         binding.recycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         binding.recycler.addItemDecoration(
-            MangaDetailsDivider(view.context),
+            if (view.context.isInkStyle()) {
+                MangaDetailsDivider(view.context, 20.dpToPx, 20.dpToPx)
+            } else {
+                MangaDetailsDivider(view.context)
+            },
         )
         binding.recycler.setHasFixedSize(true)
         val appbarHeight = activityBinding?.appBar?.attrToolbarHeight ?: 0
