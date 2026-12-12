@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -27,6 +28,7 @@ import uy.kohesive.injekt.injectLazy
 import karasu.presentation.AppBarType
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.component.Gap
+import karasu.presentation.component.ink.InkCardRow
 import karasu.presentation.component.preference.Preference
 import karasu.presentation.component.preference.PreferenceItem
 import karasu.presentation.component.preference.widget.PreferenceGroupHeader
@@ -127,8 +129,10 @@ fun PreferenceScreen(
                             PreferenceGroupHeader(title = preference.title)
                         }
                     }
-                    items(preference.preferenceItems) { item ->
-                        PreferenceItem(item = item, highlightKey = highlightKey)
+                    itemsIndexed(preference.preferenceItems) { index, item ->
+                        InkCardRow(index = index, lastIndex = preference.preferenceItems.lastIndex) {
+                            PreferenceItem(item = item, highlightKey = highlightKey)
+                        }
                     }
                     item {
                         if (i < items.lastIndex) {

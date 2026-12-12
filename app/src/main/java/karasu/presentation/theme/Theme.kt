@@ -8,7 +8,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -39,13 +41,20 @@ fun KarasuTheme(content: @Composable () -> Unit) {
     val typography = remember(context) { context.karasuTypography() }
     val shapes = remember(context) { context.karasuShapes() }
 
-    MaterialTheme(
-        colorScheme = colourScheme,
-        typography = typography,
-        shapes = shapes,
-        content = content
-    )
+    val ink = remember(context) { context.isInkTheme() }
+
+    CompositionLocalProvider(LocalInkStyle provides ink) {
+        MaterialTheme(
+            colorScheme = colourScheme,
+            typography = typography,
+            shapes = shapes,
+            content = content
+        )
+    }
 }
+
+/** True under the ink (Sumi) theme, for the pieces of design A that are more than colours. */
+val LocalInkStyle = staticCompositionLocalOf { false }
 
 /**
  * Material type scale, with the display and headline roles switched to the theme's

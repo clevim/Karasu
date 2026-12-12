@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.fadeTransactionHandler
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.openInBrowser
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import karasu.i18n.MR
@@ -44,7 +45,8 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
     override fun setupPreferenceScreen(screen: PreferenceScreen) = with(screen) {
         titleRes = MR.strings.settings
 
-        val tintColor = context.getResourceColor(R.attr.colorSecondary)
+        // Sumi draws its icons in ink, as design A does; the accent is kept for what is new.
+        val tintColor = context.getResourceColor(if (context.isInkStyle()) R.attr.colorOnBackground else R.attr.colorSecondary)
 
         preference {
             iconRes = R.drawable.ic_tune_24dp
