@@ -706,6 +706,8 @@ open class LibraryController(
             false
         }
         setupFilterSheet()
+        // Design A: the shelf sits on the page itself, not on a raised sheet of another grey.
+        if (view.context.isInkStyle()) binding.libraryGridRecycler.recycler.background = null
         setUpHopper()
         setPreferenceFlows()
         LibraryUpdateJob.updateFlow.onEach(::onUpdateManga).launchIn(viewScope)
