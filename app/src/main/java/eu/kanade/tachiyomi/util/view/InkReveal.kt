@@ -69,6 +69,43 @@ object InkReveal {
         }
     }
 
+    /**
+     * A sheet opened from a button: the ink starts as a drop where the button is (at the sheet's
+     * top edge when the button sits above the sheet) and runs down and out until it fills the
+     * sheet. Closing gathers it back into that point.
+     */
+    fun sheetFrom(
+        sheet: View,
+        content: View,
+        window: Window?,
+        originX: Float,
+        originY: Float,
+        opening: Boolean,
+        onEnd: () -> Unit = {},
+    ) {
+        val radius = 28.dpToPx.toFloat()
+        val seed = 36.dpToPx.toFloat()
+        animate(sheet, content, window, opening, onEnd) { w, h, p, path, rect ->
+            val ox = originX.coerceIn(seed / 2f, max(seed / 2f, w - seed / 2f))
+            val oy = originY.coerceIn(0f, max(0f, h - seed))
+            // Sideways it spreads with the spring; downward it trails a little, so it pours.
+            val side = if (opening) spring(p) else ease(p)
+            val down = if (opening) spring(max(0f, p * 1.15f - 0.15f)) else ease(p)
+            val left = (ox - seed / 2f) * (1f - side)
+            val right = (ox + seed / 2f) + (w - ox - seed / 2f) * side
+            val top = oy * (1f - side)
+            val bottom = (oy + seed) + (h - oy - seed) * down
+            rect.set(left, top, right, bottom)
+            path.reset()
+            val ww = right - left
+            val hh = bottom - top
+            if (ww < 2f || hh < 2f) return@animate radius
+            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+            path.addRoundRect(rect, r, r, Path.Direction.CW)
+            r
+        }
+    }
+
     /** A dialog: a round blot opens in the middle and settles into the card. */
     fun dialog(decor: View, content: View?, window: Window?) {
         val radius = 28.dpToPx.toFloat()
@@ -86,8 +123,12 @@ object InkReveal {
         }
     }
 
-    /** A menu: a blot opens at the top end corner, where its button is, and spreads into the card. */
-    fun menu(card: View, content: View?) {
+    /**
+     * A menu: a blot opens at the corner where its button is (top end by default) and spreads
+     * into the card. [fromEnd] false starts it at the start edge, [fromBottom] at the bottom, for
+     * a menu that opened above its button.
+     */
+    fun menu(card: View, content: View?, fromEnd: Boolean = true, fromBottom: Boolean = false) {
         val radius = 24.dpToPx.toFloat()
         val seed = 40.dpToPx.toFloat()
         val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -96,7 +137,9 @@ object InkReveal {
             val ww = seed + (w - seed) * spring(p)
             val hh = seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f))
             val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
-            if (rtl) rect.set(0f, 0f, ww, hh) else rect.set(w - ww, 0f, w, hh)
+            val atRight = fromEnd != rtl
+            val top = if (fromBottom) h - hh else 0f
+            if (atRight) rect.set(w - ww, top, w, top + hh) else rect.set(0f, top, ww, top + hh)
             path.reset()
             if (ww >= 2f && hh >= 2f) path.addRoundRect(rect, r, r, Path.Direction.CW)
             r

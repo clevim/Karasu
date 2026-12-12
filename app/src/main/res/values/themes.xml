@@ -309,6 +309,9 @@
         <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Karasu.Sumi.HeadlineMedium</item>
         <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Karasu.Sumi.HeadlineSmall</item>
         <item name="materialAlertDialogTheme">@style/Theme.Widget.Karasu.AlertDialog.Sumi</item>
+        <!-- Date pickers: the same raised paper and corners as the dialogs. -->
+        <item name="materialCalendarTheme">@style/ThemeOverlay.Karasu.Sumi.MaterialCalendar</item>
+        <item name="materialCalendarFullscreenTheme">@style/ThemeOverlay.Karasu.Sumi.MaterialCalendar.Fullscreen</item>
         <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
         <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
         <item name="karasuInkStyle">true</item>

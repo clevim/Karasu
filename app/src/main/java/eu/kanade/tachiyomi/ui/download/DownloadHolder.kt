@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.download
 
+import android.view.Gravity
+import eu.kanade.tachiyomi.util.view.showInk
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -112,8 +114,8 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
             true
         }
 
-        // Finally show the PopupMenu
-        popup.show()
+        // Finally show the PopupMenu (Sumi: as an ink card)
+        popup.showInk(view, Gravity.END)
     }
 
     override fun getFrontView(): View {

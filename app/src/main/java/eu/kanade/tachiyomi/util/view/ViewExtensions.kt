@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.util.view
 
+import androidx.core.view.doOnPreDraw
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -435,7 +436,7 @@ inline fun View.popupMenu(
         true
     }
 
-    popup.show()
+    popup.showInk(this)
     return popup
 }
 
@@ -668,5 +669,19 @@ fun RecyclerView.onAnimationsFinished(callback: (RecyclerView) -> Unit) = post(
 fun ViewTooltip.text(id: StringResource) = text(id.resourceId)
 
 // FIXME: Replace with KMM compatible, hopefully compose
+/**
+ * Shows a date picker; under Sumi it opens with the same ink blot as the dialogs.
+ */
+fun <S> MaterialDatePicker<S>.showInk(manager: androidx.fragment.app.FragmentManager, tag: String?) {
+    show(manager, tag)
+    runCatching { manager.executePendingTransactions() }
+    val window = dialog?.window ?: return
+    if (!window.context.isInkStyle()) return
+    window.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
+    window.decorView.doOnPreDraw { decor ->
+        InkReveal.dialog(decor, decor.findViewById(android.R.id.content), window)
+    }
+}
+
 fun <S> MaterialDatePicker.Builder<S>.setTitleText(id: StringResource) =
     setTitleText(id.resourceId)

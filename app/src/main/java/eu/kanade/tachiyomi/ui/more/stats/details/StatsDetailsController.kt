@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.more.stats.details
 
+import eu.kanade.tachiyomi.util.view.showInk
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
@@ -839,7 +840,7 @@ class StatsDetailsController :
                 presenter.getStatisticData()
             }
         }
-        dialog.show((activity as AppCompatActivity).supportFragmentManager, activity?.getString(MR.strings.read_duration))
+        dialog.showInk((activity as AppCompatActivity).supportFragmentManager, activity?.getString(MR.strings.read_duration))
     }
 
     /**

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.source
 
+import eu.kanade.tachiyomi.util.view.inkOverflowMenus
 import eu.kanade.tachiyomi.data.preference.changesIn
 import androidx.compose.ui.unit.dp
 import karasu.presentation.browse.components.InkExtensionUpdates
@@ -344,6 +345,7 @@ class BrowseController :
         val oldSearchView = binding.bottomSheet.sheetToolbar.menu.findItem(R.id.action_search)?.actionView as? SearchView
         oldSearchView?.setOnQueryTextListener(null)
         binding.bottomSheet.sheetToolbar.menu.clear()
+        binding.bottomSheet.sheetToolbar.inkOverflowMenus()
         binding.bottomSheet.sheetToolbar.inflateMenu(
             if (binding.bottomSheet.tabs.selectedTabPosition == 0) {
                 R.menu.extension_main

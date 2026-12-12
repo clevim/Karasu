@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration.manga.process
 
+import android.view.Gravity
+import eu.kanade.tachiyomi.util.view.showInk
 import android.view.ViewGroup
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.inkCardBackground
@@ -214,7 +216,7 @@ class MigrationProcessHolder(
             true
         }
 
-        // Finally show the PopupMenu
-        popup.show()
+        // Finally show the PopupMenu (Sumi: as an ink card)
+        popup.showInk(view, Gravity.END)
     }
 }

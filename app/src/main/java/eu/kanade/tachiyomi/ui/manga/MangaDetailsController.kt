@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import eu.kanade.tachiyomi.util.view.showInk
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import karasu.domain.recommendation.chaptersBehind
@@ -1851,7 +1852,7 @@ class MangaDetailsController :
             val categories = presenter.getCategories()
             val favButton = getHeader()?.binding?.favoriteButton ?: return
             val popup = makeFavPopup(favButton, categories)
-            popup?.show()
+            popup?.showInk(favButton)
         }
     }
 
@@ -1865,7 +1866,7 @@ class MangaDetailsController :
             return
         }
         val popup = makeFavPopup(popupView, presenter.getCategories())
-        popupView.setOnTouchListener(popup?.dragToOpenListener)
+        popupView.setOnTouchListener(if (popupView.context.isInkStyle()) null else popup?.dragToOpenListener)
     }
 
     private fun makeFavPopup(popupView: View, categories: List<Category>): PopupMenu? {
@@ -2153,7 +2154,10 @@ class MangaDetailsController :
     override fun showTrackingSheet() {
         if (needsToBeUnlocked()) return
         trackingBottomSheet =
-            TrackingBottomSheet(this)
+            TrackingBottomSheet(this).apply {
+                // Sumi: the ink runs out of the tracking button.
+                inkAnchor = getHeader()?.binding?.trackButton
+            }
         trackingBottomSheet?.show()
     }
     //endregion

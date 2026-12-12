@@ -1,5 +1,6 @@
 package karasu.presentation.settings.screen.data
 
+import karasu.presentation.component.ink.InkAlertDialog
 import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,7 +61,7 @@ suspend fun DialogHostState.awaitRestoreBackup(
             }"
         }
 
-        AlertDialog(
+        InkAlertDialog(
             onDismissRequest = { cont.cancel() },
             confirmButton = {
                 TextButton(
@@ -83,7 +83,7 @@ suspend fun DialogHostState.awaitRestoreBackup(
             text = { Text(text = message) },
         )
     } else {
-        AlertDialog(
+        InkAlertDialog(
             onDismissRequest = { cont.cancel() },
             confirmButton = {
                 TextButton(onClick = { cont.cancel() }) {
@@ -102,7 +102,7 @@ suspend fun DialogHostState.awaitCreateBackup(
 ): Unit = dialog { cont ->
     var options by mutableStateOf(BackupOptions())
 
-    AlertDialog(
+    InkAlertDialog(
         onDismissRequest = { cont.cancel() },
         confirmButton = {
             TextButton(onClick = {
@@ -145,7 +145,7 @@ suspend fun DialogHostState.awaitSelectRemoteBackup(
     context: Context,
     backups: List<RemoteBackupInfo>,
 ): RemoteBackupInfo? = dialog { cont ->
-    AlertDialog(
+    InkAlertDialog(
         onDismissRequest = { if (cont.isActive) cont.resume(null) },
         confirmButton = {
             TextButton(onClick = { if (cont.isActive) cont.resume(null) }) {

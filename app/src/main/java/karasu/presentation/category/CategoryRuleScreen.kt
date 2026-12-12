@@ -1,5 +1,6 @@
 package karasu.presentation.category
 
+import karasu.presentation.component.ink.InkDropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -335,7 +335,7 @@ private fun RuleHeader(
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(MR.strings.more))
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            InkDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.category_rule_move_up)) },
                     leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, contentDescription = null) },
@@ -497,7 +497,11 @@ internal fun Picker(label: String, options: List<String>, onSelect: (Int) -> Uni
             )
         }
 
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        InkDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            alignment = Alignment.TopStart,
+        ) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
                     text = { Text(option) },

@@ -1,5 +1,6 @@
 package karasu.presentation.extension.repo
 
+import karasu.presentation.component.ink.InkAlertDialog
 import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
 import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExtensionOff
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -167,7 +167,7 @@ class ExtensionRepoScreen(
         newRepo: ExtensionRepo,
         onMigrate: () -> Unit,
     ): Unit = dialog { cont ->
-        AlertDialog(
+        InkAlertDialog(
             onDismissRequest = { cont.cancel() },
             confirmButton = {
                 TextButton(
@@ -197,7 +197,7 @@ class ExtensionRepoScreen(
         repoToDelete: String,
         screenModel: ExtensionRepoScreenModel,
     ): Unit = dialog { cont ->
-        AlertDialog(
+        InkAlertDialog(
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(

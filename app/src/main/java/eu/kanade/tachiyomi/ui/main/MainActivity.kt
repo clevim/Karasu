@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.main
 
+import eu.kanade.tachiyomi.util.view.inkOverflowMenus
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
@@ -484,6 +485,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             .launchIn(lifecycleScope)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setSupportActionBar(binding.toolbar)
+        // Sumi: the toolbars' three dots open the ink menu.
+        binding.toolbar.inkOverflowMenus()
+        binding.searchToolbar.inkOverflowMenus()
         supportActionBar?.setDisplayShowCustomEnabled(true)
 
         setNavBarColor(content.rootWindowInsetsCompat)
@@ -923,6 +927,21 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     override fun startSupportActionMode(callback: ActionMode.Callback): ActionMode? {
         window?.statusBarColor = getResourceColor(R.attr.colorPrimaryVariant)
         actionMode = super.startSupportActionMode(callback)
+        // Sumi: the selection bar's three dots open the ink menu too.
+        if (isInkStyle()) {
+            window?.decorView?.post {
+                fun find(group: ViewGroup): ViewGroup? {
+                    if (group is androidx.appcompat.widget.ActionBarContextView) return group
+                    for (i in 0 until group.childCount) {
+                        val child = group.getChildAt(i) as? ViewGroup ?: continue
+                        if (child is androidx.recyclerview.widget.RecyclerView) continue
+                        find(child)?.let { return it }
+                    }
+                    return null
+                }
+                (window?.decorView as? ViewGroup)?.let(::find)?.inkOverflowMenus()
+            }
+        }
         reEnableBackPressedCallBack()
         return actionMode
     }

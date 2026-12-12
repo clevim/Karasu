@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import eu.kanade.tachiyomi.util.view.inkOverflowMenus
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.app.Activity
 import android.graphics.Color
@@ -467,6 +468,7 @@ class RecentsController(bundle: Bundle? = null) :
     private fun setSheetToolbar() {
         binding.downloadBottomSheet.sheetToolbar.title = view?.context?.getString(MR.strings.download_queue)
         binding.downloadBottomSheet.sheetToolbar.overflowIcon?.setTint(view?.context?.getResourceColor(R.attr.actionBarTintColor) ?: Color.BLACK)
+        binding.downloadBottomSheet.sheetToolbar.inkOverflowMenus()
         binding.downloadBottomSheet.sheetToolbar.setOnMenuItemClickListener { item ->
             return@setOnMenuItemClickListener binding.downloadBottomSheet.dlBottomSheet.onOptionsItemSelected(item)
         }

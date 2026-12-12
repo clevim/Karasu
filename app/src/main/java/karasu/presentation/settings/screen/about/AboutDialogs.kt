@@ -1,10 +1,10 @@
 package karasu.presentation.settings.screen.about
 
+import karasu.presentation.component.ink.InkAlertDialog
 import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +37,7 @@ suspend fun DialogHostState.awaitNewUpdateDialog(
 
     val isOnA12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    AlertDialog(
+    InkAlertDialog(
         onDismissRequest = {
             onDismiss()
             cont.cancel()
@@ -95,7 +95,7 @@ private fun MarkdownText(text: String) {
 
 suspend fun DialogHostState.awaitNotificationPermissionDeniedDialog(): Unit = dialog { cont ->
     // cont.resume(Unit) so that new update dialog will be shown next
-    AlertDialog(
+    InkAlertDialog(
         onDismissRequest = { if (cont.isActive) cont.resume(Unit) },
         title = { Text(text = stringResource(MR.strings.warning)) },
         text = { Text(text = stringResource(MR.strings.allow_notifications_recommended)) },

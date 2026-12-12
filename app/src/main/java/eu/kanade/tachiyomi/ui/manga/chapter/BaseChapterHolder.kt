@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.manga.chapter
 
+import eu.kanade.tachiyomi.util.view.showInk
+import android.view.Gravity
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
 import eu.kanade.tachiyomi.R
@@ -83,7 +85,7 @@ open class BaseChapterHolder(
                 }
 
                 // Finally show the PopupMenu
-                popup.show()
+                popup.showInk(downloadButton, Gravity.END)
             }
         }
     }

@@ -1,5 +1,6 @@
 package karasu.presentation.recommendation
 
+import karasu.presentation.component.ink.InkAlertDialog
 import androidx.compose.foundation.ExperimentalFoundationApi
 import karasu.presentation.component.ink.InkBrushLoading
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -343,7 +343,7 @@ private fun Float.percent() = "${(this * 100).roundToInt()}%"
 @Composable
 private fun MergeNameDialog(initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(initial) }
-    AlertDialog(
+    InkAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(MR.strings.recommendation_tags_merge)) },
         text = {

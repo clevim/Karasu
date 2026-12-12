@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga.track
 
+import eu.kanade.tachiyomi.util.view.showInk
 import android.animation.LayoutTransition
 import android.content.Context
 import android.graphics.Typeface
@@ -589,7 +590,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
             true
         }
 
-        popup.show()
+        popup.showInk(view)
     }
 
     enum class ReadingDate {
@@ -615,7 +616,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
                 setReadingDate(trackItem, readingDate, result)
             }
         }
-        dialog.show((activity as AppCompatActivity).supportFragmentManager, readingDate.toString())
+        dialog.showInk((activity as AppCompatActivity).supportFragmentManager, readingDate.toString())
     }
 
     private fun getSuggestedDate(trackItem: TrackItem, readingDate: ReadingDate, suggestedDate: Long?): String? {

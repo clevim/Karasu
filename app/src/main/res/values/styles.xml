@@ -248,6 +248,21 @@
         <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Dialog</item>
     </style>
 
+    <!-- Sumi date pickers: raised ink paper with the dialog corners, no tint overlay. -->
+    <style name="ThemeOverlay.Karasu.Sumi.MaterialCalendar" parent="ThemeOverlay.Material3.MaterialCalendar">
+        <item name="materialCalendarStyle">@style/Widget.Karasu.Sumi.MaterialCalendar</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="ThemeOverlay.Karasu.Sumi.MaterialCalendar.Fullscreen" parent="ThemeOverlay.Material3.MaterialCalendar.Fullscreen">
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.MaterialCalendar" parent="Widget.Material3.MaterialCalendar">
+        <item name="backgroundTint">?attr/colorPrimaryVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Dialog</item>
+    </style>
+
     <!-- Sumi cards: raised ink surface, 12dp corners, a hairline instead of a shadow. -->
     <style name="ShapeAppearance.Karasu.Sumi.Card" parent="ShapeAppearance.Material3.Corner.Medium">
         <item name="cornerSize">12dp</item>

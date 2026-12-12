@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader
 
+import eu.kanade.tachiyomi.util.view.inkOverflowMenus
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import karasu.domain.translation.TranslationPreferences
 import eu.kanade.tachiyomi.data.koreader.KoreaderSyncJob
@@ -878,6 +879,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun initializeMenu() {
         // Set binding.toolbar
         setSupportActionBar(binding.toolbar)
+        binding.toolbar.inkOverflowMenus()
         val primaryColor = ColorUtils.setAlphaComponent(
             getResourceColor(R.attr.colorSurface),
             200,

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga.merge
 
+import eu.kanade.tachiyomi.util.view.showInk
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.res.ColorStateList
@@ -157,7 +158,7 @@ private class MergedSourcesAdapter(
                     }
                     true
                 }
-            }.show()
+            }.showInk(more, Gravity.END)
         }
         // Drag starts the moment the handle is touched, so reordering never waits on a long press.
         handle.setOnTouchListener { _, event ->

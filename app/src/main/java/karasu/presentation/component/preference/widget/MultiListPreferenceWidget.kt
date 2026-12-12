@@ -1,7 +1,7 @@
 package karasu.presentation.component.preference.widget
 
+import karasu.presentation.component.ink.InkAlertDialog
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +37,7 @@ fun MultiSelectListPreferenceWidget(
                 .filter { values.contains(it) }
                 .toMutableStateList()
         }
-        AlertDialog(
+        InkAlertDialog(
             onDismissRequest = { isDialogShown = false },
             title = { Text(text = preference.title) },
             text = {

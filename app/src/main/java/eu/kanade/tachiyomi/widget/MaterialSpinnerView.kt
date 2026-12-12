@@ -36,6 +36,7 @@ import eu.kanade.tachiyomi.util.lang.tintText
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.showInk
 import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.system.toast
 import kotlin.math.max
@@ -84,9 +85,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
             field = value
             if (value != null) {
                 popup = makeSettingsPopup()
-                setOnTouchListener(popup?.dragToOpenListener)
+                setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
                 setOnClickListener {
-                    popup?.show()
+                    popup?.showInk(this, Gravity.END)
                 }
             }
         }
@@ -115,9 +116,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
 
         if (entries.isNotEmpty()) {
             popup = makeSettingsPopup()
-            setOnTouchListener(popup?.dragToOpenListener)
+            setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
             setOnClickListener {
-                popup?.show()
+                popup?.showInk(this, Gravity.END)
             }
         }
 
@@ -205,9 +206,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         this.entries = entries
         inkBuildChips()
         popup = makeSettingsPopup()
-        setOnTouchListener(popup?.dragToOpenListener)
+        setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.show()
+            popup?.showInk(this, Gravity.END)
         }
     }
 
@@ -246,9 +247,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         this.pref = pref
         prefOffset = offset
         popup = makeSettingsPopup(pref, prefOffset, block)
-        setOnTouchListener(popup?.dragToOpenListener)
+        setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.show()
+            popup?.showInk(this, Gravity.END)
         }
     }
 
@@ -256,9 +257,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         val enumConstants = T::class.java.enumConstants
         enumConstants?.indexOf(pref.get())?.let { setSelection(it) }
         val popup = makeSettingsPopup(pref, block)
-        setOnTouchListener(popup.dragToOpenListener)
+        setOnTouchListener(if (context.isInkStyle()) null else popup.dragToOpenListener)
         setOnClickListener {
-            popup.show()
+            popup.showInk(this, Gravity.END)
         }
     }
 
@@ -274,9 +275,9 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         val intValues = resources.getStringArray(intValuesResource).map { it.toIntOrNull() }
         setSelection(max(0, intValues.indexOf(pref.get())))
         popup = makeSettingsPopup(pref, intValues, block)
-        setOnTouchListener(popup?.dragToOpenListener)
+        setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.show()
+            popup?.showInk(this, Gravity.END)
         }
     }
 

@@ -1,6 +1,6 @@
 package karasu.domain
 
-import androidx.compose.material3.AlertDialog
+import karasu.presentation.component.ink.InkAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +40,7 @@ class AlertDialogBuilder {
     var onDismiss: () -> Unit = onCancel
 
     suspend fun build(dialogHostState: DialogHostState): Unit = dialogHostState.dialog { cont ->
-        AlertDialog(
+        InkAlertDialog(
             containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(

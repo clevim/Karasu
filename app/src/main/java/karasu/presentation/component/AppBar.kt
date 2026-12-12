@@ -1,11 +1,11 @@
 package karasu.presentation.component
 
+import karasu.presentation.component.ink.InkDropdownMenu
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,7 +110,7 @@ fun AppBarActions(
             }
         }
 
-        DropdownMenu(
+        InkDropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
         ) {
