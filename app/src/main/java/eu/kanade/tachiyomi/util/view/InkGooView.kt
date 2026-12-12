@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -95,8 +96,8 @@ class InkGooView(context: Context) : View(context) {
         bond = 1f
         bondAnimator?.cancel()
         riseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 560
-            interpolator = DecelerateInterpolator(1.6f)
+            duration = 620
+            interpolator = LinearInterpolator()
             addUpdateListener {
                 rise = it.animatedValue as Float
                 applyContentAlpha()
@@ -175,15 +176,21 @@ class InkGooView(context: Context) : View(context) {
             navTop = Float.NaN
         }
 
-        // Rising: the pill grows out of a bead on the bar.
+        // Rising: the bead on the bar is the start of the pill. It first wells up as a drop to the
+        // pill's height, then the same drop spreads sideways into the pill, with no break between.
         if (rise < 1f && !navTop.isNaN()) {
             val foot = neckHalf + flare
             val cx = c.centerX().coerceIn(navLeft + foot, max(navLeft + foot, navRight - foot))
+            val up = easeOut((rise / 0.55f).coerceIn(0f, 1f))
+            val out = easeInOut(((rise - 0.3f) / 0.7f).coerceIn(0f, 1f))
+            val dropWidth = lerp(foot * 1.2f, min(c.height(), c.width()), up)
+            val width = lerp(dropWidth, c.width(), out)
+            val centerX = lerp(cx, c.centerX(), out)
             drawn.set(
-                lerp(cx - foot * 0.6f, c.left, rise),
-                lerp(navTop - 4.dpToPx, c.top, rise),
-                lerp(cx + foot * 0.6f, c.right, rise),
-                lerp(navTop, c.bottom, rise),
+                centerX - width / 2f,
+                lerp(navTop - 4.dpToPx, c.top, up),
+                centerX + width / 2f,
+                lerp(navTop, c.bottom, up),
             )
         } else {
             drawn.set(c)
@@ -225,7 +232,7 @@ class InkGooView(context: Context) : View(context) {
         fill.alpha = (fillAlpha * p).toInt()
         line.alpha = (lineAlpha * p).toInt()
 
-        val r = drawn.height() / 2f
+        val r = min(drawn.height(), drawn.width()) / 2f
         shape.rewind()
         shape.addRoundRect(drawn, r, r, Path.Direction.CW)
         lowerDrop.rewind()
@@ -304,4 +311,8 @@ class InkGooView(context: Context) : View(context) {
     }
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    private fun easeOut(t: Float) = 1f - (1f - t) * (1f - t) * (1f - t)
+
+    private fun easeInOut(t: Float) = t * t * (3f - 2f * t)
 }
