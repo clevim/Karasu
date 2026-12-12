@@ -94,3 +94,11 @@ fun Context.inkCardOnSheetColor(): Int = androidx.core.graphics.ColorUtils.blend
     getResourceColor(R.attr.colorOnBackground),
     0.06f,
 )
+
+/** Design A: gives a plain view the raised card look (row card colour, rounded corners). */
+fun View.inkCardBackground(radiusDp: Int = 16) {
+    background = android.graphics.drawable.GradientDrawable().apply {
+        setColor(context.getResourceColor(R.attr.karasuRowCardColor))
+        cornerRadius = radiusDp * resources.displayMetrics.density
+    }
+}
