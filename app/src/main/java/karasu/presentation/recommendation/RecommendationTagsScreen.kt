@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +43,10 @@ import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import karasu.i18n.MR
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
+import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
+import karasu.presentation.theme.LocalInkStyle
+import karasu.presentation.theme.inkTitleSmall
+import androidx.compose.foundation.shape.RoundedCornerShape
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.AppBarType
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
@@ -81,6 +86,7 @@ fun RecommendationTagsScreen(
     var naming by remember { mutableStateOf(false) }
     val onBack = LocalBackPress.current ?: {}
     val listState = rememberLazyListState()
+    val ink = LocalInkStyle.current
 
     KarasuScaffold(
         onNavigationIconClicked = { if (selected.isNotEmpty()) selected = emptySet() else onBack() },
@@ -90,10 +96,15 @@ fun RecommendationTagsScreen(
         } else {
             stringResource(MR.strings.recommendation_tags)
         },
-        appBarType = AppBarType.SMALL,
-        scrollBehavior = enterAlwaysAppBarScrollBehavior(
-            canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
-        ),
+        // Sumi: the big Mincho title, which needs the collapsing behaviour of the large bar.
+        appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+        scrollBehavior = if (ink) {
+            enterAlwaysCollapsedAppBarScrollBehavior(listState)
+        } else {
+            enterAlwaysAppBarScrollBehavior(
+                canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
+            )
+        },
         actions = {
             if (selected.isNotEmpty()) {
                 TextButton(onClick = { naming = true }, enabled = selected.size >= 2) {
@@ -202,6 +213,7 @@ private fun TagList(
                         onValueChange = { newTag = it },
                         label = { Text(stringResource(MR.strings.recommendation_tag_search_or_add)) },
                         singleLine = true,
+                        shape = if (LocalInkStyle.current) RoundedCornerShape(percent = 50) else OutlinedTextFieldDefaults.shape,
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = ::add, enabled = newTag.isNotBlank()) {
@@ -296,7 +308,7 @@ private fun TagRow(
             }
             Text(
                 text = value.percent(),
-                style = MaterialTheme.typography.labelLarge,
+                style = if (LocalInkStyle.current) MaterialTheme.typography.inkTitleSmall else MaterialTheme.typography.labelLarge,
                 color = if (value < 0f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             )
             if (override != null) {

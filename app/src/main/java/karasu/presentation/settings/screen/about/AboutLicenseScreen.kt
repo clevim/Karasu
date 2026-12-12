@@ -16,6 +16,9 @@ import karasu.i18n.MR
 import karasu.presentation.AppBarType
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.core.pinnedAppBarScrollBehavior
+import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
+import karasu.presentation.theme.LocalInkStyle
+import androidx.compose.foundation.lazy.rememberLazyListState
 import karasu.util.Screen
 
 class AboutLicenseScreen : Screen() {
@@ -24,16 +27,20 @@ class AboutLicenseScreen : Screen() {
         val libraries by produceLibraries(R.raw.aboutlibraries)
         val navigator = LocalNavigator.currentOrThrow
         val backPress = LocalBackPress.currentOrThrow
+        val ink = LocalInkStyle.current
+        val listState = rememberLazyListState()
 
         KarasuScaffold(
             onNavigationIconClicked = backPress,
             title = stringResource(MR.strings.open_source_licenses),
-            appBarType = AppBarType.SMALL,
-            scrollBehavior = pinnedAppBarScrollBehavior(),
+            // Sumi: the big Mincho title, collapsing as the list scrolls.
+            appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+            scrollBehavior = if (ink) enterAlwaysCollapsedAppBarScrollBehavior(listState) else pinnedAppBarScrollBehavior(),
         ) { innerPadding ->
             LibrariesContainer(
                 libraries = libraries,
                 modifier = Modifier.fillMaxSize(),
+                lazyListState = listState,
                 contentPadding = innerPadding,
                 onLibraryClick = {
                     navigator.push(

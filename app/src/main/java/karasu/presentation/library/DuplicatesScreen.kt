@@ -1,6 +1,11 @@
 package karasu.presentation.library
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import karasu.presentation.theme.LocalInkStyle
+import karasu.presentation.theme.inkTitleLarge
+import karasu.presentation.theme.inkTitleSmall
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import karasu.domain.manga.duplicates.DuplicateGroup
@@ -60,7 +70,7 @@ fun DuplicatesScreen(
             Column {
                 Text(
                     text = stringResource(MR.strings.duplicates),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = if (LocalInkStyle.current) MaterialTheme.typography.inkTitleLarge else MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                 )
                 Text(
@@ -93,13 +103,15 @@ private fun DuplicateCard(
 ) {
     var picked by remember { mutableStateOf<Long?>(null) }
     val keeper = group.entries.find { it.manga.id == picked } ?: group.entries.maxBy { it.chapters }
+    val ink = LocalInkStyle.current
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = if (ink) 16.dp else 12.dp),
+        shape = if (ink) RoundedCornerShape(16.dp) else CardDefaults.shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = if (ink) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
         Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -133,7 +145,7 @@ private fun DuplicateCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = entry.manga.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = if (ink) MaterialTheme.typography.inkTitleSmall else MaterialTheme.typography.titleSmall,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -143,12 +155,26 @@ private fun DuplicateCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (!isKeeper) {
-                            Row {
-                                TextButton(onClick = { onMerge(keeper, entry) }, enabled = canMerge) {
-                                    Text(stringResource(MR.strings.duplicates_merge))
+                            if (ink) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(top = 6.dp),
+                                ) {
+                                    OutlinedButton(onClick = { onMerge(keeper, entry) }, enabled = canMerge) {
+                                        Text(stringResource(MR.strings.duplicates_merge))
+                                    }
+                                    OutlinedButton(onClick = { onRemove(entry) }) {
+                                        Text(stringResource(MR.strings.remove))
+                                    }
                                 }
-                                TextButton(onClick = { onRemove(entry) }) {
-                                    Text(stringResource(MR.strings.remove))
+                            } else {
+                                Row {
+                                    TextButton(onClick = { onMerge(keeper, entry) }, enabled = canMerge) {
+                                        Text(stringResource(MR.strings.duplicates_merge))
+                                    }
+                                    TextButton(onClick = { onRemove(entry) }) {
+                                        Text(stringResource(MR.strings.remove))
+                                    }
                                 }
                             }
                             if (!canMerge) {
@@ -158,7 +184,7 @@ private fun DuplicateCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                        } else {
+                        } else if (!ink) {
                             Text(
                                 text = stringResource(MR.strings.duplicates_keep),
                                 style = MaterialTheme.typography.labelSmall,
@@ -166,7 +192,21 @@ private fun DuplicateCard(
                             )
                         }
                     }
-                    RadioButton(selected = isKeeper, onClick = { picked = entry.manga.id })
+                    if (ink) {
+                        // Sumi: the kept copy carries a red seal; an empty ring picks another one.
+                        if (isKeeper) {
+                            Hanko(stringResource(MR.strings.duplicates_keep), size = 56.dp, fontSize = 11.sp)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                    .clickable { picked = entry.manga.id },
+                            )
+                        }
+                    } else {
+                        RadioButton(selected = isKeeper, onClick = { picked = entry.manga.id })
+                    }
                 }
             }
         }

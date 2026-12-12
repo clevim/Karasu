@@ -306,18 +306,23 @@ private fun TodayHero(arrived: List<Manga>, releases: List<ScheduledRelease>, on
 
 /** A red round seal, tilted like one pressed by hand. */
 @Composable
-private fun Hanko(text: String, modifier: Modifier = Modifier) {
+internal fun Hanko(
+    text: String,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 46.dp,
+    fontSize: androidx.compose.ui.unit.TextUnit = 12.sp,
+) {
     val red = MaterialTheme.colorScheme.primary
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(46.dp)
+            .size(size)
             .rotate(-12f)
             .border(2.dp, red, CircleShape),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.inkTitleSmall.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.inkTitleSmall.copy(fontSize = fontSize),
             fontWeight = FontWeight.Bold,
             color = red,
             maxLines = 1,
