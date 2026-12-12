@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +25,7 @@ import soup.compose.material.motion.animation.rememberSlideDistance
 import karasu.presentation.onboarding.steps.PermissionStep
 import karasu.presentation.onboarding.steps.StorageStep
 import karasu.presentation.onboarding.steps.ThemeStep
+import karasu.presentation.component.ink.KarasuLogo
 import karasu.presentation.theme.Size
 
 @Composable
@@ -48,7 +47,12 @@ fun OnboardingScreen(
     BackHandler(enabled = currentStep != 0, onBack = { currentStep-- })
 
     InfoScreen(
-        icon = Icons.Outlined.RocketLaunch,
+        icon = {
+            KarasuLogo(
+                size = Size.huge * 2,
+                modifier = Modifier.padding(bottom = Size.small),
+            )
+        },
         headingText = stringResource(MR.strings.onboarding_heading),
         subtitleText = stringResource(MR.strings.onboarding_description),
         tint = MaterialTheme.colorScheme.primary,

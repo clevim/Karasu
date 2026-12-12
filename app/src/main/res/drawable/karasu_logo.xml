@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Karasu emblem in the current theme's colours (view side of KarasuLogo):
+     crow and wings in the text colour, sun in the accent colour. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_body"
+            android:tint="?attr/colorOnBackground" />
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_sun"
+            android:tint="?attr/colorPrimary" />
+    </item>
+</layer-list>

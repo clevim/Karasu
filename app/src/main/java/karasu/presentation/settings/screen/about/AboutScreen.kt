@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,7 @@ import karasu.presentation.core.icons.CustomIcons
 import karasu.presentation.core.icons.Discord
 import karasu.presentation.core.icons.GitHub
 import karasu.presentation.settings.SettingsScaffold
+import karasu.presentation.component.ink.KarasuLogo
 import karasu.util.Screen
 import karasu.util.lang.getString
 
@@ -126,6 +129,18 @@ class AboutScreen : Screen() {
                     contentPadding = contentPadding,
                     state = listState,
                 ) {
+                    item {
+                        // The emblem in the current theme's colours.
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                        ) {
+                            KarasuLogo(size = 112.dp)
+                        }
+                    }
+
                     item {
                         TextPreferenceWidget(
                             title = stringResource(MR.strings.whats_new_this_release),
