@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader
 
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.koreader.KoreaderSyncJob
 import karasu.domain.koreader.KoreaderPreferences
 import uy.kohesive.injekt.Injekt
@@ -216,6 +217,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      */
     var menuVisible = false
         private set
+
+    /** The Sumi menu's floating pieces; null on every other theme. */
+    private val inkMenu: ReaderInkMenu? by lazy { if (isInkStyle()) ReaderInkMenu(binding) else null }
 
     /**
      * Whether the menu should stay visible.
@@ -847,6 +851,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.toolbar.setNavigationOnClickListener {
             popToMain()
         }
+        inkMenu?.apply(binding.toolbar)
+        if (inkMenu != null) supportActionBar?.setDisplayShowTitleEnabled(false)
 
         binding.toolbar.setOnClickListener {
             viewModel.manga?.id?.let { id ->
@@ -1239,6 +1245,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             snackbar?.dismiss()
             wic.show(systemBars())
             binding.appBar.isVisible = true
+            inkMenu?.setMenuVisible(true)
 
             if (binding.chaptersSheet.chaptersBottomSheet.sheetBehavior.isExpanded()) {
                 binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = false
@@ -1260,6 +1267,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.collapse()
             }
         } else {
+            inkMenu?.setMenuVisible(false)
             if (preferences.fullscreen().get()) {
                 wic.hide(systemBars())
                 wic.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
@@ -1359,6 +1367,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.navigationOverlay.isLTR = viewer !is R2LPagerViewer
 
         supportActionBar?.title = manga.title
+        inkMenu?.setTitle(manga.title)
 
         binding.readerNav.pageSeekbar.isRTL = newViewer is R2LPagerViewer
 
@@ -1446,6 +1455,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         val chapter = viewerChapters.currChapter.chapter
         val chapterName = chapter.preferredChapterName(this, viewModel.manga!!, preferences)
         binding.toolbar.subtitle = chapterName
+        inkMenu?.setChapter(
+            if (chapter.chapter_number >= 0) {
+                DecimalFormat("#.###").format(chapter.chapter_number.toDouble())
+            } else {
+                chapterName
+            },
+        )
 
         // Which source is actually being read. Merged manga borrow chapters from other sources and
         // fall back to yet others when one breaks mid-chapter, so without this the pages just
@@ -1614,6 +1630,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         val progress = page.index + if (hasExtraPage) 1 else 0
         // For a double page, show the last 2 pages as if it was the final part of the seekbar
         binding.readerNav.pageSeekbar.value = (if (progress == pages.lastIndex) progress else page.index).toFloat()
+        inkMenu?.setProgress((progress + 1f) / pages.size)
     }
 
     /**
