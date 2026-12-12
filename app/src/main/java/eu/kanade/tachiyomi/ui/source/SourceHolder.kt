@@ -1,9 +1,21 @@
 package eu.kanade.tachiyomi.ui.source
 
+import android.util.TypedValue
+import android.view.Gravity
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
+import androidx.constraintlayout.widget.ConstraintSet
+import eu.kanade.tachiyomi.util.system.dpToPx
+import android.view.ViewGroup
+import androidx.core.view.updateLayoutParams
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.source.ReleasesSource
 import android.content.res.ColorStateList
 import android.view.View
 import androidx.core.view.isVisible
+import androidx.core.view.isInvisible
 import eu.kanade.tachiyomi.R
 import karasu.i18n.MR
 import karasu.util.lang.getString
@@ -23,7 +35,11 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
     val binding = SourceItemBinding.bind(view)
 
+    private val isInk = view.context.isInkStyle()
+    private val inkRing = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+
     init {
+        if (isInk) applyInkTile()
         binding.sourcePin.setOnClickListener {
             adapter.sourceListener.onPinClick(flexibleAdapterPosition)
         }
@@ -45,10 +61,16 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         val isPinned = item.isPinned ?: underPinnedSection
         val showLanguage = source.includeLangInName(adapter.enabledLanguages, adapter.extensionManager)
         val sourceName = if (showLanguage && (underPinnedSection || underLastUsedSection)) source.toString() else source.name
-        binding.title.text = if (source.id in ReleasesSource.WINDOWS) sourceName.addExperimentalTag(itemView.context) else sourceName
+        binding.title.text = when {
+            source.id !in ReleasesSource.WINDOWS -> sourceName
+            // A tile is too narrow for the raised tag beside the name: it goes on its own line.
+            isInk -> "$sourceName\n".addExperimentalTag(itemView.context, useSuperScript = false)
+            else -> sourceName.addExperimentalTag(itemView.context)
+        }
 
         binding.sourcePin.isVisible = source.id !in ReleasesSource.WINDOWS
         binding.sourcePin.apply {
+            if (isInk) inkRing.setStroke(2.dpToPx, context.getResourceColor(if (isPinned) R.attr.colorPrimary else R.attr.colorOutlineVariant))
             imageTintList = ColorStateList.valueOf(
                 context.getResourceColor(
                     if (isPinned) {
@@ -85,7 +107,93 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             }
         }
 
-        binding.sourceLatest.isVisible = source.supportsLatest
+        if (isInk) {
+            // Kept in place when missing, so every tile in a row stays the same height.
+            binding.sourceLatest.isInvisible = !source.supportsLatest
+        } else {
+            binding.sourceLatest.isVisible = source.supportsLatest
+        }
+    }
+
+    /**
+     * Sumi browse (design A): each source is a raised tile in a three-column grid, its icon in a
+     * ring (the accent one when pinned), the name under it, then "Latest"; the pin sits in the
+     * corner. Every action the row had stays on the tile.
+     */
+    private fun applyInkTile() {
+        val context = itemView.context
+        val dp = { v: Int -> v.dpToPx }
+        itemView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            setMargins(dp(5), dp(5), dp(5), dp(5))
+        }
+        with(binding.card) {
+            updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+            val tile = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+            }
+            // The ripple is masked by the tile itself, so it keeps the rounded corners.
+            background = RippleDrawable(
+                ColorStateList.valueOf(context.getResourceColor(R.attr.colorControlHighlight)),
+                tile,
+                null,
+            )
+            setPadding(0, 0, 0, dp(8))
+        }
+        val set = ConstraintSet().apply { clone(binding.card) }
+        val parent = ConstraintSet.PARENT_ID
+        listOf(binding.sourceImage, binding.title, binding.sourceLatest, binding.sourcePin).forEach { set.clear(it.id) }
+
+        set.constrainWidth(binding.sourceImage.id, dp(48))
+        set.constrainHeight(binding.sourceImage.id, dp(48))
+        set.connect(binding.sourceImage.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(14))
+        set.centerHorizontally(binding.sourceImage.id, parent)
+
+        set.constrainWidth(binding.title.id, ConstraintSet.MATCH_CONSTRAINT)
+        // Two lines' room for every name, so the tiles of a row are as tall as each other.
+        set.constrainHeight(binding.title.id, dp(36))
+        set.connect(binding.title.id, ConstraintSet.TOP, binding.sourceImage.id, ConstraintSet.BOTTOM, dp(8))
+        set.connect(binding.title.id, ConstraintSet.START, parent, ConstraintSet.START, dp(8))
+        set.connect(binding.title.id, ConstraintSet.END, parent, ConstraintSet.END, dp(8))
+
+        set.constrainWidth(binding.sourceLatest.id, ConstraintSet.WRAP_CONTENT)
+        set.constrainHeight(binding.sourceLatest.id, dp(32))
+        set.connect(binding.sourceLatest.id, ConstraintSet.TOP, binding.title.id, ConstraintSet.BOTTOM, dp(2))
+        set.centerHorizontally(binding.sourceLatest.id, parent)
+
+        set.constrainWidth(binding.sourcePin.id, dp(32))
+        set.constrainHeight(binding.sourcePin.id, dp(32))
+        set.connect(binding.sourcePin.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(4))
+        set.connect(binding.sourcePin.id, ConstraintSet.END, parent, ConstraintSet.END, dp(4))
+        set.applyTo(binding.card)
+
+        binding.sourceImage.background = inkRing
+        binding.sourceImage.setPadding(dp(11), dp(11), dp(11), dp(11))
+        inkRing.setStroke(dp(2), context.getResourceColor(R.attr.colorOutlineVariant))
+        with(binding.title) {
+            setPaddingRelative(0, 0, 0, 0)
+            textAlignment = View.TEXT_ALIGNMENT_CENTER
+            maxLines = 2
+            gravity = Gravity.CENTER
+            // A long name shrinks to fit its two lines rather than breaking mid-word.
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 9, 13, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
+        with(binding.sourceLatest) {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            minWidth = 0
+            minimumWidth = 0
+            insetTop = 0
+            insetBottom = 0
+            setPadding(dp(10), 0, dp(10), 0)
+        }
+        binding.sourcePin.setPadding(dp(7), dp(7), dp(7), dp(7))
+        // The swipe-to-hide layers behind the tile take its rounded shape, so no corner shows.
+        listOf(binding.startView, binding.endView).forEach {
+            it.background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(ContextCompat.getColor(context, R.color.md_red_500))
+            }
+        }
     }
 
     override fun getFrontView(): View {

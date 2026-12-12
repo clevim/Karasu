@@ -1735,4 +1735,5 @@
     <string name="ink_recents_title">Journal</string>
     <string name="ink_recents_subtitle">What you read and what arrived</string>
     <string name="ink_titles_and_more">%1$s and %2$d more</string>
+    <string name="ink_extension_updates">Extensions with updates</string>
 </resources>

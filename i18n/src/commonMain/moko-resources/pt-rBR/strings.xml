@@ -1639,4 +1639,5 @@
     <string name="ink_recents_title">Diário</string>
     <string name="ink_recents_subtitle">O que você leu e o que chegou</string>
     <string name="ink_titles_and_more">%1$s e mais %2$d</string>
+    <string name="ink_extension_updates">Extensões com atualização</string>
 </resources>

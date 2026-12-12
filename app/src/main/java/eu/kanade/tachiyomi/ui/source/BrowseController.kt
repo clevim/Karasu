@@ -1,5 +1,15 @@
 package eu.kanade.tachiyomi.ui.source
 
+import eu.kanade.tachiyomi.data.preference.changesIn
+import androidx.compose.ui.unit.dp
+import karasu.presentation.browse.components.InkExtensionUpdates
+import eu.kanade.tachiyomi.ui.base.InkComposeHeaderItem
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.recyclerview.widget.GridLayoutManager
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.app.Activity
 import android.os.Build
 import android.os.Parcelable
@@ -143,7 +153,22 @@ class BrowseController :
         val isReturning = adapter != null
         adapter = SourceAdapter(this)
         // Create binding.sourceRecycler and set adapter.
-        binding.sourceRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
+        binding.sourceRecycler.layoutManager = if (isInk) {
+            // Sumi (design A): sources as a three-column grid of tiles; headers and cards span it.
+            GridLayoutManager(view.context, 3).apply {
+                spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int =
+                        if (adapter?.getItem(position) is SourceItem) 1 else 3
+                }
+            }
+        } else {
+            LinearLayoutManagerAccurateOffset(view.context)
+        }
+        if (isInk) {
+            binding.sourceRecycler.updatePaddingRelative(start = 15.dpToPx, end = 15.dpToPx)
+            binding.sourceRecycler.clipToPadding = false
+            preferences.extensionUpdatesCount().changesIn(viewScope) { refreshInkUpdates() }
+        }
 
         binding.sourceRecycler.adapter = adapter
         binding.sourceRecycler.onAnimationsFinished {
@@ -756,6 +781,24 @@ class BrowseController :
     /**
      * Called to set the last used catalogue at the top of the view.
      */
+    private val isInk by lazy { activity?.isInkStyle() == true }
+
+    private var inkUpdateCount by mutableIntStateOf(0)
+    private var inkUpdateNames by mutableStateOf<List<String>>(emptyList())
+
+    /** Sumi (design A): extensions waiting for an update, as a card above the sources. */
+    private val inkUpdatesCard by lazy {
+        InkComposeHeaderItem(-400) {
+            InkExtensionUpdates(
+                count = inkUpdateCount,
+                names = inkUpdateNames,
+                onOpen = { showSheet() },
+                // The list is padded 15dp for the tiles; 5dp more keeps the screen's 20dp.
+                horizontalInset = 5.dp,
+            )
+        }
+    }
+
     fun setLastUsedSource(item: SourceItem?) {
         adapter?.removeAllScrollableHeaders()
         // Added bottom-up: the recommendations sit right under "last used", above the languages.
@@ -767,6 +810,22 @@ class BrowseController :
         if (item != null) {
             adapter?.addScrollableHeader(item)
             adapter?.addScrollableHeader(LangItem(SourcePresenter.LAST_USED_KEY))
+        }
+        refreshInkUpdates()
+    }
+
+    /** Shows, refreshes or takes away the Sumi extension-updates card as the count changes. */
+    private fun refreshInkUpdates() {
+        if (!isInk) return
+        val adapter = adapter ?: return
+        inkUpdateCount = preferences.extensionUpdatesCount().get()
+        inkUpdateNames = presenter.extensionManager.installedExtensionsFlow.value
+            .filter { it.hasUpdate }.map { it.name }
+        val shown = adapter.scrollableHeaders.contains(inkUpdatesCard)
+        if (inkUpdateCount > 0 && !shown) {
+            adapter.addScrollableHeader(inkUpdatesCard)
+        } else if (inkUpdateCount == 0 && shown) {
+            adapter.removeScrollableHeader(inkUpdatesCard)
         }
     }
 
