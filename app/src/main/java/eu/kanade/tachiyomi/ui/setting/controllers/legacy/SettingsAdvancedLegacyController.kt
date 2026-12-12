@@ -326,6 +326,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController() {
             editTextPreference(activity) {
                 bindTo(networkPreferences.defaultUserAgent())
                 titleMRes = MR.strings.user_agent_string
+                summaryMRes = MR.strings.user_agent_string_summary
 
                 onChange {
                     it as String

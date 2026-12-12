@@ -1270,6 +1270,7 @@
     <string name="network">Network</string>
     <string name="doh">DNS over HTTPS</string>
     <string name="user_agent_string">Default user agent string</string>
+    <string name="user_agent_string_summary">Leave empty to use Chrome at the installed WebView\'s version, kept up to date on its own</string>
     <string name="error_user_agent_string_invalid">Invalid user agent string</string>
     <string name="flaresolverr_url">FlareSolverr URL</string>
     <string name="flaresolverr_url_summary">Used only when the WebView fails to solve a Cloudflare challenge. Leave empty to disable.</string>

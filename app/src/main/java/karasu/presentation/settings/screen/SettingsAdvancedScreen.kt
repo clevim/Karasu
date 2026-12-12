@@ -314,6 +314,7 @@ object SettingsAdvancedScreen : ComposableSettings() {
             add(Preference.PreferenceItem.EditTextPreference(
                 pref = networkPreferences.defaultUserAgent(),
                 title = stringResource(MR.strings.user_agent_string),
+                subtitle = stringResource(MR.strings.user_agent_string_summary),
                 onValueChanged = onChange@{
                     try {
                         // OkHttp checks for valid values internally

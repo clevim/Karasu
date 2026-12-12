@@ -13,10 +13,15 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 ### Additions
 - TRAWL as a second Cloudflare solver (Settings → Advanced → TRAWL URL), asked through its FlareSolverr-compatible API after FlareSolverr when the WebView can't clear a challenge
 
+### Changes
+- The default user agent follows the installed WebView's Chrome version (Chrome 149 at least) instead of a fixed Chrome 135, so it never falls behind. Leave the setting empty for this; a user agent of your own is kept (from Mihon)
+- WebViews send client hints that agree with their user agent, as Chrome does, instead of naming "Android WebView" next to a Chrome user agent (from Mihon)
+
 ### Fixes
 - FlareSolverr requests now send their `cmd`, which FlareSolverr refuses a request without, and ask for the cookies alone
 - Pages read from archives (CBZ/CBR/7z) are no longer corrupted when the reader asks for them in pieces (from Mihon)
 - A WebView renderer that dies no longer takes the app down, in the WebView screen and while solving Cloudflare (from Mihon)
+- The WebView screen uses the source's user agent again
 - The WebView screen only sends a source's headers to that source, not to every site a link leads to, and leaves out an `Origin` header, which got the page killed (from Mihon)
 - Requests that hit the same Cloudflare challenge together wait for one WebView instead of each opening its own; challenges are also told apart by Cloudflare's `cf-mitigated` header (from Mihon)
 - Two backups made in the same minute no longer share a name, and backup and log names use English digits in every language (from Mihon)
