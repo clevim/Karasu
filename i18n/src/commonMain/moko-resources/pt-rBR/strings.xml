@@ -1387,6 +1387,7 @@
     <string name="violet">Violeta</string>
     <string name="long_strip_side_padding_5">5%</string>
     <string name="user_agent_string">User Agent padrão</string>
+    <string name="user_agent_string_summary">Deixe vazio para usar o Chrome na versão da WebView instalada, atualizado sozinho</string>
     <string name="auto_download_while_reading">Download automático durante a leitura</string>
     <string name="downloaded_chapters">Capítulos disponíveis offline</string>
     <string name="stat">Status</string>
