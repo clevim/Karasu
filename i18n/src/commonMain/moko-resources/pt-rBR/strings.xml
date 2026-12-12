@@ -1630,6 +1630,10 @@
     <string name="ink_continue">Continuar</string>
     <string name="ink_chapter_page">Cap. %1$s · página %2$d de %3$d</string>
     <string name="ink_chapter">Cap. %1$s</string>
+    <string name="ink_reader_auto">Auto</string>
+    <string name="ink_reader_translate">Traduzir</string>
+    <string name="ink_reader_settings">Ajustes de leitura</string>
+    <string name="ink_reader_page_of">página %1$s de %2$s</string>
     <string name="ink_stat_chapters">Capítulos</string>
     <string name="ink_stat_pace">Ritmo</string>
     <string name="ink_stat_read">Lido</string>

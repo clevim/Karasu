@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import eu.kanade.tachiyomi.util.view.isInkStyle
+import karasu.domain.translation.TranslationPreferences
 import eu.kanade.tachiyomi.data.koreader.KoreaderSyncJob
 import karasu.domain.koreader.KoreaderPreferences
 import uy.kohesive.injekt.Injekt
@@ -219,7 +220,39 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         private set
 
     /** The Sumi menu's floating pieces; null on every other theme. */
-    private val inkMenu: ReaderInkMenu? by lazy { if (isInkStyle()) ReaderInkMenu(binding) else null }
+    private val inkMenu: ReaderInkMenu? by lazy { if (isInkStyle()) ReaderInkMenu(binding, inkActions) else null }
+
+    /** The page last selected, the one the Sumi menu's bookmark disc saves. */
+    private var inkPage: ReaderPage? = null
+
+    private val translationPreferences: TranslationPreferences by injectLazy()
+
+    /** What the Sumi menu's disc and chips do: the same as their entries in the sheets. */
+    private val inkActions = object : ReaderInkMenu.Actions {
+        override fun bookmarkPage() {
+            inkPage?.let { showPageBookmarkDialog(it) }
+        }
+
+        override fun toggleAutoScroll() {
+            if (autoScroll.isOn) autoScroll.stop(userAwake = true) else autoScroll.start()
+            inkMenu?.refreshChips()
+        }
+
+        override fun isAutoScrollOn() = autoScroll.isOn
+
+        override fun toggleTranslation() {
+            val on = !isTranslationOn()
+            translationPreferences.showTranslations().set(on)
+            viewModel.setTranslationsEnabled(on)
+        }
+
+        override fun isTranslationOn() =
+            translationPreferences.showTranslations().get() && viewModel.currentChapterIsTranslated()
+
+        override fun openReadingSettings() {
+            TabbedReaderSettingsSheet(this@ReaderActivity).show()
+        }
+    }
 
     /**
      * Whether the menu should stay visible.
@@ -1631,6 +1664,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         // For a double page, show the last 2 pages as if it was the final part of the seekbar
         binding.readerNav.pageSeekbar.value = (if (progress == pages.lastIndex) progress else page.index).toFloat()
         inkMenu?.setProgress((progress + 1f) / pages.size)
+        inkPage = page
+        inkMenu?.setPage(currentPage, totalPages)
     }
 
     /**
