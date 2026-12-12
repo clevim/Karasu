@@ -11,7 +11,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.recyclerview.widget.GridLayoutManager
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.app.Activity
+import android.graphics.RectF
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import android.graphics.drawable.GradientDrawable
+import eu.kanade.tachiyomi.util.view.InkGooView
+import com.google.android.material.math.MathUtils
+import androidx.core.view.doOnLayout
 import android.os.Build
 import android.os.Parcelable
 import android.view.LayoutInflater
@@ -421,42 +427,76 @@ class BrowseController :
         }
     }
 
-    private var inkTabsBackground: GradientDrawable? = null
+    private var inkSheetRect: GradientDrawable? = null
+    private var inkGoo: InkGooView? = null
+    private var inkProgress = 0f
+    private val inkCard = RectF()
+    private val inkLoc = IntArray(2)
+    private val inkGooLoc = IntArray(2)
 
     /**
-     * Sumi: collapsed, the extensions sheet is only its tabs, floating as a card above the bottom pill
-     * with the page showing around both; it fills out into the full sheet as it opens.
+     * Sumi: collapsed, the extensions sheet is a small pill of tabs that wells up out of the bottom
+     * pill on a liquid neck ([InkGooView]), with the page showing around both; it fills out into the
+     * full sheet as it opens.
      */
     private fun setUpInkSheet() {
         val sheet = binding.bottomSheet
         val context = sheet.root.context
-        sheet.root.background = sheet.root.background?.mutate()
-        // A flat sheet: the shadow of its full rectangle would show around the floating card.
-        sheet.root.outlineProvider = null
-        inkTabsBackground = GradientDrawable().apply {
+        val rect = (sheet.root.background?.mutate() as? GradientDrawable) ?: GradientDrawable().apply {
             setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
-            setStroke(1.dpToPx, context.getResourceColor(R.attr.colorOutlineVariant))
         }
-        sheet.sheetLayout.background = inkTabsBackground
+        inkSheetRect = rect
+        sheet.root.background = rect
+        // The layout's background tint would paint the whole sheet, its transparent parts included.
+        sheet.root.backgroundTintList = null
+        // A flat sheet: the shadow of its full rectangle would show around the floating pill.
+        sheet.root.outlineProvider = null
+        sheet.sheetLayout.background = null
         sheet.sheetLayout.backgroundTintList = null
+
+        val goo = InkGooView(context).apply {
+            card = card@{
+                if (!isBindingInitialized) return@card null
+                val tabs = binding.bottomSheet.tabs
+                if (!tabs.isLaidOut) return@card null
+                tabs.getLocationOnScreen(inkLoc)
+                getLocationOnScreen(inkGooLoc)
+                val x = (inkLoc[0] - inkGooLoc[0]).toFloat()
+                val y = (inkLoc[1] - inkGooLoc[1]).toFloat()
+                inkCard.apply { set(x, y + 4.dpToPx, x + tabs.width, y + tabs.height - 4.dpToPx) }
+            }
+            presence = { if (isBindingInitialized) 1f - inkProgress.coerceIn(0f, 1f) else 0f }
+            content = listOf(sheet.tabs)
+        }
+        inkGoo = goo
+        // Between the page and the sheet: the sheet's tabs draw on the pill.
+        binding.browseLayout.addView(goo, binding.browseLayout.indexOfChild(sheet.root), CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        sheet.root.doOnLayout { updateInkSheet(inkProgress) }
     }
 
     private fun updateInkSheet(progress: Float) {
+        inkGoo ?: return
         val sheet = binding.bottomSheet
+        inkProgress = progress
         val open = progress.coerceIn(0f, 1f)
         val closed = 1f - open
-        sheet.root.background?.alpha = (open * 255).toInt()
+        val side = (INK_TABS_SIDE.dpToPx * closed).toInt()
         sheet.sheetLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            marginStart = (16.dpToPx * closed).toInt()
-            marginEnd = (16.dpToPx * closed).toInt()
+            if (marginStart != side || marginEnd != side) {
+                marginStart = side
+                marginEnd = side
+            }
         }
-        inkTabsBackground?.apply {
-            val top = 20.dpToPx * closed + ogRadius * open
-            val bottom = 20.dpToPx * closed
-            cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-            setStroke(1.dpToPx, ColorUtils.setAlphaComponent(sheet.root.context.getResourceColor(R.attr.colorOutlineVariant), (closed * 255).toInt()))
+        sheet.pill.alpha = 0f
+        // The lists only show once the sheet opens: collapsed, the page must show around the tabs pill.
+        sheet.pager.alpha = (open * 10f).coerceAtMost(1f)
+        sheet.pager.isInvisible = open == 0f
+        inkSheetRect?.apply {
+            alpha = (open * 255).toInt()
+            val r = MathUtils.lerp(ogRadius, deviceRadius.first, open)
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }
-        sheet.sheetLayout.background = inkTabsBackground
+        inkGoo?.invalidate()
     }
 
     fun setBottomSheetTabs(progress: Float) {
@@ -524,7 +564,9 @@ class BrowseController :
             (-pad).toInt(),
             view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0,
         )
-        binding.bottomSheet.root.sheetBehavior?.peekHeight = 56.spToPx + padding
+        // Sumi: a little higher, to leave room for the neck that joins the tabs to the bottom pill.
+        binding.bottomSheet.root.sheetBehavior?.peekHeight = 56.spToPx + padding + if (isInk) INK_NECK_ROOM.dpToPx else 0
+        if (isInk) binding.bottomSheet.root.post { if (isBindingInitialized) updateInkSheet(inkProgress) }
         binding.bottomSheet.root.extensionFrameLayout?.binding?.fastScroller?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             bottomMargin = -pad.toInt()
         }
@@ -593,6 +635,8 @@ class BrowseController :
     }
 
     override fun onDestroyView(view: View) {
+        inkGoo = null
+        inkSheetRect = null
         adapter = null
         snackbar?.dismiss()
         snackbar = null
@@ -641,6 +685,10 @@ class BrowseController :
         if (type.isEnter) {
             binding.bottomSheet.root.canExpand = true
             setBottomPadding()
+            if (isInk) {
+                updateInkSheet(inkProgress)
+                if (inkProgress == 0f) inkGoo?.rise()
+            }
             updateTitleAndMenu()
         }
     }
@@ -876,5 +924,11 @@ class BrowseController :
 
     companion object {
         const val HELP_URL = "https://tachiyomi.org/docs/guides/source-migration"
+
+        /** Sumi: how far in from each side the collapsed tabs pill sits, in dp. */
+        private const val INK_TABS_SIDE = 72
+
+        /** Sumi: extra peek that leaves room for the tabs pill's neck, in dp. */
+        private const val INK_NECK_ROOM = 10
     }
 }

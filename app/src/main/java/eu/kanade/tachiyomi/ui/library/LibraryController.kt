@@ -106,6 +106,7 @@ import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
 import eu.kanade.tachiyomi.util.system.isImeVisible
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.view.InkGooView
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import karasu.domain.chapter.interactor.GetChapter
@@ -830,15 +831,20 @@ open class LibraryController(
     }
 
     /** Sumi: the hopper is a raised pill with a hairline, its arrows in ink rather than on red. */
+    private var inkGoo: InkGooView? = null
+
+    /**
+     * Sumi: the hopper is a pill of liquid ink joined to the bottom pill ([InkGooView]): its neck
+     * stretches as the hopper is dragged, comes unstuck when it goes too far and joins up again
+     * when it comes back. Its arrows are in ink rather than on red.
+     */
     private fun styleInkHopper() {
         val context = binding.root.context
         val hopper = binding.roundedCategoryHopper
-        hopper.root.radius = 26.dpToPx.toFloat()
+        // The goo view draws the pill; the card only holds the buttons.
         hopper.root.cardElevation = 0f
-        hopper.root.strokeWidth = 1.dpToPx
-        hopper.root.strokeColor = context.getResourceColor(R.attr.colorOutlineVariant)
-        // Colour the card, not the layout inside it: a square layout background pokes past the pill's ends.
-        hopper.root.setCardBackgroundColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+        hopper.root.strokeWidth = 0
+        hopper.root.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
         hopper.categoryHopperLayout.background = null
         val ink = android.content.res.ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnBackground))
         val ripple = android.util.TypedValue().also {
@@ -848,6 +854,40 @@ open class LibraryController(
             it.imageTintList = ink
             it.setBackgroundResource(ripple)
         }
+
+        val rect = android.graphics.RectF()
+        val cardLoc = IntArray(2)
+        val gooLoc = IntArray(2)
+        val goo = InkGooView(context).apply {
+            card = card@{
+                if (!isBindingInitialized) return@card null
+                val view = binding.roundedCategoryHopper.root
+                if (!view.isLaidOut) return@card null
+                view.getLocationOnScreen(cardLoc)
+                getLocationOnScreen(gooLoc)
+                val x = (cardLoc[0] - gooLoc[0]).toFloat()
+                val y = (cardLoc[1] - gooLoc[1]).toFloat()
+                rect.apply { set(x, y, x + view.width * view.scaleX, y + view.height * view.scaleY) }
+            }
+            presence = {
+                if (!isBindingInitialized || !binding.categoryHopperFrame.isVisible) {
+                    0f
+                } else {
+                    binding.categoryHopperFrame.alpha
+                }
+            }
+            content = listOf(hopper.categoryHopperLayout)
+        }
+        inkGoo = goo
+        // Just below the hopper, above the list.
+        binding.libraryLayout.addView(
+            goo,
+            binding.libraryLayout.indexOfChild(binding.categoryHopperFrame),
+            androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
     }
 
     @SuppressLint("RtlHardcoded", "ClickableViewAccessibility")
@@ -1205,6 +1245,7 @@ open class LibraryController(
         changeType: ControllerChangeType,
     ) {
         super.onChangeEnded(changeHandler, changeType)
+        if (changeType.isEnter) inkGoo?.rise()
         if (isPoppingIn) {
             isPoppingIn = false
             tempItems?.let { onNextLibraryUpdate(it) }
@@ -1227,6 +1268,7 @@ open class LibraryController(
     }
 
     override fun onDestroyView(view: View) {
+        inkGoo = null
         destroyActionModeIfNeeded()
         if (isBindingInitialized) {
             binding.libraryGridRecycler.recycler.removeOnScrollListener(scrollListener)
