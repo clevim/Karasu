@@ -1,0 +1,69 @@
+name: Test APK
+
+# Builds a debug APK of the redesign branch and puts it on the "teste-design" pre-release,
+# so it can be downloaded and installed on a phone. The debug build has its own app id,
+# so it installs next to the regular app instead of replacing it.
+on:
+  push:
+    branches:
+      - feat/New-Design
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build test APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Copy CI gradle.properties
+        run: |
+          mkdir -p ~/.gradle
+          cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - name: Build debug APK
+        run: ./gradlew assembleStandardDebug
+
+      - name: Collect APK
+        run: |
+          apk=$(find app/build/outputs/apk/standard/debug -name '*universal*.apk' | head -1)
+          cp "$apk" karasu-teste-design.apk
+
+      - name: Upload APK to artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: karasu-teste-design-${{ github.sha }}
+          path: karasu-teste-design.apk
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete teste-design --cleanup-tag -y || true
+          gh release create teste-design karasu-teste-design.apk \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Karasu teste do design (${GITHUB_SHA::7})" \
+            --notes "APK de teste da branch feat/New-Design, commit ${GITHUB_SHA::7}. Instala ao lado do app normal, não substitui."
