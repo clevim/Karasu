@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.migration.manga.process
 
+import android.view.ViewGroup
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.view.inkCardBackground
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -53,6 +57,12 @@ class MigrationProcessHolder(
         }
         binding.migrationMangaCardFrom.title.maxLines = 1
         binding.migrationMangaCardTo.title.maxLines = 1
+        if (view.context.isInkStyle()) {
+            // Sumi: each series and its match sit together on one raised card.
+            view.inkCardBackground()
+            (view.layoutParams as? ViewGroup.MarginLayoutParams)?.setMargins(16.dpToPx, 4.dpToPx, 16.dpToPx, 4.dpToPx)
+            view.setPadding(4.dpToPx, 8.dpToPx, 4.dpToPx, 8.dpToPx)
+        }
     }
 
     fun bind(item: MigrationProcessItem) {

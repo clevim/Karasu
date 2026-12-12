@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration.manga.design
 
+import eu.kanade.tachiyomi.util.view.inkRowBackground
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
 import android.view.View
 import eu.kanade.tachiyomi.databinding.MigrationSourceItemBinding
@@ -14,6 +16,8 @@ class MigrationSourceHolder(view: View, val adapter: MigrationSourceAdapter) :
     private val binding = MigrationSourceItemBinding.bind(view)
     init {
         setDragHandleView(binding.reorder)
+        // Sumi: rows show the card that InkGroupCards draws behind the list.
+        if (view.context.isInkStyle()) view.inkRowBackground()
     }
 
     fun bind(source: HttpSource, sourceEnabled: Boolean) {

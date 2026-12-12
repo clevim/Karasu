@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration.manga.design
 
+import eu.kanade.tachiyomi.util.view.InkGroupCards
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -74,6 +76,10 @@ class PreMigrationController(bundle: Bundle? = null) :
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
         binding.recycler.adapter = ourAdapter
+        if (view.context.isInkStyle()) {
+            // Sumi: the sources are one raised card with hairlines between them.
+            binding.recycler.addItemDecoration(InkGroupCards(view.context) { _, _ -> false })
+        }
         ourAdapter.itemTouchHelperCallback = null // Reset adapter touch adapter to fix drag after rotation
         ourAdapter.isHandleDragEnabled = true
         dialog = null

@@ -1,5 +1,8 @@
 package karasu.presentation.onboarding
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import karasu.presentation.theme.LocalInkStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -75,9 +78,9 @@ fun OnboardingScreen(
         Box(
             modifier = Modifier
                 .padding(vertical = Size.small)
-                .clip(MaterialTheme.shapes.small)
+                .clip(if (LocalInkStyle.current) RoundedCornerShape(16.dp) else MaterialTheme.shapes.small)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(if (LocalInkStyle.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant),
         ) {
             AnimatedContent(
                 targetState = currentStep,

@@ -1,5 +1,7 @@
 package karasu.presentation.onboarding
 
+import androidx.compose.ui.unit.dp
+import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -105,7 +107,8 @@ fun InfoScreen(
                     ),
             ) {
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
+                    // Sumi: the tall red pill of design A's Continue button.
+                    modifier = Modifier.fillMaxWidth().then(if (LocalInkStyle.current) Modifier.height(50.dp) else Modifier),
                     enabled = canAccept,
                     colors = ButtonDefaults.buttonColors(containerColor = tint),
                     onClick = onAcceptClick,
@@ -150,7 +153,7 @@ fun InfoScreen(
 
             Text(
                 text = headingText,
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineLarge.let { if (LocalInkStyle.current) it.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily) else it },
             )
             Text(
                 text = subtitleText,
