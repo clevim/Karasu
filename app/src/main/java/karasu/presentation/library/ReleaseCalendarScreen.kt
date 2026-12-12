@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
+import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.AppBarType
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
@@ -108,9 +109,14 @@ fun ReleaseCalendarScreen(
         title = stringResource(MR.strings.release_calendar),
         // Design A opens on a big Mincho title, like the library and the journal.
         appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
-        scrollBehavior = enterAlwaysAppBarScrollBehavior(
-            canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
-        ),
+        // The large bar only works with the collapsing behaviour, as in the settings screens.
+        scrollBehavior = if (ink) {
+            enterAlwaysCollapsedAppBarScrollBehavior(listState)
+        } else {
+            enterAlwaysAppBarScrollBehavior(
+                canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
+            )
+        },
         actions = {
             // Two toggles that change what is on screen, then the settings that change how it
             // is computed. Toggles are filled when on, the way filter icons read elsewhere.
