@@ -36,6 +36,8 @@
     <attr name="karasuChipShapeAppearance" format="reference"/>
     <!-- Hairline border of floating surfaces (search bar): 0dp outside Sumi, 1dp under it. -->
     <attr name="karasuHairlineWidth" format="dimension"/>
+    <!-- Top corner radius of bottom sheets; design A (Sumi) rounds them further. -->
+    <attr name="karasuSheetRadius" format="dimension"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

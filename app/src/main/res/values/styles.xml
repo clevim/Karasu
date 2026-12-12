@@ -219,6 +219,48 @@
         <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Dialog</item>
     </style>
 
+    <!-- Sumi cards: raised ink surface, 12dp corners, a hairline instead of a shadow. -->
+    <style name="ShapeAppearance.Karasu.Sumi.Card" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Outlined" parent="Widget.Tachiyomi.CardView.Outlined">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Filled" parent="Widget.Tachiyomi.CardView.Filled">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Elevated" parent="Widget.Tachiyomi.CardView.Elevated">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Sumi sheets: raised ink surface, 24dp top corners, no accent overlay. -->
+    <style name="BottomSheetDialogTheme.Sumi" parent="BottomSheetDialogTheme">
+        <item name="bottomSheetStyle">@style/BottomSheet.Modal.Sumi</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="BottomSheet.Modal.Sumi" parent="BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorPrimaryVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Sheet</item>
+    </style>
+
+    <style name="ShapeAppearance.Karasu.Sumi.Sheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
     <style name="ShapeAppearance.Karasu.Sumi.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
         <item name="cornerSize">24dp</item>
     </style>

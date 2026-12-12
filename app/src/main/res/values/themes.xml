@@ -64,6 +64,7 @@
         <item name="textAppearanceKarasuSectionLabel">@style/TextAppearance.Material3.LabelLarge</item>
         <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
         <item name="karasuHairlineWidth">0dp</item>
+        <item name="karasuSheetRadius">@dimen/rounded_radius</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -308,6 +309,12 @@
         <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
         <item name="chipStyle">@style/Widget.Karasu.Sumi.Chip</item>
         <item name="karasuHairlineWidth">1dp</item>
+        <!-- Design A: sheets round to 24dp, cards are raised paper with a hairline edge. -->
+        <item name="karasuSheetRadius">24dp</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme.Sumi</item>
+        <item name="materialCardViewOutlinedStyle">@style/Widget.Karasu.Sumi.CardView.Outlined</item>
+        <item name="materialCardViewFilledStyle">@style/Widget.Karasu.Sumi.CardView.Filled</item>
+        <item name="materialCardViewElevatedStyle">@style/Widget.Karasu.Sumi.CardView.Elevated</item>
         <!-- Snackbars and tooltips: paper on ink in the dark, ink on paper in the light. -->
         <item name="colorSurfaceInverse">@color/sumi_on_background</item>
         <item name="colorOnSurfaceInverse">@color/sumi_background</item>
