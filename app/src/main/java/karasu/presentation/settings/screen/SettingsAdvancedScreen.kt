@@ -276,6 +276,18 @@ object SettingsAdvancedScreen : ComposableSettings() {
                     true
                 },
             ))
+            add(Preference.PreferenceItem.EditTextPreference(
+                pref = networkPreferences.trawlUrl(),
+                title = stringResource(MR.strings.trawl_url),
+                subtitle = stringResource(MR.strings.trawl_url_summary),
+                onValueChanged = onChange@{
+                    if (it.isNotBlank() && it.trim().toHttpUrlOrNull() == null) {
+                        context.toast(MR.strings.error_trawl_url_invalid)
+                        return@onChange false
+                    }
+                    true
+                },
+            ))
             add(Preference.PreferenceItem.ListPreference(
                 pref = networkPreferences.dohProvider(),
                 title = stringResource(MR.strings.doh),

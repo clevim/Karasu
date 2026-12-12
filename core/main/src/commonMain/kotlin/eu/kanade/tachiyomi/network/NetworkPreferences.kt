@@ -17,6 +17,10 @@ class NetworkPreferences(
     /** Base URL of a FlareSolverr instance. Blank disables the fallback. */
     fun flareSolverrUrl() = preferenceStore.getString("flaresolverr_url", "")
 
+    /** Base URL of a TRAWL instance, asked through its FlareSolverr-compatible API after
+     * FlareSolverr. Blank disables it. */
+    fun trawlUrl() = preferenceStore.getString("trawl_url", "")
+
     /** host -> User-Agent that solved it. Bookkeeping tied to cookies on this device, so it is
      * app state rather than a preference and must stay out of backups. */
     fun flareSolverrUserAgents() =

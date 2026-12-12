@@ -1274,6 +1274,9 @@
     <string name="flaresolverr_url">FlareSolverr URL</string>
     <string name="flaresolverr_url_summary">Used only when the WebView fails to solve a Cloudflare challenge. Leave empty to disable.</string>
     <string name="error_flaresolverr_url_invalid">Invalid FlareSolverr URL</string>
+    <string name="trawl_url">TRAWL URL</string>
+    <string name="trawl_url_summary">FlareSolverr-compatible solver, tried after FlareSolverr when the WebView fails to solve a Cloudflare challenge. Leave empty to disable.</string>
+    <string name="error_trawl_url_invalid">Invalid TRAWL URL</string>
     <string name="disabled">Disabled</string>
     <string name="cloudflare" translatable="false">Cloudflare</string>
     <string name="google" translatable="false">Google</string>
@@ -1509,6 +1512,7 @@
     <string name="information_cloudflare_help">Tap here for help with Cloudflare</string>
     <string name="please_update_webview">Please update the WebView app for better compatibility</string>
     <string name="information_webview_required">WebView is required for the app to function</string>
+    <string name="information_webview_crashed">The page stopped responding and was closed</string>
     <!-- Do not translate "WebView" -->
     <string name="webview_is_required">WebView is required for Tachiyomi</string>
     <string name="action_webview_back">Back</string>

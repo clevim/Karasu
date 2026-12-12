@@ -120,7 +120,7 @@ class RollingUniFileLogWriter(
     }
 
     private fun fileNameForLogIndex(index: Int): String {
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date())
         val name = "${date}-${BuildConfig.BUILD_TYPE}"
         return if (index == 0) "${name}.log" else "$name (${index}).log"
     }

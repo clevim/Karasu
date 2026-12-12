@@ -1522,6 +1522,7 @@
     <string name="enable_source_swipe_action">Habilitar função de “Swipe” das fontes</string>
     <string name="information_cloudflare_help">Toque aqui para receber ajuda com Cloudflare</string>
     <string name="information_webview_required">WebView é necessário para o funcionamento do app</string>
+    <string name="information_webview_crashed">A página parou de responder e foi fechada</string>
     <string name="action_webview_back">Voltar</string>
     <string name="action_webview_forward">Avançar</string>
     <string name="action_webview_refresh">Atualizar</string>
@@ -1577,6 +1578,9 @@
     <string name="flaresolverr_url">URL do FlareSolverr</string>
     <string name="flaresolverr_url_summary">Usado somente quando a WebView falha em resolver um desafio da Cloudflare. Deixe vazio para desativar.</string>
     <string name="error_flaresolverr_url_invalid">URL do FlareSolverr inválida</string>
+    <string name="trawl_url">URL do TRAWL</string>
+    <string name="trawl_url_summary">Resolvedor compatível com o FlareSolverr, tentado depois dele quando a WebView falha em resolver um desafio da Cloudflare. Deixe vazio para desativar.</string>
+    <string name="error_trawl_url_invalid">URL do TRAWL inválida</string>
     <string name="download_notifier_not_an_image">A fonte enviou algo que não é uma imagem</string>
     <string name="action_webview_close_tab">Fechar aba</string>
     <string name="auto_migration">Migração automática</string>

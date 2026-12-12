@@ -19,7 +19,12 @@ class NetworkHelper(
 
     val flareSolverr = FlareSolverr(
         cookieJar = cookieJar,
-        endpointProvider = { preferences.flareSolverrUrl().get() },
+        solversProvider = {
+            listOf(
+                FlareSolverr.Solver("FlareSolverr", preferences.flareSolverrUrl().get()),
+                FlareSolverr.Solver("TRAWL", preferences.trawlUrl().get()),
+            )
+        },
         userAgents = HostUserAgentStore(preferences.flareSolverrUserAgents()),
     )
 

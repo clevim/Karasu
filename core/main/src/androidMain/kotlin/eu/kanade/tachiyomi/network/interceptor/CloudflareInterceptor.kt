@@ -2,15 +2,19 @@ package eu.kanade.tachiyomi.network.interceptor
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.network.AndroidCookieJar
 import eu.kanade.tachiyomi.network.FlareSolverr
 import eu.kanade.tachiyomi.util.system.WebViewClientCompat
 import eu.kanade.tachiyomi.util.system.isOutdated
+import eu.kanade.tachiyomi.util.system.toWebViewHeaders
 import eu.kanade.tachiyomi.util.system.toast
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -30,9 +34,17 @@ class CloudflareInterceptor(
 
     private val executor = ContextCompat.getMainExecutor(context)
 
+    // One challenge per host at a time: requests that hit it together wait for the first one's
+    // WebView, then go through with the cookie it got, rather than each opening a WebView of its own
+    private val hostLocks = ConcurrentHashMap<String, Any>()
+
     override fun shouldIntercept(response: Response): Boolean {
+        if (response.header("Server") !in SERVER_CHECK) return false
+        // The documented way to tell a challenge apart, without reading the body
+        // https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/
+        if (response.header("cf-mitigated") == "challenge") return true
         // Check if Cloudflare anti-bot is on
-        return if (response.code in ERROR_CODES && response.header("Server") in SERVER_CHECK) {
+        return if (response.code in ERROR_CODES) {
             val document = Jsoup.parse(
                 response.peekBody(Long.MAX_VALUE).string(),
                 response.request.url.toString(),
@@ -52,6 +64,21 @@ class CloudflareInterceptor(
         response: Response,
     ): Response {
         response.close()
+
+        val clearanceBefore = cookieManager.get(request.url).firstOrNull { it.name == "cf_clearance" }
+        return synchronized(hostLocks.getOrPut(request.url.host) { Any() }) {
+            val clearanceNow = cookieManager.get(request.url).firstOrNull { it.name == "cf_clearance" }
+            // Solved by whoever held the lock before us: try with that clearance first
+            if (clearanceNow != null && clearanceNow != clearanceBefore) {
+                val retried = chain.proceed(request)
+                if (!shouldIntercept(retried)) return@synchronized retried
+                retried.close()
+            }
+            solveChallenge(chain, request)
+        }
+    }
+
+    private fun solveChallenge(chain: Interceptor.Chain, request: Request): Response {
         cookieManager.remove(request.url, COOKIE_NAMES, 0)
 
         // A host FlareSolverr has cleared before is a host the WebView already lost on, and losing
@@ -108,9 +135,10 @@ class CloudflareInterceptor(
         var challengeFound = false
         var cloudflareBypassed = false
         var isWebViewOutdated = false
+        var rendererGone = false
 
         val origRequestUrl = originalRequest.url.toString()
-        val headers = parseHeaders(originalRequest.headers)
+        val headers = originalRequest.headers.toWebViewHeaders()
 
         executor.execute {
             webview = createWebView(originalRequest)
@@ -132,6 +160,15 @@ class CloudflareInterceptor(
                         // The first request didn't return the challenge, abort.
                         latch.countDown()
                     }
+                }
+
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    // Left unhandled, the dead renderer takes the whole app down with it
+                    Logger.e { "Cloudflare WebView renderer gone: crashed=${detail.didCrash()}" }
+                    rendererGone = true
+                    view.destroy()
+                    latch.countDown()
+                    return true
                 }
 
                 override fun onReceivedErrorCompat(
@@ -159,6 +196,7 @@ class CloudflareInterceptor(
         latch.awaitFor30Seconds()
 
         executor.execute {
+            if (rendererGone) return@execute
             if (!cloudflareBypassed) {
                 isWebViewOutdated = webview?.isOutdated() == true
             }

@@ -286,7 +286,7 @@ class AboutScreen : Screen() {
 
 fun getFormattedBuildTime(dateFormat: DateFormat): String {
     try {
-        val inputDf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.getDefault())
+        val inputDf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.ENGLISH)
         inputDf.timeZone = TimeZone.getTimeZone("UTC")
         val buildTime =
             inputDf.parse(BuildConfig.BUILD_TIME) ?: return BuildConfig.BUILD_TIME
