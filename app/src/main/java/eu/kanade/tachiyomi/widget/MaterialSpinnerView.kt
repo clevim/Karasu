@@ -2,7 +2,13 @@ package eu.kanade.tachiyomi.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.util.TypedValue
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -14,7 +20,11 @@ import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.children
 import androidx.core.view.forEach
+import androidx.core.view.isVisible
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import androidx.core.view.get
 import eu.kanade.tachiyomi.R
 import karasu.i18n.MR
@@ -23,7 +33,10 @@ import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.databinding.MaterialSpinnerViewBinding
 import eu.kanade.tachiyomi.util.lang.tintText
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.system.toast
 import kotlin.math.max
 
@@ -31,6 +44,11 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
     FrameLayout(context, attrs) {
 
     private var entries = emptyList<String>()
+
+    // Design A: a Mincho label over outlined pills, one per choice, instead of a dropdown row.
+    private var inkTitle: TextView? = null
+    private var inkChips: ChipGroup? = null
+
     var selectedPosition = 0
         private set
     var originalPosition: Int? = null
@@ -44,6 +62,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         }
         set(value) {
             binding.titleView.text = value
+            inkTitle?.text = value
         }
 
     private val blendedAccent = ColorUtils.blendARGB(
@@ -105,8 +124,86 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         a.recycle()
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Pills only where a few short choices fit: not in fixed-height rows or long lists.
+        if (inkChips == null && entries.size in 2..6 &&
+            layoutParams?.height == LayoutParams.WRAP_CONTENT && context.isInkStyle()
+        ) {
+            inkLayout()
+        }
+    }
+
+    private fun inkLayout() {
+        binding.root.isVisible = false
+        val label = TextView(context).apply {
+            text = binding.titleView.text
+            typeface = context.themeTypeface(R.attr.karasuDisplayFont) ?: Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(context.getResourceColor(R.attr.colorOnBackground))
+        }
+        val chips = ChipGroup(context).apply {
+            chipSpacingHorizontal = 6.dpToPx
+            chipSpacingVertical = 0
+        }
+        addView(
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, 10.dpToPx, 0, 4.dpToPx)
+                addView(label)
+                val chipsParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                chipsParams.topMargin = 4.dpToPx
+                addView(chips, chipsParams)
+            },
+        )
+        background = null
+        inkTitle = label
+        inkChips = chips
+        inkBuildChips()
+    }
+
+    private fun inkBuildChips() {
+        val group = inkChips ?: return
+        group.removeAllViews()
+        entries.forEachIndexed { index, entry ->
+            group.addView(
+                Chip(context).apply {
+                    text = entry
+                    isCheckable = false
+                    chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                    chipStrokeWidth = 1.dpToPx.toFloat()
+                    rippleColor = null
+                    setEnsureMinTouchTargetSize(false)
+                    setOnClickListener {
+                        val menu = popup?.menu
+                        if (menu == null || index >= menu.size()) {
+                            this@MaterialSpinnerView.performClick()
+                        } else {
+                            menu.performIdentifierAction(index, 0)
+                        }
+                    }
+                },
+            )
+        }
+        inkUpdateChips()
+    }
+
+    private fun inkUpdateChips() {
+        val group = inkChips ?: return
+        val accent = context.getResourceColor(R.attr.colorPrimary)
+        val hairline = context.getResourceColor(R.attr.colorOutlineVariant)
+        val on = context.getResourceColor(R.attr.colorOnBackground)
+        val muted = context.getResourceColor(R.attr.colorOnSurfaceVariant)
+        group.children.filterIsInstance<Chip>().forEachIndexed { index, chip ->
+            val selected = index == selectedPosition
+            chip.chipStrokeColor = ColorStateList.valueOf(if (selected) accent else hairline)
+            chip.setTextColor(if (selected) on else muted)
+        }
+    }
+
     fun setEntries(entries: List<String>) {
         this.entries = entries
+        inkBuildChips()
         popup = makeSettingsPopup()
         setOnTouchListener(popup?.dragToOpenListener)
         setOnClickListener {
@@ -130,6 +227,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         }
         updateOriginalPositionMenu()
         binding.detailView.text = entries.getOrNull(selection).orEmpty()
+        inkUpdateChips()
     }
 
     fun setDisabledState(@StringRes messageRes: Int = 0) {
