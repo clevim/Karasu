@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.annotation.AttrRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -31,7 +34,7 @@ fun KarasuTheme(content: @Composable () -> Unit) {
             layoutDirection = LayoutDirection.Rtl,
             setTextColors = true,
             readTypography = false,
-        ).colorScheme!!
+        ).colorScheme!!.let { if (context.isInkTheme()) it.withInkSurfaces() else it }
     }
     val typography = remember(context) { context.karasuTypography() }
     val shapes = remember(context) { context.karasuShapes() }
@@ -84,16 +87,41 @@ private fun TextStyle.withFont(fontFamily: FontFamily?): TextStyle =
  * Other themes keep the Material defaults.
  */
 private fun Context.karasuShapes(): Shapes {
-    val array = obtainStyledAttributes(intArrayOf(R.attr.karasuInkStyle))
-    val ink = try {
-        array.getBoolean(0, false)
-    } finally {
-        array.recycle()
-    }
-    if (!ink) return Shapes()
+    if (!isInkTheme()) return Shapes()
     return Shapes(
         small = RoundedCornerShape(16.dp),
         medium = RoundedCornerShape(16.dp),
         large = RoundedCornerShape(20.dp),
+    )
+}
+
+private fun Context.isInkTheme(): Boolean {
+    val array = obtainStyledAttributes(intArrayOf(R.attr.karasuInkStyle))
+    return try {
+        array.getBoolean(0, false)
+    } finally {
+        array.recycle()
+    }
+}
+
+/**
+ * The theme adapter does not read Material 3's surface-container roles, so they would fall back to
+ * the baseline (violet-grey) tones. Under the ink theme they are derived from its own paper and ink:
+ * the background, the raised surface ([ColorScheme.surfaceVariant], colorPrimaryVariant in XML),
+ * and small steps of the text colour above it. No tonal tint, so raised surfaces never turn red.
+ */
+private fun ColorScheme.withInkSurfaces(): ColorScheme {
+    val raised = surfaceVariant
+    return copy(
+        surfaceTint = Color.Transparent,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = lerp(background, raised, 0.5f),
+        surfaceContainer = raised,
+        surfaceContainerHigh = lerp(raised, onSurface, 0.04f),
+        surfaceContainerHighest = lerp(raised, onSurface, 0.08f),
+        surfaceBright = lerp(raised, onSurface, 0.08f),
+        surfaceDim = background,
+        inverseSurface = onSurface,
+        inverseOnSurface = surface,
     )
 }

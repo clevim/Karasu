@@ -308,6 +308,9 @@
         <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
         <item name="chipStyle">@style/Widget.Karasu.Sumi.Chip</item>
         <item name="karasuHairlineWidth">1dp</item>
+        <!-- Snackbars and tooltips: paper on ink in the dark, ink on paper in the light. -->
+        <item name="colorSurfaceInverse">@color/sumi_on_background</item>
+        <item name="colorOnSurfaceInverse">@color/sumi_background</item>
     </style>
 
     <style name="Theme.Tachiyomi.Monet"/>
