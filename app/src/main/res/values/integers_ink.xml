@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Motion tokens for views; the Compose side is karasu.presentation.theme.Motion. -->
+<resources>
+    <integer name="ink_motion_quick">120</integer>
+    <integer name="ink_motion_short">200</integer>
+    <integer name="ink_motion_medium">320</integer>
+</resources>

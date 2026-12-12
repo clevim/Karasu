@@ -56,6 +56,20 @@
         <item name="materialButtonStyle">@style/Widget.Tachiyomi.Button.Primary</item>
         <item name="navigationRailStyle">@style/Widget.Tachiyomi.NavigationRail</item>
         <item name="elevationOverlayEnabled">false</item>
+        <item name="karasuInkStyle">false</item>
+        <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Material3.TitleLarge</item>
+        <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Material3.TitleMedium</item>
+        <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Material3.TitleSmall</item>
+        <item name="textAppearanceKarasuSectionSmall">@style/TextAppearance.Material3.BodySmall</item>
+        <item name="textAppearanceKarasuSectionLabel">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
+        <item name="karasuHairlineWidth">0dp</item>
+        <item name="karasuSheetRadius">@dimen/rounded_radius</item>
+        <item name="karasuRowCardColor">?attr/background</item>
+        <item name="karasuRowCardRadius">0dp</item>
+        <item name="karasuRowCardInset">0dp</item>
+        <item name="karasuRowCardGap">0dp</item>
+        <item name="karasuSheetCardElevation">4dp</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -247,6 +261,75 @@
         <item name="actionBarTintColor">@color/dracula_on_surface</item>
         <item name="elevationOverlayColor">@color/dracula_elevation_overlay</item>
     </style>
+    <!--== Sumi / Washi ==-->
+    <!-- Ink on paper with a shu-red seal accent. Display and headline text use Shippori Mincho;
+         body text keeps the system sans for legibility at small sizes. See docs/design/sumi.md. -->
+    <style name="Theme.Tachiyomi.Sumi">
+        <item name="colorPrimary">@color/sumi_primary</item>
+        <item name="colorPrimaryInverse">@color/sumi_primary_inverse</item>
+        <item name="colorPrimaryVariant">@color/sumi_primary_variant</item>
+        <item name="colorOnPrimary">@color/sumi_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sumi_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sumi_on_primary_container</item>
+        <item name="colorSecondary">@color/sumi_secondary</item>
+        <item name="colorOnSecondary">@color/sumi_on_secondary</item>
+        <item name="colorSecondaryVariant">@color/sumi_secondary_variant</item>
+        <item name="colorSecondaryContainer">@color/sumi_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/sumi_on_secondary_container</item>
+        <item name="colorTertiary">@color/sumi_tertiary</item>
+        <item name="colorOnTertiary">@color/sumi_on_tertiary</item>
+        <item name="colorControlHighlight">@color/sumi_highlight</item>
+        <item name="tabBarIconColor">@color/sumi_tab_bar_icon</item>
+        <item name="tabBarIconInactive">@color/sumi_tab_bar_inactive</item>
+        <item name="background">@color/sumi_background</item>
+        <item name="colorOnBackground">@color/sumi_on_background</item>
+        <item name="colorSurface">@color/sumi_surface</item>
+        <item name="colorOnSurface">@color/sumi_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/sumi_on_surface_variant</item>
+        <item name="colorOutline">@color/sumi_outline</item>
+        <item name="colorOutlineVariant">@color/sumi_outline_variant</item>
+        <item name="actionBarTintColor">@color/sumi_on_surface</item>
+        <item name="readerBackground">@color/sumi_reader_background</item>
+        <item name="elevationOverlayColor">@color/sumi_primary</item>
+
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Karasu.Sumi.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Karasu.Sumi.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Karasu.Sumi.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Karasu.Sumi.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Karasu.Sumi.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Karasu.Sumi.HeadlineSmall</item>
+        <item name="materialAlertDialogTheme">@style/Theme.Widget.Karasu.AlertDialog.Sumi</item>
+        <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
+        <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
+        <item name="karasuInkStyle">true</item>
+        <item name="bottomNavigationStyle">@style/Widget.Karasu.Sumi.BottomNavigationView</item>
+        <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme.Sumi</item>
+        <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Karasu.Sumi.TitleLarge</item>
+        <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Karasu.Sumi.TitleMedium</item>
+        <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <!-- Sheets, menus and popups sit one step above the ink background. -->
+        <item name="colorBackgroundFloating">@color/sumi_primary_variant</item>
+        <item name="textAppearanceKarasuSectionSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <item name="textAppearanceKarasuSectionLabel">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
+        <item name="chipStyle">@style/Widget.Karasu.Sumi.Chip</item>
+        <item name="karasuHairlineWidth">1dp</item>
+        <!-- Design A: sheets round to 24dp, cards are raised paper with a hairline edge. -->
+        <item name="karasuSheetRadius">24dp</item>
+        <item name="karasuRowCardColor">?attr/colorPrimaryVariant</item>
+        <item name="karasuRowCardRadius">14dp</item>
+        <item name="karasuRowCardInset">16dp</item>
+        <item name="karasuRowCardGap">6dp</item>
+        <item name="karasuSheetCardElevation">0dp</item>
+        <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme.Sumi</item>
+        <item name="materialCardViewOutlinedStyle">@style/Widget.Karasu.Sumi.CardView.Outlined</item>
+        <item name="materialCardViewFilledStyle">@style/Widget.Karasu.Sumi.CardView.Filled</item>
+        <item name="materialCardViewElevatedStyle">@style/Widget.Karasu.Sumi.CardView.Elevated</item>
+        <!-- Snackbars and tooltips: paper on ink in the dark, ink on paper in the light. -->
+        <item name="colorSurfaceInverse">@color/sumi_on_background</item>
+        <item name="colorOnSurfaceInverse">@color/sumi_background</item>
+    </style>
+
     <style name="Theme.Tachiyomi.Monet"/>
 
     <!--===============-->

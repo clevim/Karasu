@@ -8,6 +8,10 @@ import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.databinding.RecyclerWithScrollerBinding
+import eu.kanade.tachiyomi.ui.migration.SourceItem
+import eu.kanade.tachiyomi.util.view.InkGroupCards
+import eu.kanade.tachiyomi.util.view.inkCardOnSheetColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 
 class RecyclerWithScrollerView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs) {
@@ -16,7 +20,17 @@ class RecyclerWithScrollerView @JvmOverloads constructor(context: Context, attrs
     fun setUp(sheet: ExtensionBottomSheet, binding: RecyclerWithScrollerBinding, height: Int) {
         binding.recycler.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
         binding.recycler.setHasFixedSize(true)
-        binding.recycler.addItemDecoration(ExtensionDividerItemDecoration(context))
+        if (context.isInkStyle()) {
+            // Design A: each group of extensions (or of sources to migrate) sits on one card, a step above the sheet.
+            binding.recycler.addItemDecoration(
+                InkGroupCards(context, context.inkCardOnSheetColor()) { list, position ->
+                    val item = (list.adapter as? FlexibleAdapter<*>)?.getItem(position)
+                    item !is ExtensionItem && item !is SourceItem
+                },
+            )
+        } else {
+            binding.recycler.addItemDecoration(ExtensionDividerItemDecoration(context))
+        }
         binding.recycler.updatePaddingRelative(bottom = height)
         binding.recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {

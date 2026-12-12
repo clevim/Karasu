@@ -4,6 +4,7 @@ import android.content.Context
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
+import eu.kanade.tachiyomi.util.system.WebViewUtil
 import java.io.File
 import java.util.concurrent.TimeUnit
 import okhttp3.Cache
@@ -19,7 +20,12 @@ class NetworkHelper(
 
     val flareSolverr = FlareSolverr(
         cookieJar = cookieJar,
-        endpointProvider = { preferences.flareSolverrUrl().get() },
+        solversProvider = {
+            listOf(
+                FlareSolverr.Solver("FlareSolverr", preferences.flareSolverrUrl().get()),
+                FlareSolverr.Solver("TRAWL", preferences.trawlUrl().get()),
+            )
+        },
         userAgents = HostUserAgentStore(preferences.flareSolverrUserAgents()),
     )
 
@@ -76,6 +82,22 @@ class NetworkHelper(
     @Suppress("UNUSED")
     val cloudflareClient: OkHttpClient = client
 
-    val defaultUserAgent
-        get() = preferences.defaultUserAgent().get().replace("\n", " ").trim()
+    /**
+     * The user's own agent, or Chrome for Android at the installed WebView's version.
+     *
+     * Not rotated on purpose: Cloudflare's clearance is bound to the agent that earned it, and an
+     * agent that changes, or claims a Chrome other than the engine behind the WebView that solves
+     * the challenge, is what gets challenged in the first place.
+     */
+    val defaultUserAgent: String
+        get() {
+            val custom = preferences.defaultUserAgent().get().replace("\n", " ").trim()
+            return if (custom.isEmpty() || custom == NetworkPreferences.DEFAULT_USER_AGENT) {
+                automaticUserAgent
+            } else {
+                custom
+            }
+        }
+
+    private val automaticUserAgent by lazy { WebViewUtil.getDefaultUserAgent() }
 }

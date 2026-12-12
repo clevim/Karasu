@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.app.Activity
 import android.graphics.Color
 import android.os.Build
@@ -150,7 +151,32 @@ class RecentsController(bundle: Bundle? = null) :
         get() = binding.recycler
 
     override fun getTitle(): String? {
-        return view?.context?.getString(MR.strings.recents)
+        return view?.context?.getString(if (isInk) MR.strings.ink_recents_title else MR.strings.recents)
+    }
+
+    // Read each time: the controller outlives a theme change, its views do not.
+    private val isInk: Boolean get() = activity?.isInkStyle() == true
+
+    private val inkDigest by lazy {
+        RecentsInkDigestItem(onOpenUpdates = { tempJumpTo(RecentsViewType.Updates) })
+    }
+
+    /**
+     * Sumi (design A): the grouped view shows what arrived as one summary card at the top, so its
+     * rows of newest chapters give way to it; everything else is listed as before.
+     */
+    private fun showInkDigest() {
+        if (!isInk || presenter.viewType != RecentsViewType.GroupedAll || isSearching()) return
+        if (!adapter.scrollableHeaders.contains(inkDigest)) adapter.addScrollableHeader(inkDigest)
+    }
+
+    private fun inkItems(recents: List<RecentMangaItem>): List<RecentMangaItem> {
+        if (!isInk || presenter.viewType != RecentsViewType.GroupedAll || isSearching()) return recents
+        inkDigest.newChapters = presenter.newChaptersTotal
+        inkDigest.manga = presenter.newChaptersManga
+        return recents.filterNot {
+            (it.header as? RecentMangaHeaderItem)?.recentsType == RecentMangaHeaderItem.NEW_CHAPTERS
+        }
     }
 
     override fun getSearchTitle(): String? {
@@ -184,7 +210,9 @@ class RecentsController(bundle: Bundle? = null) :
         binding.recycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         binding.recycler.setHasFixedSize(true)
         binding.recycler.recycledViewPool.setMaxRecycledViews(0, 0)
-        binding.recycler.addItemDecoration(RecentMangaDivider(view.context))
+        binding.recycler.addItemDecoration(
+            if (isInk) RecentsInkTimeline(view.context) else RecentMangaDivider(view.context),
+        )
         binding.recycler.onAnimationsFinished {
             (activity as? MainActivity)?.splashState?.ready = true
         }
@@ -276,7 +304,8 @@ class RecentsController(bundle: Bundle? = null) :
         }
 
         if (presenter.recentItems.isNotEmpty()) {
-            adapter.updateDataSet(presenter.recentItems)
+            adapter.updateDataSet(inkItems(presenter.recentItems))
+            showInkDigest()
         } else {
             binding.recentsFrameLayout.alpha = 0f
         }
@@ -593,7 +622,8 @@ class RecentsController(bundle: Bundle? = null) :
         binding.progress.isVisible = false
         binding.recentsFrameLayout.alpha = 1f
         adapter.removeAllScrollableHeaders()
-        adapter.updateDataSet(recents)
+        adapter.updateDataSet(inkItems(recents))
+        showInkDigest()
         adapter.onLoadMoreComplete(null)
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false

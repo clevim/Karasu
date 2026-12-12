@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import karasu.presentation.theme.LocalInkStyle
 
 @Composable
 fun PreferenceGroupHeader(title: String) {
@@ -18,11 +20,17 @@ fun PreferenceGroupHeader(title: String) {
             .fillMaxWidth()
             .padding(bottom = 8.dp, top = 14.dp),
     ) {
+        // Design A: section titles in ink, Mincho at 18sp, over the card that holds the group.
+        val ink = LocalInkStyle.current
         Text(
             text = title,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-            style = MaterialTheme.typography.bodyMedium,
+            color = if (ink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(horizontal = if (ink) 20.dp else PrefsHorizontalPadding),
+            // The theme's title face (Mincho under Sumi); the same sans as before otherwise.
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = MaterialTheme.typography.headlineSmall.fontFamily,
+                fontSize = if (ink) 18.sp else MaterialTheme.typography.bodyMedium.fontSize,
+            ),
         )
     }
 }

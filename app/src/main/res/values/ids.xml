@@ -2,4 +2,5 @@
 <resources>
 
     <item name="reader_pager" type="id"/>
+    <item name="nav_calendar" type="id"/>
 </resources>

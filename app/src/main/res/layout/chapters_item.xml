@@ -60,18 +60,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Sumi: the chapter's state as an ink dot (ring unread, filled while reading, grey once read). -->
+        <View
+            android:id="@+id/ink_dot"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="20dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
         <TextView
             android:id="@+id/chapter_title"
             style="?textAppearanceBodyMedium"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
             android:layout_marginTop="12dp"
             android:ellipsize="end"
             android:maxLines="2"
             app:layout_constraintBottom_toTopOf="@id/chapter_scanlator"
             app:layout_constraintEnd_toStartOf="@id/download_button"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toEndOf="@id/ink_dot"
+            app:layout_goneMarginStart="16dp"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="Chapter 123 - The Real One" />
 
@@ -80,13 +93,14 @@
             style="?textAppearanceBodySmall"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
             android:layout_marginBottom="12dp"
             android:ellipsize="end"
             android:maxLines="1"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/download_button"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintStart_toEndOf="@id/ink_dot"
+            app:layout_goneMarginStart="16dp"
             app:layout_constraintTop_toBottomOf="@+id/chapter_title"
             tools:text="3 days ago • On page 45 • Scanlator" />
 

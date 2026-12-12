@@ -1111,6 +1111,7 @@
     <string name="release_calendar_month_view">Visão mensal</string>
     <string name="release_calendar_list_view">Visão em lista</string>
     <string name="release_calendar_nothing_expected">Nada previsto</string>
+    <string name="release_calendar_days_range">%1$s a %2$s</string>
     <string name="release_calendar_stalled">Parecem ter parado</string>
     <string name="release_calendar_stalled_summary">Vários lançamentos atrasados. Ainda são
         verificados, só que bem menos.</string>
@@ -1387,6 +1388,7 @@
     <string name="violet">Violeta</string>
     <string name="long_strip_side_padding_5">5%</string>
     <string name="user_agent_string">User Agent padrão</string>
+    <string name="user_agent_string_summary">Deixe vazio para usar o Chrome na versão da WebView instalada, atualizado sozinho</string>
     <string name="auto_download_while_reading">Download automático durante a leitura</string>
     <string name="downloaded_chapters">Capítulos disponíveis offline</string>
     <string name="stat">Status</string>
@@ -1515,6 +1517,8 @@
     <string name="doki">Doki</string>
     <string name="dracula">Dracula</string>
     <string name="alucard">Alucard</string>
+    <string name="washi">Washi</string>
+    <string name="sumi">Sumi</string>
     <string name="pref_verbose_logging">Logging extenso</string>
     <string name="pref_verbose_logging_summary">Imprimir logs abundantes no log do sistema (pode afetar a performance do app)</string>
     <string name="pref_reader_debug_mode">Modo de debug</string>
@@ -1522,6 +1526,7 @@
     <string name="enable_source_swipe_action">Habilitar função de “Swipe” das fontes</string>
     <string name="information_cloudflare_help">Toque aqui para receber ajuda com Cloudflare</string>
     <string name="information_webview_required">WebView é necessário para o funcionamento do app</string>
+    <string name="information_webview_crashed">A página parou de responder e foi fechada</string>
     <string name="action_webview_back">Voltar</string>
     <string name="action_webview_forward">Avançar</string>
     <string name="action_webview_refresh">Atualizar</string>
@@ -1577,6 +1582,9 @@
     <string name="flaresolverr_url">URL do FlareSolverr</string>
     <string name="flaresolverr_url_summary">Usado somente quando a WebView falha em resolver um desafio da Cloudflare. Deixe vazio para desativar.</string>
     <string name="error_flaresolverr_url_invalid">URL do FlareSolverr inválida</string>
+    <string name="trawl_url">URL do TRAWL</string>
+    <string name="trawl_url_summary">Resolvedor compatível com o FlareSolverr, tentado depois dele quando a WebView falha em resolver um desafio da Cloudflare. Deixe vazio para desativar.</string>
+    <string name="error_trawl_url_invalid">URL do TRAWL inválida</string>
     <string name="download_notifier_not_an_image">A fonte enviou algo que não é uma imagem</string>
     <string name="action_webview_close_tab">Fechar aba</string>
     <string name="auto_migration">Migração automática</string>
@@ -1618,4 +1626,23 @@
     <string name="bookmark_first_page">Marcar primeira página</string>
     <string name="bookmark_second_page">Marcar segunda página</string>
     <string name="page_note_hint">Nota (opcional)</string>
+    <string name="ink_library_series">%1$d séries</string>
+    <string name="ink_library_new_chapters">%1$d capítulos novos</string>
+    <string name="ink_continue">Continuar</string>
+    <string name="ink_chapter_page">Cap. %1$s · página %2$d de %3$d</string>
+    <string name="ink_chapter">Cap. %1$s</string>
+    <string name="ink_reader_auto">Auto</string>
+    <string name="ink_reader_translate">Traduzir</string>
+    <string name="ink_reader_settings">Ajustes de leitura</string>
+    <string name="ink_reader_page_of">página %1$s de %2$s</string>
+    <string name="ink_stat_chapters">Capítulos</string>
+    <string name="ink_stat_pace">Ritmo</string>
+    <string name="ink_stat_read">Lido</string>
+    <string name="ink_continue_chapter">Continuar · cap. %1$s</string>
+    <string name="ink_start_chapter">Começar · cap. %1$s</string>
+    <string name="ink_your_note">Sua nota</string>
+    <string name="ink_recents_title">Diário</string>
+    <string name="ink_recents_subtitle">O que você leu e o que chegou</string>
+    <string name="ink_titles_and_more">%1$s e mais %2$d</string>
+    <string name="ink_extension_updates">Extensões com atualização</string>
 </resources>

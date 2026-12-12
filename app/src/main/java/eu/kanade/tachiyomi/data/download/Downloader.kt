@@ -38,7 +38,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
@@ -571,6 +573,7 @@ class Downloader(
                             page.imageUrl = flow { emit(source.getImageUrl(page)) }.retryWithBackoff().first()
                         } catch (e: Throwable) {
                             if (e is CancellationException) throw e
+                            currentCoroutineContext().ensureActive()
                             page.status = Page.State.Error
                         }
                     }
@@ -661,6 +664,8 @@ class Downloader(
             page.status = Page.State.Ready
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
+            // A cancelled image call fails its read with an IOException: that's no page error
+            currentCoroutineContext().ensureActive()
             // Mark this page as error and allow to download the remaining
             page.progress = 0
             page.status = Page.State.Error

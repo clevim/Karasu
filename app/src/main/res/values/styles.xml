@@ -71,6 +71,16 @@
         <item name="switchPreferenceCompatStyle">@style/Widget.Tachiyomi.SwitchPreferenceCompat</item>
     </style>
 
+    <!-- Sumi: preference group titles in the Mincho title face, in the accent colour. -->
+    <style name="Tachiyomi.PreferenceTheme.Sumi" parent="Tachiyomi.PreferenceTheme">
+        <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.Karasu.Sumi.PreferenceCategory</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.PreferenceCategory" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+    </style>
+
     <style name="Widget.Tachiyomi.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
         <item name="widgetLayout">@layout/preference_widget_material_switch</item>
     </style>
@@ -100,16 +110,23 @@
         </item>
         <item name="cardCornerRadius">@dimen/rounded_radius</item>
         <item name="cardBackgroundColor">?background</item>
-        <item name="cardElevation">4dp</item>
+        <item name="cardElevation">?attr/karasuSheetCardElevation</item>
+        <item name="strokeWidth">?attr/karasuHairlineWidth</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
     </style>
 
     <style name="Widget.Tachiyomi.CardView.Draggable" parent="Widget.Material3.CardView.Elevated">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="cardCornerRadius">0dp</item>
-        <item name="cardBackgroundColor">?background</item>
+        <item name="cardCornerRadius">?attr/karasuRowCardRadius</item>
+        <item name="cardBackgroundColor">?attr/karasuRowCardColor</item>
         <item name="cardForegroundColor">@color/draggable_card_foreground</item>
         <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">?attr/karasuHairlineWidth</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="android:layout_marginStart">?attr/karasuRowCardInset</item>
+        <item name="android:layout_marginEnd">?attr/karasuRowCardInset</item>
+        <item name="android:layout_marginBottom">?attr/karasuRowCardGap</item>
     </style>
 
     <style name="Theme.Widget.GridView">
@@ -194,6 +211,136 @@
 
     <style name="Widget.Karasu.AlertDialog" parent="MaterialAlertDialog.Material3">
         <item name="backgroundTint">?attr/colorSurface</item>
+    </style>
+
+    <!-- Sumi: dialogs sit on the raised ink surface without the accent overlay tint,
+         and their titles use the Mincho title face. -->
+    <style name="Theme.Widget.Karasu.AlertDialog.Sumi" parent="Theme.Widget.Karasu.AlertDialog">
+        <item name="alertDialogStyle">@style/Widget.Karasu.AlertDialog.Sumi</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Karasu.Sumi.Title.Text</item>
+    </style>
+
+    <style name="Widget.Karasu.AlertDialog.Sumi" parent="Widget.Karasu.AlertDialog">
+        <item name="backgroundTint">?attr/colorPrimaryVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Dialog</item>
+    </style>
+
+    <!-- Sumi cards: raised ink surface, 12dp corners, a hairline instead of a shadow. -->
+    <style name="ShapeAppearance.Karasu.Sumi.Card" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Outlined" parent="Widget.Tachiyomi.CardView.Outlined">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Filled" parent="Widget.Tachiyomi.CardView.Filled">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.CardView.Elevated" parent="Widget.Tachiyomi.CardView.Elevated">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Card</item>
+        <item name="cardBackgroundColor">?attr/colorPrimaryVariant</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- Sumi sheets: raised ink surface, 24dp top corners, no accent overlay. -->
+    <style name="BottomSheetDialogTheme.Sumi" parent="BottomSheetDialogTheme">
+        <item name="bottomSheetStyle">@style/BottomSheet.Modal.Sumi</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="BottomSheet.Modal.Sumi" parent="BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorPrimaryVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Sheet</item>
+    </style>
+
+    <style name="ShapeAppearance.Karasu.Sumi.Sheet" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Karasu.Sumi.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Karasu.Sumi.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <!-- Sumi type scale: Mincho for display and headline roles only. -->
+    <style name="Widget.Karasu.Sumi.StatLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.StatValue" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:gravity">bottom|start</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
     </style>
 
     <!--=================-->
@@ -295,6 +442,24 @@
         <item name="tabRippleColor">?colorControlHighlight</item>
     </style>
 
+    <style name="Widget.Karasu.Sumi.BottomNavigationView" parent="Widget.Tachiyomi.BottomNavigationView">
+        <!-- The floating pill is drawn by MainActivity (inkNavPill), which knows the system inset. -->
+        <item name="android:background">@android:color/transparent</item>
+        <!-- Keep the pill's own colour: a Material backgroundTint would paint over the drawable. -->
+        <item name="backgroundTint">@null</item>
+        <item name="android:minHeight">80dp</item>
+        <item name="labelVisibilityMode">unlabeled</item>
+        <item name="itemIconTint">@color/ink_nav_icon</item>
+        <item name="itemBackground">@drawable/ink_nav_item_background</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Karasu.Sumi.NavIndicator</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- No Material pill behind the selected icon: the dot under it marks the tab. -->
+    <style name="Widget.Karasu.Sumi.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@android:color/transparent</item>
+    </style>
+
     <style name="Widget.Tachiyomi.NavigationRail" parent="Widget.Material3.NavigationRailView">
         <item name="android:minHeight">68dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_selector</item>
@@ -356,6 +521,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.Genre" parent="Widget.Material3.Chip.Suggestion.Elevated">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="chipBackgroundColor">@color/secondary_alpha</item>
         <item name="chipMinHeight">28dp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -365,6 +531,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.Stat" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="android:checkable">false</item>
         <item name="checkedIconEnabled">false</item>
@@ -380,6 +547,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.AddTag" parent="Widget.Material3.Chip.Suggestion">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="chipBackgroundColor">@android:color/transparent</item>
         <item name="chipMinHeight">28dp</item>
         <item name="android:textColor">?colorOnSurface</item>
@@ -389,6 +557,17 @@
         <item name="android:checkable">false</item>
     </style>
 
+
+    <!-- Sumi: chips are pills with a hairline of ink, as in the design reference. -->
+    <style name="ShapeAppearance.Karasu.Sumi.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
 
     <style name="Theme.TextAppearance.Chip" parent="TextAppearance.MaterialComponents.Chip">
         <item name="android:textSize">13sp</item>

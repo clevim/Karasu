@@ -15,15 +15,13 @@
         android:orientation="vertical"
         tools:context="eu.kanade.tachiyomi.ui.source.browse.BrowseSourceController">
 
-        <com.google.android.material.loadingindicator.LoadingIndicator
+        <eu.kanade.tachiyomi.widget.InkBrushLoadingView
             android:id="@+id/progress"
-            android:indeterminate="true"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
             android:layout_gravity="center_vertical|center_horizontal"
             android:visibility="gone"
-            tools:visibility="visible"
-            app:indicatorSize="100dp"/>
+            tools:visibility="visible"/>
 
     </FrameLayout>
 

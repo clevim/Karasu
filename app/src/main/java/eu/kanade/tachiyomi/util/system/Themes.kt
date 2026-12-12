@@ -17,6 +17,12 @@ enum class Themes(@StyleRes val styleRes: Int, val nightMode: Int, val nameRes: 
         MR.strings.a_brighter_you,
         MR.strings.a_calmer_you,
     ),
+    SUMI(
+        R.style.Theme_Tachiyomi_Sumi,
+        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+        MR.strings.washi,
+        MR.strings.sumi,
+    ),
     DEFAULT(
         R.style.Theme_Tachiyomi,
         AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,

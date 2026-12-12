@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import eu.kanade.tachiyomi.util.system.dpToPx
+import android.view.ViewGroup
+import androidx.core.view.updateLayoutParams
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.View
 import eu.kanade.tachiyomi.R
 import karasu.i18n.MR
@@ -14,6 +18,14 @@ class RecentMangaFooterHolder(
     val adapter: RecentMangaAdapter,
 ) : BaseChapterHolder(view, adapter) {
     private val binding = RecentsFooterItemBinding.bind(view)
+
+    init {
+        // Sumi: the link starts where the journal's covers do.
+        if (view.context.isInkStyle()) {
+            binding.arrow.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 35.dpToPx }
+            binding.title.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 10.dpToPx }
+        }
+    }
 
     fun bind(recentsType: Int) {
         when (recentsType) {

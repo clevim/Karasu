@@ -85,7 +85,7 @@
 
     <TextView
         android:id="@+id/title"
-        style="?textAppearanceTitleMedium"
+        style="?textAppearanceKarasuTitleMedium"
         android:layout_width="wrap_content"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constrainedWidth="true"
@@ -232,7 +232,7 @@
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/manga_summary_label"
-        style="?textAppearanceTitleSmall"
+        style="?textAppearanceKarasuTitleSmall"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
@@ -410,7 +410,7 @@
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/chapters_title"
-            style="?textAppearanceTitleSmall"
+            style="?textAppearanceKarasuTitleSmall"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"

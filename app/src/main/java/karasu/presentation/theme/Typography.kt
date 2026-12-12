@@ -12,3 +12,16 @@ val Typography.header: TextStyle
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.SemiBold,
     )
+
+/**
+ * Title styles in the theme's title face (Shippori Mincho under Sumi). Under themes without their
+ * own face they are identical to the Material title styles, so they are safe to use everywhere.
+ */
+val Typography.inkTitleLarge: TextStyle
+    get() = titleLarge.copy(fontFamily = headlineSmall.fontFamily)
+
+val Typography.inkTitleMedium: TextStyle
+    get() = titleMedium.copy(fontFamily = headlineSmall.fontFamily)
+
+val Typography.inkTitleSmall: TextStyle
+    get() = titleSmall.copy(fontFamily = headlineSmall.fontFamily)

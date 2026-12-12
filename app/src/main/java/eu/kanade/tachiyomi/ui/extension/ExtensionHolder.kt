@@ -23,6 +23,8 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
+import eu.kanade.tachiyomi.util.view.inkRowBackground
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.resetStrokeColor
 import eu.kanade.tachiyomi.util.view.setText
 import karasu.i18n.MR
@@ -36,6 +38,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
     private val context = view.context
     private val binding = ExtensionCardItemBinding.bind(view)
     init {
+        if (context.isInkStyle()) binding.card.inkRowBackground()
         binding.extButton.setOnClickListener {
             adapter.buttonClickListener.onButtonClick(flexibleAdapterPosition)
         }

@@ -1,6 +1,7 @@
 package karasu.presentation.recommendation
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import karasu.presentation.component.ink.InkBrushLoading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -104,7 +104,7 @@ fun RecommendationTagsScreen(
     ) { innerPadding ->
         if (learned == null) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                InkBrushLoading()
             }
             return@KarasuScaffold
         }

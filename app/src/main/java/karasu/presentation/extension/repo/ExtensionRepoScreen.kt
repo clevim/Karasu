@@ -1,5 +1,7 @@
 package karasu.presentation.extension.repo
 
+import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
+import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,14 +63,20 @@ class ExtensionRepoScreen(
 
         var inputText by remember { mutableStateOf("") }
         val listState = rememberLazyListState()
+        val ink = LocalInkStyle.current
 
         KarasuScaffold(
             onNavigationIconClicked = onBackPress,
             title = title,
-            appBarType = AppBarType.SMALL,
-            scrollBehavior = enterAlwaysAppBarScrollBehavior(
-                canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
-            ),
+            // Design A opens on a big Mincho title; the large bar needs the collapsing behaviour.
+            appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+            scrollBehavior = if (ink) {
+                enterAlwaysCollapsedAppBarScrollBehavior(listState)
+            } else {
+                enterAlwaysAppBarScrollBehavior(
+                    canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
+                )
+            },
             actions = {
                 ToolTipButton(
                     toolTipLabel = stringResource(MR.strings.refresh),

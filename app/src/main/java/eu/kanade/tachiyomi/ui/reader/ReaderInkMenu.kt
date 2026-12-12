@@ -1,0 +1,356 @@
+package eu.kanade.tachiyomi.ui.reader
+
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.widget.Toolbar
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
+import androidx.core.text.inSpans
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import karasu.i18n.MR
+import karasu.util.lang.getString
+
+/**
+ * Sumi reader menu (design A). The bars become floating pieces over the page: a round close
+ * button, the title in a pill, a disc that bookmarks the page, a row of chips (auto-scroll,
+ * translation, reading settings) over a pill that holds "page N of M" and a thin slider, and a
+ * thin progress line down the right edge. Every control the old bars had keeps its own listener.
+ */
+class ReaderInkMenu(
+    private val binding: ReaderActivityBinding,
+    private val actions: Actions,
+) {
+
+    /** What the menu's own pieces do; the activity owns all of it. */
+    interface Actions {
+        fun bookmarkPage()
+        fun toggleAutoScroll()
+        fun isAutoScrollOn(): Boolean
+        fun toggleTranslation()
+        fun isTranslationOn(): Boolean
+        fun openReadingSettings()
+    }
+
+    private val context = binding.root.context
+    private val surface = ColorUtils.setAlphaComponent(context.getResourceColor(R.attr.colorPrimaryVariant), 0xDB)
+    private val ink = context.getResourceColor(R.attr.colorOnBackground)
+    private val muted = context.getResourceColor(R.attr.colorOnSurfaceVariant)
+    private val accent = context.getResourceColor(R.attr.colorPrimary)
+
+    private val titlePill = TextView(context).apply {
+        background = pill(22.dpToPx)
+        setPadding(16.dpToPx, 10.dpToPx, 16.dpToPx, 10.dpToPx)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(ink)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        // The bar's own title opened the series: the pill that replaces it does too.
+        setOnClickListener { binding.toolbar.performClick() }
+    }
+
+    private val progressFill = View(context).apply {
+        background = GradientDrawable().apply { cornerRadius = 2.dpToPx.toFloat(); setColor(accent) }
+    }
+
+    private val progressTrack = FrameLayout(context).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = 2.dpToPx.toFloat()
+            setColor(context.getResourceColor(R.attr.colorOutlineVariant))
+        }
+        addView(progressFill, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0))
+        isVisible = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    private val mincho by lazy { ResourcesCompat.getFont(context, R.font.shippori_mincho_extrabold) ?: Typeface.SERIF }
+
+    private val bookmarkButton = ImageButton(context).apply {
+        setImageDrawable(icon(R.drawable.ic_bookmark_border_24dp, accent, 20))
+        scaleType = android.widget.ImageView.ScaleType.CENTER
+        background = discRipple(44)
+        contentDescription = context.getString(MR.strings.bookmark_page)
+        setOnClickListener { actions.bookmarkPage() }
+    }
+
+    private val autoChip = chip(context.getString(MR.strings.ink_reader_auto)).apply {
+        compoundDrawablePadding = 8.dpToPx
+        contentDescription = context.getString(MR.strings.auto_scroll)
+        setOnClickListener { actions.toggleAutoScroll() }
+    }
+
+    private val translateChip = chip(context.getString(MR.strings.ink_reader_translate)).apply {
+        contentDescription = context.getString(MR.strings.translate_pages)
+        setOnClickListener {
+            actions.toggleTranslation()
+            // The overlay comes on as the chapter is read, so the chip shows the ask at once.
+            setActive(this, !isActive(this))
+        }
+    }
+
+    private val settingsChip = chip("Aa").apply {
+        typeface = mincho
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        contentDescription = context.getString(MR.strings.ink_reader_settings)
+        setOnClickListener { actions.openReadingSettings() }
+    }
+
+    private val chips = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        listOf(autoChip, translateChip, settingsChip).forEachIndexed { i, chip ->
+            addView(
+                chip,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, 38.dpToPx).apply {
+                    if (i > 0) marginStart = 8.dpToPx
+                },
+            )
+        }
+    }
+
+    /** "page N of M", over the slider inside the bottom pill. */
+    private val pageLabel = TextView(context).apply {
+        gravity = Gravity.CENTER
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(muted)
+        maxLines = 1
+    }
+
+    private var title: String = ""
+    private var chapter: String = ""
+
+    fun apply(toolbar: Toolbar) {
+        binding.appBar.background = null
+        toolbar.background = ColorDrawable(Color.TRANSPARENT)
+        // Design A closes the reader with an X, not a back arrow; it still goes where back went.
+        toolbar.navigationIcon = round(icon(R.drawable.ic_close_24dp, ink, 20))
+        toolbar.navigationContentDescription = context.getString(MR.strings.close)
+        toolbar.addView(titlePill, Toolbar.LayoutParams(Toolbar.LayoutParams.WRAP_CONTENT, Toolbar.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        toolbar.addView(bookmarkButton, Toolbar.LayoutParams(44.dpToPx, 44.dpToPx, Gravity.END or Gravity.CENTER_VERTICAL))
+
+        // The chips sit right above the bottom pill, and come and go with it.
+        binding.navLayout.addView(
+            chips,
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, 38.dpToPx, Gravity.TOP or Gravity.CENTER_HORIZONTAL),
+        )
+        binding.readerNav.root.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 48.dpToPx }
+        styleBottomPill()
+
+        binding.readerLayout.addView(
+            progressTrack,
+            CoordinatorLayout.LayoutParams(4.dpToPx, CoordinatorLayout.LayoutParams.MATCH_PARENT).apply {
+                gravity = Gravity.END
+                marginEnd = 4.dpToPx
+                topMargin = 96.dpToPx
+                bottomMargin = 180.dpToPx
+            },
+        )
+
+        binding.readerNav.root.backgroundTintList = ColorStateList.valueOf(surface)
+        // A fixed 38dp disc centred in each button, whatever size the button itself is: the sheet
+        // peeks 50dp, so the disc fits whole below the drag handle.
+        binding.chaptersSheet.topbarLayout.children.filterIsInstance<ImageButton>().forEach {
+            val disc = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(surface)
+                setSize(38.dpToPx, 38.dpToPx)
+            }
+            val centred = LayerDrawable(arrayOf(disc)).apply {
+                setLayerGravity(0, Gravity.CENTER)
+                setLayerSize(0, 38.dpToPx, 38.dpToPx)
+            }
+            it.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x33)), centred, centred)
+            it.translationY = -2.dpToPx.toFloat()
+        }
+        // The close disc keeps 16dp from the edge, like the rest of the page's pieces.
+        toolbar.setPaddingRelative(10.dpToPx, toolbar.paddingTop, 10.dpToPx, toolbar.paddingBottom)
+    }
+
+    fun setTitle(title: String) {
+        this.title = title
+        render()
+    }
+
+    fun setChapter(chapter: String) {
+        this.chapter = chapter
+        render()
+    }
+
+    fun setMenuVisible(visible: Boolean) {
+        progressTrack.isVisible = visible
+        if (visible) refreshChips()
+    }
+
+    /** Puts "page [page] of [total]" in the bottom pill, the page number in the Mincho face. */
+    fun setPage(page: String, total: String) {
+        val text = context.getString(MR.strings.ink_reader_page_of, page, total)
+        val at = text.indexOf(page)
+        pageLabel.text = buildSpannedString {
+            if (at < 0) {
+                append(text)
+                return@buildSpannedString
+            }
+            append(text.substring(0, at))
+            inSpans(TypefaceCompatSpan(mincho), android.text.style.AbsoluteSizeSpan(18, true)) {
+                color(ink) { append(page) }
+            }
+            append(text.substring(at + page.length))
+        }
+    }
+
+    fun refreshChips() {
+        val auto = actions.isAutoScrollOn()
+        setActive(autoChip, auto)
+        val iconRes = if (auto) R.drawable.ic_pause_24dp else R.drawable.ic_play_arrow_24dp
+        // A 14dp glyph: the chip's text is 13sp, and a full-size icon dwarfed it.
+        autoChip.setCompoundDrawablesRelative(icon(iconRes, accent, 14), null, null, null)
+        setActive(translateChip, actions.isTranslationOn())
+    }
+
+    /**
+     * The bottom pill of design A: chapter arrows at the ends and, between them, "page N of M"
+     * over a thin slider. The old page numbers either side of the slider give way to the label.
+     */
+    private fun styleBottomPill() {
+        val nav = binding.readerNav
+        nav.leftPageText.isVisible = false
+        nav.rightPageText.isVisible = false
+        nav.readerSeekbar.orientation = LinearLayout.VERTICAL
+        nav.readerSeekbar.gravity = Gravity.CENTER_HORIZONTAL
+        nav.readerSeekbar.addView(
+            pageLabel,
+            0,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
+        )
+        nav.pageSeekbar.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = LinearLayout.LayoutParams.MATCH_PARENT
+            height = 24.dpToPx
+            weight = 0f
+        }
+        nav.pageSeekbar.minimumHeight = 24.dpToPx
+        // Thin: a 3dp line with a small round thumb, not the thick Material 3 track.
+        nav.pageSeekbar.setTrackHeight(3.dpToPx)
+        nav.pageSeekbar.setThumbRadius(6.dpToPx)
+        nav.pageSeekbar.setHaloRadius(14.dpToPx)
+        nav.pageSeekbar.setThumbTrackGapSize(0)
+        nav.pageSeekbar.setTrackStopIndicatorSize(0)
+        nav.pageSeekbar.trackActiveTintList = ColorStateList.valueOf(accent)
+        nav.pageSeekbar.trackInactiveTintList = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
+        nav.pageSeekbar.thumbTintList = ColorStateList.valueOf(ink)
+        listOf(nav.leftChapter, nav.rightChapter).forEach {
+            it.imageTintList = ColorStateList.valueOf(ink)
+        }
+    }
+
+    private fun chip(label: String) = TextView(context).apply {
+        text = label
+        gravity = Gravity.CENTER
+        minWidth = 44.dpToPx
+        setPadding(14.dpToPx, 0, 14.dpToPx, 0)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(ink)
+        isClickable = true
+        isFocusable = true
+        setActive(this, false)
+    }
+
+    private fun isActive(chip: TextView) = chip.isSelected
+
+    /** An active chip gets a hairline of the accent, as Auto does in the design. */
+    private fun setActive(chip: TextView, active: Boolean) {
+        chip.isSelected = active
+        val shape = GradientDrawable().apply {
+            cornerRadius = 19.dpToPx.toFloat()
+            setColor(surface)
+            if (active) setStroke(1.dpToPx, accent)
+        }
+        chip.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x33)), shape, null)
+    }
+
+    private fun icon(res: Int, tint: Int, sizeDp: Int): Drawable =
+        ContextCompat.getDrawable(context, res)!!.mutate().apply {
+            setTint(tint)
+            setBounds(0, 0, sizeDp.dpToPx, sizeDp.dpToPx)
+        }.let { drawable ->
+            // A fixed size even where the drawable is used by its intrinsic size.
+            object : InsetDrawable(drawable, 0) {
+                override fun getIntrinsicWidth() = sizeDp.dpToPx
+                override fun getIntrinsicHeight() = sizeDp.dpToPx
+            }.also { it.setBounds(0, 0, sizeDp.dpToPx, sizeDp.dpToPx) }
+        }
+
+    private fun discRipple(sizeDp: Int): Drawable {
+        val disc = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(surface)
+            setSize(sizeDp.dpToPx, sizeDp.dpToPx)
+        }
+        return RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x33)), disc, disc)
+    }
+
+    /** Fills the right-edge line to [fraction] of the chapter. */
+    fun setProgress(fraction: Float) {
+        progressTrack.post {
+            progressFill.layoutParams = progressFill.layoutParams.apply {
+                height = (progressTrack.height * fraction.coerceIn(0f, 1f)).toInt()
+            }
+        }
+    }
+
+    private fun render() {
+        titlePill.text = buildSpannedString {
+            inSpans(TypefaceCompatSpan(mincho)) { append(title) }
+            if (chapter.isNotBlank()) color(muted) { append("  ·  $chapter") }
+        }
+        titlePill.contentDescription = listOf(title, chapter).filter { it.isNotBlank() }.joinToString(", ")
+    }
+
+    private fun pill(radius: Int) = GradientDrawable().apply {
+        cornerRadius = radius.toFloat()
+        setColor(surface)
+    }
+
+    /** [icon] centred on a 44dp disc. */
+    private fun round(icon: Drawable): Drawable {
+        val disc = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(surface)
+            setSize(44.dpToPx, 44.dpToPx)
+        }
+        return LayerDrawable(arrayOf(disc, icon)).apply {
+            setLayerGravity(1, Gravity.CENTER)
+            setLayerSize(1, icon.intrinsicWidth, icon.intrinsicHeight)
+        }
+    }
+}
+
+/** A typeface span that works on every API level the app supports. */
+private class TypefaceCompatSpan(private val typeface: Typeface) : android.text.style.MetricAffectingSpan() {
+    override fun updateDrawState(paint: android.text.TextPaint) { paint.typeface = typeface }
+    override fun updateMeasureState(paint: android.text.TextPaint) { paint.typeface = typeface }
+}

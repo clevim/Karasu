@@ -7,7 +7,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,9 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import karasu.presentation.component.ink.InkCardRow
+import karasu.presentation.theme.LocalInkStyle
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -69,6 +75,7 @@ import karasu.presentation.core.icons.CustomIcons
 import karasu.presentation.core.icons.Discord
 import karasu.presentation.core.icons.GitHub
 import karasu.presentation.settings.SettingsScaffold
+import karasu.presentation.component.ink.KarasuLogo
 import karasu.util.Screen
 import karasu.util.lang.getString
 
@@ -122,21 +129,40 @@ class AboutScreen : Screen() {
                 isAtTop = { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 },
             ) else null,
             content = { contentPadding ->
+                // Design A: the app rows and the translation rows sit on two raised cards.
+                val ink = LocalInkStyle.current
+                val updater = BuildConfig.INCLUDE_UPDATER
+                val versionIndex = if (updater) 2 else 1
                 LazyColumn(
                     contentPadding = contentPadding,
                     state = listState,
                 ) {
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.whats_new_this_release),
-                            onPreferenceClick = {
-                                context.openInBrowser(if (BuildConfig.DEBUG) SOURCE_URL else RELEASE_URL)
-                            },
-                        )
+                        // The emblem in the current theme's colours.
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                        ) {
+                            KarasuLogo(size = 112.dp)
+                        }
                     }
 
-                    if (BuildConfig.INCLUDE_UPDATER) {
+                    item {
+                        InkCardRow(index = 0, lastIndex = versionIndex + 1) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.whats_new_this_release),
+                                onPreferenceClick = {
+                                    context.openInBrowser(if (BuildConfig.DEBUG) SOURCE_URL else RELEASE_URL)
+                                },
+                            )
+                        }
+                    }
+
+                    if (updater) {
                         item {
+                            InkCardRow(index = 1, lastIndex = versionIndex + 1) {
                             TextPreferenceWidget(
                                 title = stringResource(MR.strings.check_for_updates),
                                 onPreferenceClick = {
@@ -149,10 +175,12 @@ class AboutScreen : Screen() {
                                     }
                                 },
                             )
+                            }
                         }
                     }
 
                     item {
+                        InkCardRow(index = versionIndex, lastIndex = versionIndex + 1) {
                         TextPreferenceWidget(
                             title = stringResource(MR.strings.version),
                             subtitle = getVersionName(),
@@ -170,38 +198,47 @@ class AboutScreen : Screen() {
                                 }
                             },
                         )
+                        }
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.build_time),
-                            subtitle = getFormattedBuildTime(dateFormat),
-                        )
-                    }
-
-                    item {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            HorizontalDivider()
-
+                        InkCardRow(index = versionIndex + 1, lastIndex = versionIndex + 1) {
                             TextPreferenceWidget(
-                                title = stringResource(MR.strings.help_translate),
-                                onPreferenceClick = { context.openInBrowser("https://hosted.weblate.org/engage/karasu/") },
+                                title = stringResource(MR.strings.build_time),
+                                subtitle = getFormattedBuildTime(dateFormat),
                             )
                         }
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.helpful_translation_links),
-                            onPreferenceClick = { context.openInBrowser("https://mihon.app/docs/contribute#helpful-links") },
-                        )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (ink) Spacer(Modifier.height(16.dp)) else HorizontalDivider()
+
+                            InkCardRow(index = 0, lastIndex = 2) {
+                                TextPreferenceWidget(
+                                    title = stringResource(MR.strings.help_translate),
+                                    onPreferenceClick = { context.openInBrowser("https://hosted.weblate.org/engage/karasu/") },
+                                )
+                            }
+                        }
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.open_source_licenses),
-                            onPreferenceClick = { navigator.push(AboutLicenseScreen()) },
-                        )
+                        InkCardRow(index = 1, lastIndex = 2) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.helpful_translation_links),
+                                onPreferenceClick = { context.openInBrowser("https://mihon.app/docs/contribute#helpful-links") },
+                            )
+                        }
+                    }
+
+                    item {
+                        InkCardRow(index = 2, lastIndex = 2) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.open_source_licenses),
+                                onPreferenceClick = { navigator.push(AboutLicenseScreen()) },
+                            )
+                        }
                     }
 
                     item {
@@ -286,7 +323,7 @@ class AboutScreen : Screen() {
 
 fun getFormattedBuildTime(dateFormat: DateFormat): String {
     try {
-        val inputDf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.getDefault())
+        val inputDf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.ENGLISH)
         inputDf.timeZone = TimeZone.getTimeZone("UTC")
         val buildTime =
             inputDf.parse(BuildConfig.BUILD_TIME) ?: return BuildConfig.BUILD_TIME

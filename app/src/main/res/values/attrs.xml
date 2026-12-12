@@ -16,6 +16,36 @@
     <attr name="tabBarIconInactive" format="reference|integer"/>
     <attr name="mainActionBarSize" format="dimension"/>
     <attr name="tabHighlightBackground" format="color"/>
+    <!-- Optional fonts a theme can set for display/headline and title roles (Sumi sets Mincho).
+         Compose reads them in KarasuTheme; unset means the platform default. -->
+    <attr name="karasuDisplayFont" format="reference"/>
+    <attr name="karasuTitleFont" format="reference"/>
+    <!-- True under themes that use the ink language (Sumi): hanko badges, Mincho section titles.
+         Read it with Context.isInkStyle(). -->
+    <attr name="karasuInkStyle" format="boolean"/>
+    <!-- Section/heading text appearances. Theme.Base maps them to the Material 3 styles of the same
+         size, so swapping a layout to these changes nothing outside the Sumi theme. -->
+    <attr name="textAppearanceKarasuTitleLarge" format="reference"/>
+    <attr name="textAppearanceKarasuTitleMedium" format="reference"/>
+    <attr name="textAppearanceKarasuTitleSmall" format="reference"/>
+    <!-- Small section headers that are body/label sized outside Sumi (source groups, download
+         groups). Theme.Base maps them to the same Material styles the layouts used before. -->
+    <attr name="textAppearanceKarasuSectionSmall" format="reference"/>
+    <attr name="textAppearanceKarasuSectionLabel" format="reference"/>
+    <!-- Corner shape of the app's chips. Material's small corner outside Sumi, a pill under it. -->
+    <attr name="karasuChipShapeAppearance" format="reference"/>
+    <!-- Hairline border of floating surfaces (search bar): 0dp outside Sumi, 1dp under it. -->
+    <attr name="karasuHairlineWidth" format="dimension"/>
+    <!-- Top corner radius of bottom sheets; design A (Sumi) rounds them further. -->
+    <attr name="karasuSheetRadius" format="dimension"/>
+    <!-- Rows drawn as cards (categories, downloads): design A (Sumi) lifts them onto raised,
+         rounded paper inset from the screen edge; other themes keep flat full-width rows. -->
+    <attr name="karasuRowCardColor" format="color|reference"/>
+    <attr name="karasuRowCardRadius" format="dimension"/>
+    <attr name="karasuRowCardInset" format="dimension"/>
+    <attr name="karasuRowCardGap" format="dimension"/>
+    <!-- Shadow of cards inside sheets (trackers); design A (Sumi) uses a hairline instead. -->
+    <attr name="karasuSheetCardElevation" format="dimension"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

@@ -52,12 +52,26 @@
                 android:paddingTop="6dp"
                 android:paddingBottom="6dp">
 
+                <!-- The emblem in the current theme's colours (decorative). -->
+                <ImageView
+                    android:id="@+id/overflow_logo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="4dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/karasu_logo"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintBottom_toTopOf="@id/incognito_mode_item" />
+
                 <eu.kanade.tachiyomi.widget.MenuSheetItemView
                     android:id="@+id/incognito_mode_item"
                     android:layout_width="0dp"
                     app:layout_constraintWidth_min="wrap"
                     android:layout_height="wrap_content"
-                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/overflow_logo"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintBottom_toTopOf="@id/divider"

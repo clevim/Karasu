@@ -35,7 +35,7 @@ fun EpubReader.fillMetadata(chapter: SChapter, manga: SManga) {
     }
 
     if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.ENGLISH)
         try {
             val parsedDate = dateFormat.parse(date.text())
             if (parsedDate != null) {

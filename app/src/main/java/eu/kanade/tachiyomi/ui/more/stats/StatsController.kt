@@ -26,7 +26,11 @@ import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.roundToTwoDecimal
 import eu.kanade.tachiyomi.util.view.compatToolTipText
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.view.inkCardBackground
 import eu.kanade.tachiyomi.util.view.scrollViewWith
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlin.math.roundToInt
 import karasu.i18n.MR
@@ -50,6 +54,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         scrollViewWith(binding.statsScrollView, true)
+        applyInkNumbers()
         handleGeneralStats()
         if (mangaDistinct.isNotEmpty()) {
             binding.viewDetailLayout.setOnClickListener {
@@ -58,6 +63,38 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
             handleStatusDistribution()
         }
         if (scoresList.isNotEmpty()) handleScoreDistribution()
+    }
+
+    /** Under the ink (Sumi) theme, the big numbers use the theme's display face. */
+    private fun applyInkNumbers() {
+        val context = binding.root.context
+        if (!context.isInkStyle()) return
+        val face = context.themeTypeface(R.attr.karasuDisplayFont) ?: return
+        with(binding) {
+            listOf(
+                statsTotalMangaText, statsTotalChaptersText, statsChaptersReadText, statsMangaMeanScoreText,
+                statsTrackedMangaText, statsGlobalUpdateMangaText, statsChaptersDownloadedText,
+                statsReadDurationText, statsMangaLocalText, statsTotalTagsText, statsSourcesText, statsTrackersText,
+            ).forEach { number ->
+                number.typeface = face
+                // Design A: each figure sits on its own small card instead of floating on the page.
+                (number.parent as? android.view.View)?.let { cell ->
+                    cell.inkCardBackground(14)
+                    val pad = 12.dpToPx
+                    cell.setPadding(cell.paddingLeft, pad, cell.paddingRight, pad)
+                    (cell.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                        lp.marginStart = 3.dpToPx
+                        lp.marginEnd = 3.dpToPx
+                        cell.layoutParams = lp
+                    }
+                }
+            }
+            listOf(mangaStatsStatusLayout, mangaStatsScoreLayout).forEach { section ->
+                section.inkCardBackground()
+                val pad = 12.dpToPx
+                section.setPadding(pad, pad, pad, pad)
+            }
+        }
     }
 
     private fun handleGeneralStats() {

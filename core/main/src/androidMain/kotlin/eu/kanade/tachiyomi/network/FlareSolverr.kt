@@ -21,6 +21,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Minimal client for the FlareSolverr v1 API, used as a fallback when the WebView cannot clear a
  * Cloudflare challenge.
  *
+ * Any server speaking that API works: FlareSolverr itself, and TRAWL (github.com/germondai/trawl),
+ * whose `/v1` endpoint is a drop-in. Every configured [Solver] is tried in turn until one clears
+ * the challenge.
+ *
  * FlareSolverr solves the challenge in its own browser and the API offers no way to make it use
  * our User-Agent, so the `cf_clearance` cookie it returns is only valid *together with the browser's
  * User-Agent*. Every caller therefore has to adopt the returned agent for that host, which is why
@@ -28,9 +32,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
  */
 class FlareSolverr(
     private val cookieJar: AndroidCookieJar,
-    private val endpointProvider: () -> String,
+    private val solversProvider: () -> List<Solver>,
     val userAgents: HostUserAgentStore,
 ) {
+
+    /** A FlareSolverr-compatible server: [name] for the logs, [endpoint] its base URL. */
+    data class Solver(val name: String, val endpoint: String)
+
+    private fun solvers(): List<Solver> = solversProvider().filter { it.endpoint.isNotBlank() }
 
     /** Not the app's shared client: that one carries [interceptor.CloudflareInterceptor], and
      * letting a failing FlareSolverr response re-enter it would recurse. */
@@ -46,7 +55,7 @@ class FlareSolverr(
     private val solvedAt = ConcurrentHashMap<String, Long>()
 
     val isEnabled: Boolean
-        get() = endpointProvider().isNotBlank()
+        get() = solvers().isNotEmpty()
 
     /**
      * Whether [host] has been cleared by FlareSolverr before, and so is worth going straight to.
@@ -64,7 +73,7 @@ class FlareSolverr(
      */
     fun solve(url: HttpUrl): String? {
         val host = url.host
-        if (endpointProvider().isBlank()) return null
+        if (!isEnabled) return null
 
         // Opening a source fires a burst of parallel requests (listing plus every cover), so one
         // challenge 403s all of them and each lands here. Solving per request would queue N solves
@@ -81,22 +90,35 @@ class FlareSolverr(
     }
 
     private fun solveNow(url: HttpUrl, host: String): String? {
-        val endpoint = endpointProvider().takeIf { it.isNotBlank() } ?: return null
+        // All the solvers share the one budget the call has left, or a second one would run the
+        // call past its timeout and the solve would be thrown away anyway.
+        val deadline = System.currentTimeMillis() + MAX_TIMEOUT_MS
+        for (solver in solvers()) {
+            val remaining = deadline - System.currentTimeMillis()
+            if (remaining < MIN_TIMEOUT_MS) {
+                Logger.w { "No time left to try ${solver.name} for $host" }
+                break
+            }
+            solveWith(solver, url, host, remaining)?.let { return it }
+        }
+        return null
+    }
 
+    private fun solveWith(solver: Solver, url: HttpUrl, host: String, maxTimeout: Long): String? {
         val solution = try {
-            request(endpoint, url)
+            request(solver, url, maxTimeout)
         } catch (e: IOException) {
-            Logger.e(e) { "FlareSolverr request failed" }
+            Logger.e(e) { "${solver.name} request failed" }
             return null
         } catch (e: Exception) {
-            Logger.e(e) { "Unable to read FlareSolverr response" }
+            Logger.e(e) { "Unable to read ${solver.name} response" }
             return null
         } ?: return null
 
         // No agent means no usable cf_clearance, so treat it as a failure rather than storing
         // cookies that the very next request would be rejected with.
         val userAgent = solution.userAgent.takeIf { it.isNotBlank() } ?: run {
-            Logger.e { "FlareSolverr returned no User-Agent for $host" }
+            Logger.e { "${solver.name} returned no User-Agent for $host" }
             return null
         }
 
@@ -105,26 +127,28 @@ class FlareSolverr(
         // [userAgents] is persisted — and hand the WebView a fingerprint it cannot back up either.
         val cookies = solution.toCookies(url)
         if (cookies.isEmpty()) {
-            Logger.e { "FlareSolverr returned no usable cookies for $host" }
+            Logger.e { "${solver.name} returned no usable cookies for $host" }
             return null
         }
 
         cookieJar.saveFromResponse(url, cookies)
         userAgents[host] = userAgent
         solvedAt[host] = System.nanoTime()
+        Logger.i { "${solver.name} cleared $host" }
         return userAgent
     }
 
-    private fun request(endpoint: String, url: HttpUrl): Solution? {
+    private fun request(solver: Solver, url: HttpUrl, maxTimeout: Long): Solution? {
+        val endpoint = solver.endpoint
         val target = endpoint.trim().trimEnd('/').let { if (it.endsWith("/v1")) it else "$it/v1" }
             .toHttpUrlOrNull() ?: run {
-                Logger.e { "FlareSolverr endpoint is not a valid URL: $endpoint" }
+                Logger.e { "${solver.name} endpoint is not a valid URL: $endpoint" }
                 return null
             }
 
         val payload = json.encodeToString(
             SolveRequest.serializer(),
-            SolveRequest(url = url.toString(), maxTimeout = MAX_TIMEOUT_MS),
+            SolveRequest(url = url.toString(), maxTimeout = maxTimeout),
         )
 
         val body = client.newCall(
@@ -139,17 +163,21 @@ class FlareSolverr(
 
         val parsed = json.decodeFromString(SolveResponse.serializer(), body)
         if (parsed.status != "ok" || parsed.solution == null) {
-            Logger.e { "FlareSolverr could not solve ${url.host}: ${parsed.message}" }
+            Logger.e { "${solver.name} could not solve ${url.host}: ${parsed.message}" }
             return null
         }
         return parsed.solution
     }
 
     @Serializable
-    private data class SolveRequest(
+    data class SolveRequest(
         val url: String,
         val maxTimeout: Long,
         val cmd: String = "request.get",
+        // Only the cookies are used, so the page itself needn't come back. TRAWL also reads this
+        // as "use the browser": its plain HTTP tier can deliver the page without the cf_clearance
+        // that our own requests need. Older FlareSolverr builds ignore it.
+        val returnOnlyCookies: Boolean = true,
     )
 
     @Serializable
@@ -210,12 +238,19 @@ class FlareSolverr(
         // of letting FlareSolverr's 60s default eat the call timeout.
         private const val MAX_TIMEOUT_MS = 45_000L
 
+        /** Less than this left of [MAX_TIMEOUT_MS] isn't worth asking the next solver with. */
+        private const val MIN_TIMEOUT_MS = 15_000L
+
         /** How long a fresh solve answers for the rest of the burst that triggered it. */
         private val REUSE_WINDOW_NANOS = TimeUnit.SECONDS.toNanos(20)
 
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
-        val json = Json { ignoreUnknownKeys = true }
+        val json = Json {
+            ignoreUnknownKeys = true
+            // SolveRequest's cmd is a default value, and FlareSolverr refuses a request without it
+            encodeDefaults = true
+        }
     }
 }
 

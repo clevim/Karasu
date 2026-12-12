@@ -28,6 +28,10 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.BackHandlerControllerInterface
 import eu.kanade.tachiyomi.util.view.backgroundColor
 import eu.kanade.tachiyomi.util.view.isControllerVisible
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceGroupAdapter
+import eu.kanade.tachiyomi.util.view.InkGroupCards
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import kotlinx.coroutines.MainScope
@@ -45,6 +49,11 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
+        if (view.context.isInkStyle()) listView.addItemDecoration(
+            InkGroupCards(view.context) { list, position ->
+                (list.adapter as? PreferenceGroupAdapter)?.getItem(position) is PreferenceCategory
+            },
+        )
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {

@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.preference
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
-import com.google.android.material.color.DynamicColors
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
@@ -71,9 +70,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun themeDarkAmoled() = preferenceStore.getBoolean(Keys.themeDarkAmoled, false)
 
-    private val supportsDynamic = DynamicColors.isDynamicColorAvailable()
-    fun lightTheme() = preferenceStore.getEnum(Keys.lightTheme, if (supportsDynamic) Themes.MONET else Themes.DEFAULT)
-    fun darkTheme() = preferenceStore.getEnum(Keys.darkTheme, if (supportsDynamic) Themes.MONET else Themes.DEFAULT)
+    fun lightTheme() = preferenceStore.getEnum(Keys.lightTheme, Themes.SUMI)
+    fun darkTheme() = preferenceStore.getEnum(Keys.darkTheme, Themes.SUMI)
 
     fun pageTransitions() = preferenceStore.getBoolean(Keys.enableTransitions, true)
 

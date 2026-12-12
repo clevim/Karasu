@@ -35,9 +35,14 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
     }
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
+        // Read into b[off, off + len) only. Going through read(ByteBuffer) cleared the wrapped
+        // buffer, so libarchive wrote from index 0 and up to b.size, past what the caller asked for,
+        // which corrupted pages for any reader with an offset (BufferedInputStream, for one).
         val buffer = ByteBuffer.wrap(b, off, len)
-        read(buffer)
-        return if (buffer.hasRemaining()) buffer.remaining() else -1
+        Archive.readData(archive, buffer)
+        val read = buffer.position() - off
+        return if (read > 0) read else -1
     }
 
     private fun read(buffer: ByteBuffer) {

@@ -10,7 +10,7 @@
 
     <TextView
         android:id="@+id/section_text"
-        style="?textAppearanceTitleLarge"
+        style="?textAppearanceKarasuTitleLarge"
         android:textSize="20sp"
         android:layout_width="0dp"
         android:paddingTop="18dp"

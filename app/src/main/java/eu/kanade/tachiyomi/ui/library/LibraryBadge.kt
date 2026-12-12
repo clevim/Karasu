@@ -18,7 +18,9 @@ import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.makeShapeCorners
+import eu.kanade.tachiyomi.util.view.themeTypeface
 
 class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     MaterialCardView(context, attrs) {
@@ -28,6 +30,16 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = UnreadDownloadBadgeBinding.bind(this)
+
+        if (context.isInkStyle()) {
+            // Hanko seal: a near-square stamp, slightly tilted, with the count in the title face.
+            radius = 4.dpToPx.toFloat()
+            rotation = -3f
+            context.themeTypeface(R.attr.karasuTitleFont)?.let { face ->
+                binding.unreadText.typeface = face
+                binding.downloadText.typeface = face
+            }
+        }
 
         shapeAppearanceModel = makeShapeCorners(radius, radius)
     }

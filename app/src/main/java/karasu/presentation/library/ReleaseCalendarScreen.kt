@@ -1,6 +1,7 @@
 package karasu.presentation.library
 
 import androidx.compose.foundation.layout.Arrangement
+import karasu.presentation.component.ink.InkBrushLoading
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,12 +58,16 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
+import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.AppBarType
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import androidx.compose.foundation.lazy.rememberLazyListState
 import karasu.presentation.manga.components.MangaCover
 import karasu.presentation.manga.components.MangaCoverRatio
+import karasu.presentation.theme.inkTitleSmall
+import karasu.presentation.theme.LocalInkStyle
+import androidx.compose.ui.unit.sp
 
 private val COVER_WIDTH = 96.dp
 
@@ -94,15 +98,22 @@ fun ReleaseCalendarScreen(
 ) {
     val onBack = LocalBackPress.current ?: {}
     val listState = rememberLazyListState()
+    val ink = LocalInkStyle.current
 
     // The same small app bar every other pushed screen has; the settings shortcut is its action.
     KarasuScaffold(
         onNavigationIconClicked = onBack,
         title = stringResource(MR.strings.release_calendar),
-        appBarType = AppBarType.SMALL,
-        scrollBehavior = enterAlwaysAppBarScrollBehavior(
-            canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
-        ),
+        // Design A opens on a big Mincho title, like the library and the journal.
+        appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+        // The large bar only works with the collapsing behaviour, as in the settings screens.
+        scrollBehavior = if (ink) {
+            enterAlwaysCollapsedAppBarScrollBehavior(listState)
+        } else {
+            enterAlwaysAppBarScrollBehavior(
+                canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
+            )
+        },
         actions = {
             // Two toggles that change what is on screen, then the settings that change how it
             // is computed. Toggles are filled when on, the way filter icons read elsewhere.
@@ -129,8 +140,22 @@ fun ReleaseCalendarScreen(
     ) { innerPadding ->
         if (schedule == null || calendar == null || month == null) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                InkBrushLoading()
             }
+            return@KarasuScaffold
+        }
+
+        if (ink) {
+            InkReleaseCalendar(
+                schedule = schedule,
+                calendar = calendar,
+                month = month,
+                monthView = monthView,
+                listState = listState,
+                onMangaClick = onMangaClick,
+                modifier = Modifier.padding(innerPadding),
+                contentPadding = contentPadding,
+            )
             return@KarasuScaffold
         }
 
@@ -235,7 +260,12 @@ private fun DaySection(
     releases: List<ScheduledRelease>,
     onMangaClick: (Manga) -> Unit,
     subtitle: String? = null,
+    date: LocalDate? = null,
 ) {
+    if (LocalInkStyle.current) {
+        InkTimelineDay(title = title, releases = releases, onMangaClick = onMangaClick, subtitle = subtitle, date = date)
+        return
+    }
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         SectionHeader(title = title, subtitle = subtitle)
         if (releases.isEmpty()) {
@@ -265,11 +295,11 @@ private fun DaySection(
 }
 
 @Composable
-private fun SectionHeader(title: String, subtitle: String? = null) {
+internal fun SectionHeader(title: String, subtitle: String? = null) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = if (LocalInkStyle.current) MaterialTheme.typography.inkTitleSmall.copy(fontSize = 18.sp) else MaterialTheme.typography.inkTitleSmall,
             fontWeight = FontWeight.SemiBold,
         )
         if (subtitle != null) {
@@ -283,7 +313,7 @@ private fun SectionHeader(title: String, subtitle: String? = null) {
 }
 
 @Composable
-private fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
+internal fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
     Column(modifier = Modifier.width(COVER_WIDTH)) {
         MangaCover(
             data = manga.cover(),
@@ -315,7 +345,7 @@ private fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
  * a schedule thinks about it. Past the week the date itself is the only useful label.
  */
 @Composable
-private fun LocalDate.label(): String {
+internal fun LocalDate.label(): String {
     val today = LocalDate.now()
     return when (this) {
         today -> stringResource(MR.strings.today)
@@ -336,7 +366,7 @@ private fun LocalDate.label(): String {
  * and a card that looks identical in both cases would be lying by omission.
  */
 @Composable
-private fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String? {
+internal fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String? {
     val days = spread / (24 * 60 * 60 * 1000)
     return when {
         days <= 0L -> null
@@ -350,7 +380,7 @@ private fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String
  * grid for whichever day is tapped. Today is tapped by default, so the grid opens on something.
  */
 @Composable
-private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
+internal fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
     val today = LocalDate.now()
     var selected by remember(month.month) { mutableStateOf(if (today.yearMonth == month.month) today else month.month.atDay(1)) }
     val byDate = month.days.associateBy { it.date }
@@ -359,11 +389,21 @@ private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
     val cells: List<LocalDate?> = List(firstColumn) { null } + month.days.map { it.date }
     val rows = cells.chunked(7)
 
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val gridModifier = if (LocalInkStyle.current) {
+        // Design A: the grid sits on one raised card.
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(12.dp)
+    } else {
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    }
+    Column(modifier = gridModifier) {
         Text(
             text = month.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
                 .replaceFirstChar { it.titlecase(Locale.getDefault()) } + " " + month.month.year,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.inkTitleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 4.dp),
         )
@@ -385,7 +425,7 @@ private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
             }
         }
         val releases = byDate[selected]?.releases.orEmpty()
-        DaySection(title = selected.label(), releases = releases, onMangaClick = onMangaClick)
+        DaySection(title = selected.label(), releases = releases, onMangaClick = onMangaClick, date = selected)
     }
 }
 
@@ -397,7 +437,13 @@ private fun RowScope.DayCell(date: LocalDate?, count: Int, selected: Boolean, is
             .weight(1f)
             .padding(2.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .background(
+                when {
+                    !selected -> Color.Transparent
+                    LocalInkStyle.current -> MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                    else -> MaterialTheme.colorScheme.secondaryContainer
+                },
+            )
             .then(if (date != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(vertical = 6.dp),
     ) {
@@ -421,3 +467,4 @@ private fun Dot() {
 }
 
 private val LocalDate.yearMonth: YearMonth get() = YearMonth.from(this)
+

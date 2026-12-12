@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.migration
 
 import android.view.View
+import eu.kanade.tachiyomi.util.view.inkRowBackground
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import eu.kanade.tachiyomi.R
@@ -20,6 +22,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
     private val binding = MigrationCardItemBinding.bind(view)
     init {
+        if (view.context.isInkStyle()) binding.card.inkRowBackground()
         binding.migrationAll.setOnClickListener {
             adapter.allClickListener.onAllClick(flexibleAdapterPosition)
         }

@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.source.browse
 import android.view.View
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.loadingindicator.LoadingIndicator
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.AbstractFlexibleItem
 import eu.davidea.flexibleadapter.items.IFlexible
@@ -50,7 +49,7 @@ class ProgressItem : AbstractFlexibleItem<ProgressItem.Holder>() {
 
     class Holder(view: View, adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>) : FlexibleViewHolder(view, adapter) {
 
-        val progressBar: LoadingIndicator = view.findViewById(R.id.progress_bar)
+        val progressBar: eu.kanade.tachiyomi.widget.InkBrushLoadingView = view.findViewById(R.id.progress_bar)
         val progressMessage: TextView = view.findViewById(R.id.progress_message)
     }
 }

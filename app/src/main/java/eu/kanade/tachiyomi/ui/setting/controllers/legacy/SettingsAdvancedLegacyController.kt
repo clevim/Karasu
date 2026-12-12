@@ -283,6 +283,20 @@ class SettingsAdvancedLegacyController : SettingsLegacyController() {
                     true
                 }
             }
+            editTextPreference(activity) {
+                bindTo(networkPreferences.trawlUrl())
+                titleMRes = MR.strings.trawl_url
+                summaryMRes = MR.strings.trawl_url_summary
+
+                onChange {
+                    it as String
+                    if (it.isNotBlank() && it.trim().toHttpUrlOrNull() == null) {
+                        context.toast(MR.strings.error_trawl_url_invalid)
+                        return@onChange false
+                    }
+                    true
+                }
+            }
             intListPreference(activity) {
                 key = PreferenceKeys.dohProvider
                 titleMRes = MR.strings.doh
@@ -312,6 +326,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController() {
             editTextPreference(activity) {
                 bindTo(networkPreferences.defaultUserAgent())
                 titleMRes = MR.strings.user_agent_string
+                summaryMRes = MR.strings.user_agent_string_summary
 
                 onChange {
                     it as String

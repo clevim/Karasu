@@ -1,5 +1,10 @@
 package karasu.presentation.extension.repo.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import karasu.presentation.theme.LocalInkStyle
+import karasu.presentation.theme.inkTitleSmall
 import android.content.res.Configuration
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -43,6 +48,10 @@ fun ExtensionRepoItem(
     extensionRepo: ExtensionRepo,
     onDeleteClick: (String) -> Unit = {},
 ) {
+    if (LocalInkStyle.current) {
+        InkExtensionRepoItem(modifier, extensionRepo, onDeleteClick)
+        return
+    }
     Row(
         modifier = modifier.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -108,8 +117,29 @@ fun ExtensionRepoInput(
         errorIndicatorColor = Color.Transparent,
         disabledIndicatorColor = Color.Transparent,
     )
+    val ink = LocalInkStyle.current
+    // Under design A the pill behind the row is the field, so the field draws no box of its own.
+    val fieldColors = if (!ink) {
+        colors
+    } else {
+        colors.copy(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+        )
+    }
     Row(
-        modifier = modifier.padding(16.dp),
+        modifier = if (ink) {
+            // Design A: the add field is one pill on a raised surface.
+            modifier
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(horizontal = 4.dp)
+        } else {
+            modifier.padding(16.dp)
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -132,7 +162,7 @@ fun ExtensionRepoInput(
             enabled = !isLoading,
             placeholder = { Text(text = inputHint, fontSize = 16.sp) },
             textStyle = TextStyle(fontSize = 16.sp),
-            colors = colors,
+            colors = fieldColors,
         )
         IconButton(
             onClick = { onAddClick(inputText) },
@@ -148,6 +178,49 @@ fun ExtensionRepoInput(
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                 )
+        }
+    }
+}
+
+/** Design A: each repo is a raised card with its name in Mincho and the address muted under it. */
+@Composable
+private fun InkExtensionRepoItem(
+    modifier: Modifier,
+    extensionRepo: ExtensionRepo,
+    onDeleteClick: (String) -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                modifier = Modifier.fillMaxWidth().basicMarquee(),
+                text = extensionRepo.name,
+                style = MaterialTheme.typography.inkTitleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Gap(Size.tiny)
+            Text(
+                modifier = Modifier.fillMaxWidth().basicMarquee(),
+                text = extensionRepo.baseUrl,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -87,6 +87,8 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.library.LibraryController
+import eu.kanade.tachiyomi.util.view.inkNavPill
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.ui.library.broken.BrokenSourcesController
 import eu.kanade.tachiyomi.ui.library.errors.UpdateErrorsController
 import eu.kanade.tachiyomi.ui.library.calendar.ReleaseCalendarController
@@ -505,6 +507,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             binding.bottomNav?.updatePadding(
                 bottom = systemInsets.bottom,
             )
+            if (isInkStyle()) {
+                binding.bottomNav?.background = inkNavPill(systemInsets.bottom)
+            }
             binding.sideNav?.updatePadding(
                 left = 0,
                 right = 0,
@@ -525,9 +530,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             toolbar.setNavigationIconTint(getResourceColor(R.attr.actionBarTintColor))
             toolbar.router = router
         }
+        if (isInkStyle()) addInkCalendarTab()
         if (router.hasRootController()) {
             nav.selectedItemId =
                 when (router.backstack.firstOrNull()?.controller) {
+                    is ReleaseCalendarController -> R.id.nav_calendar
                     is RecentsController -> R.id.nav_recents
                     is BrowseController -> R.id.nav_browse
                     else -> R.id.nav_library
@@ -553,6 +560,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     when (id) {
                         R.id.nav_library -> if (basePreferences.composeLibrary().get()) LibraryComposeController() else LibraryController()
                         R.id.nav_recents -> RecentsController()
+                        R.id.nav_calendar -> ReleaseCalendarController()
                         else -> BrowseController()
                     },
                     id,
@@ -1287,6 +1295,23 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun goToTab(@IdRes id: Int) {
         nav.selectedItemId = id
+    }
+
+    /**
+     * Sumi navigation (design A): Library, Recents, Calendar, Browse. The release calendar becomes a
+     * tab of its own; Browse is moved after it, keeping its icon, title and badge.
+     */
+    private fun addInkCalendarTab() {
+        val menu = nav.menu
+        if (menu.findItem(R.id.nav_calendar) != null) return
+        val browse = menu.findItem(R.id.nav_browse) ?: return
+        val browseTitle = browse.title
+        val groupId = browse.groupId
+        menu.removeItem(R.id.nav_browse)
+        menu.add(groupId, R.id.nav_calendar, 0, getString(MR.strings.release_calendar))
+            .setIcon(R.drawable.ic_calendar_text_outline_24dp)
+        menu.add(groupId, R.id.nav_browse, 0, browseTitle)
+            .setIcon(R.drawable.ic_browse_selector_24dp)
     }
 
     private fun setRoot(controller: Controller, id: Int) {

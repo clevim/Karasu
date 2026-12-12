@@ -10,6 +10,35 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Additions
+- Sumi theme (Washi in light mode): ink on paper with a shu-red seal accent and Shippori Mincho headings. It is the default theme on new installs; an existing theme choice is kept
+- TRAWL as a second Cloudflare solver (Settings → Advanced → TRAWL URL), asked through its FlareSolverr-compatible API after FlareSolverr when the WebView can't clear a challenge
+
+### Changes
+- Dialogs under the Sumi theme sit on the raised ink surface, with Mincho titles; settings group headers use the theme's title face
+- New logo: the crow before the sun, on the launcher icon, the alternate icons and the themed (monochrome) icon
+- The logo on onboarding, About and the "more" menu follows the theme's colours
+- Under Sumi: unread/download counts are hanko seals, library covers give slightly under a finger, and section titles (library categories, recents, series details, chapter transitions, release calendar and details, update errors) use Mincho; stats numbers use the display face; the bottom bar is a sheet with rounded top corners
+- Under Sumi: chips are pills with an ink hairline, the search bar has a hairline border, snackbars read as paper on ink, and Compose cards, dialogs and chips take the Sumi surfaces and softer corners instead of Material's violet-grey defaults; group titles in sources, downloads, reader settings, filter and category sheets use Mincho
+- Under Sumi, the main screens follow the Sumi layouts: the library opens with a summary, a "continue" card for the last read series and category tabs; series details show a large Mincho title over the cover, a stats row (chapters, pace, read), a round "continue" button and chapters on an ink timeline; recents become a journal with a digest of new chapters and a timeline of what you read; browse shows sources as tiles with an extension-updates card; the reader has a floating title pill, round buttons and a thin progress line on the side; the bottom bar is a floating pill with a release calendar tab
+- Loading indicators are a turning ensō brush stroke in the theme's colour: it paints the circle from a heavy head and lifts off the tail, with bristle grooves, dry fibres, a wet halo and, on Android 13 and up, a paper grain. The reader's page loading grows the stroke with its progress
+- The Compose theme is read once per screen instead of on every recomposition, including inside list items
+- The default user agent follows the installed WebView's Chrome version (Chrome 149 at least) instead of a fixed Chrome 135, so it never falls behind. Leave the setting empty for this; a user agent of your own is kept (from Mihon)
+- WebViews send client hints that agree with their user agent, as Chrome does, instead of naming "Android WebView" next to a Chrome user agent (from Mihon)
+
+### Fixes
+- FlareSolverr requests now send their `cmd`, which FlareSolverr refuses a request without, and ask for the cookies alone
+- Pages read from archives (CBZ/CBR/7z) are no longer corrupted when the reader asks for them in pieces (from Mihon)
+- A WebView renderer that dies no longer takes the app down, in the WebView screen and while solving Cloudflare (from Mihon)
+- The WebView screen uses the source's user agent again
+- The WebView screen only sends a source's headers to that source, not to every site a link leads to, and leaves out an `Origin` header, which got the page killed (from Mihon)
+- Requests that hit the same Cloudflare challenge together wait for one WebView instead of each opening its own; challenges are also told apart by Cloudflare's `cf-mitigated` header (from Mihon)
+- Two backups made in the same minute no longer share a name, and backup and log names use English digits in every language (from Mihon)
+- Cancelling a download no longer reports its pages as failed (from Mihon)
+- A failed extension update no longer leaves the installed one broken (from Mihon)
+- Editing a text setting of an extension no longer crashes on some extensions (from yokai)
+- An extension filter in an unknown state is shown unchecked instead of crashing (from Mihon)
+
 ## [1.15.0]
 ### Additions
 - Scanlator priority per series (chapter sort sheet): one row per chapter number, from the preferred group, falling back to the others. Read marks carry across groups, and updates and auto-download follow the choice

@@ -24,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
 import karasu.domain.extension.interactor.TrustExtension
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 
@@ -87,8 +88,12 @@ internal object ExtensionLoader {
         }
 
         val target = File(getPrivateExtensionDir(context), "${extension.packageName}.$PRIVATE_EXTENSION_EXTENSION")
+        // Copied aside first and then moved into place, so a copy that fails halfway (a full disk,
+        // say) leaves the installed version working instead of a truncated file in its place
+        val staged = File(target.parentFile, "${target.name}.part")
         return try {
-            file.copyTo(target, overwrite = true)
+            file.copyTo(staged, overwrite = true)
+            if (!staged.renameTo(target)) throw IOException("Unable to replace ${target.name}")
             if (currentExtension != null) {
                 ExtensionInstallReceiver.notifyReplaced(context, extension.packageName)
             } else {
@@ -96,9 +101,10 @@ internal object ExtensionLoader {
             }
             true
         } catch (e: Exception) {
-            Logger.e { "Failed to copy extension file." }
-            target.delete()
+            Logger.e(e) { "Failed to copy extension file." }
             false
+        } finally {
+            staged.delete()
         }
     }
 
