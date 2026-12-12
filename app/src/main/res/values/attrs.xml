@@ -38,6 +38,12 @@
     <attr name="karasuHairlineWidth" format="dimension"/>
     <!-- Top corner radius of bottom sheets; design A (Sumi) rounds them further. -->
     <attr name="karasuSheetRadius" format="dimension"/>
+    <!-- Rows drawn as cards (categories, downloads): design A (Sumi) lifts them onto raised,
+         rounded paper inset from the screen edge; other themes keep flat full-width rows. -->
+    <attr name="karasuRowCardColor" format="color|reference"/>
+    <attr name="karasuRowCardRadius" format="dimension"/>
+    <attr name="karasuRowCardInset" format="dimension"/>
+    <attr name="karasuRowCardGap" format="dimension"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

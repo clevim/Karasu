@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.migration
 
 import android.view.LayoutInflater
+import eu.kanade.tachiyomi.util.view.InkGroupCards
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -53,6 +55,14 @@ class MigrationController :
         adapter = FlexibleAdapter(null, this)
         binding.migrationRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         binding.migrationRecycler.adapter = adapter
+        // Design A: the sources of each group sit on one raised card under their title.
+        if (view.context.isInkStyle()) {
+            binding.migrationRecycler.addItemDecoration(
+                InkGroupCards(view.context, isActive = { it.adapter is SourceAdapter }) { list, position ->
+                    (list.adapter as? SourceAdapter)?.getItem(position) !is SourceItem
+                },
+            )
+        }
     }
 
     override fun onDestroyView(view: View) {

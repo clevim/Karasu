@@ -65,6 +65,10 @@
         <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
         <item name="karasuHairlineWidth">0dp</item>
         <item name="karasuSheetRadius">@dimen/rounded_radius</item>
+        <item name="karasuRowCardColor">?attr/background</item>
+        <item name="karasuRowCardRadius">0dp</item>
+        <item name="karasuRowCardInset">0dp</item>
+        <item name="karasuRowCardGap">0dp</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -311,6 +315,10 @@
         <item name="karasuHairlineWidth">1dp</item>
         <!-- Design A: sheets round to 24dp, cards are raised paper with a hairline edge. -->
         <item name="karasuSheetRadius">24dp</item>
+        <item name="karasuRowCardColor">?attr/colorPrimaryVariant</item>
+        <item name="karasuRowCardRadius">14dp</item>
+        <item name="karasuRowCardInset">16dp</item>
+        <item name="karasuRowCardGap">6dp</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme.Sumi</item>
         <item name="materialCardViewOutlinedStyle">@style/Widget.Karasu.Sumi.CardView.Outlined</item>
         <item name="materialCardViewFilledStyle">@style/Widget.Karasu.Sumi.CardView.Filled</item>

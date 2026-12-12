@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.DownloadBottomSheetBinding
 import eu.kanade.tachiyomi.ui.extension.ExtensionDividerItemDecoration
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.recents.RecentsController
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
@@ -81,7 +82,8 @@ class DownloadBottomSheet @JvmOverloads constructor(
         adapter?.fastScroller = binding.fastScroller
         binding.fastScroller.controller = controller
         binding.dlRecycler.setHasFixedSize(true)
-        binding.dlRecycler.addItemDecoration(ExtensionDividerItemDecoration(context))
+        // Design A rows are separate cards already (see karasuRowCardGap), so no divider.
+        if (!context.isInkStyle()) binding.dlRecycler.addItemDecoration(ExtensionDividerItemDecoration(context))
         this.controller = controller
         updateDLTitle()
 
