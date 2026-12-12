@@ -1721,4 +1721,9 @@
     <string name="bookmark_first_page">Bookmark first page</string>
     <string name="bookmark_second_page">Bookmark second page</string>
     <string name="page_note_hint">Note (optional)</string>
+    <string name="ink_library_series">%1$d series</string>
+    <string name="ink_library_new_chapters">%1$d new chapters</string>
+    <string name="ink_continue">Continue</string>
+    <string name="ink_chapter_page">Ch. %1$s · page %2$d of %3$d</string>
+    <string name="ink_chapter">Ch. %1$s</string>
 </resources>

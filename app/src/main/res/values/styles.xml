@@ -374,9 +374,21 @@
     </style>
 
     <style name="Widget.Karasu.Sumi.BottomNavigationView" parent="Widget.Tachiyomi.BottomNavigationView">
-        <item name="android:background">@drawable/ink_nav_background</item>
-        <!-- Keep the sheet's own colour: a Material backgroundTint would paint over the drawable. -->
+        <!-- The floating pill is drawn by MainActivity (inkNavPill), which knows the system inset. -->
+        <item name="android:background">@android:color/transparent</item>
+        <!-- Keep the pill's own colour: a Material backgroundTint would paint over the drawable. -->
         <item name="backgroundTint">@null</item>
+        <item name="android:minHeight">80dp</item>
+        <item name="labelVisibilityMode">unlabeled</item>
+        <item name="itemIconTint">@color/ink_nav_icon</item>
+        <item name="itemBackground">@drawable/ink_nav_item_background</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Karasu.Sumi.NavIndicator</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- No Material pill behind the selected icon: the dot under it marks the tab. -->
+    <style name="Widget.Karasu.Sumi.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@android:color/transparent</item>
     </style>
 
     <style name="Widget.Tachiyomi.NavigationRail" parent="Widget.Material3.NavigationRailView">

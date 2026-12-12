@@ -1625,4 +1625,9 @@
     <string name="bookmark_first_page">Marcar primeira página</string>
     <string name="bookmark_second_page">Marcar segunda página</string>
     <string name="page_note_hint">Nota (opcional)</string>
+    <string name="ink_library_series">%1$d séries</string>
+    <string name="ink_library_new_chapters">%1$d capítulos novos</string>
+    <string name="ink_continue">Continuar</string>
+    <string name="ink_chapter_page">Cap. %1$s · página %2$d de %3$d</string>
+    <string name="ink_chapter">Cap. %1$s</string>
 </resources>

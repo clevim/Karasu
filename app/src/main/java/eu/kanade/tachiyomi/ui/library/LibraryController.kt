@@ -105,6 +105,12 @@ import eu.kanade.tachiyomi.util.system.getResourceDrawable
 import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
 import eu.kanade.tachiyomi.util.system.isImeVisible
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.data.database.models.Chapter
+import karasu.domain.chapter.interactor.GetChapter
+import karasu.presentation.library.components.InkCategoryTab
+import karasu.presentation.library.components.InkContinue
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.openInBrowser
@@ -215,6 +221,18 @@ open class LibraryController(
 
     private var observeLater: Boolean = false
     var searchItem = SearchGlobalItem()
+    private val inkHeader: LibraryInkHeaderItem? by lazy {
+        if (isSubClass || activity?.isInkStyle() != true) return@lazy null
+        LibraryInkHeaderItem(
+            onOpenManga = { manga ->
+                manga.id?.let { router.pushController(MangaDetailsController(it).withFadeTransaction()) }
+            },
+            onContinue = { manga -> continueInkReading(manga) },
+            onTab = { order ->
+                presenter.categories.find { it.order == order }?.let { scrollToCategory(it) }
+            },
+        )
+    }
 
     var snack: Snackbar? = null
     var displaySheet: TabbedLibraryDisplaySheet? = null
@@ -444,6 +462,74 @@ open class LibraryController(
         }
     }
 
+    private fun showInkHeader() {
+        val header = inkHeader ?: return
+        if (query.isBlank() && !adapter.scrollableHeaders.contains(header)) {
+            adapter.addScrollableHeader(header)
+        }
+    }
+
+    /** Fills the Sumi header from the library, then the "continue" card from the reading history. */
+    private fun updateInkHeader(items: List<LibraryItem>) {
+        val header = inkHeader ?: return
+        val manga = items.filterIsInstance<LibraryMangaItem>().map { it.manga }.distinctBy { it.manga.id }
+        header.seriesCount = manga.size
+        header.newChapters = manga.sumOf { it.unread.coerceAtLeast(0) }
+        header.tabs = if (presenter.categories.size > 1 && presenter.groupType == BY_DEFAULT) {
+            presenter.categories.map { category ->
+                InkCategoryTab(
+                    order = category.order,
+                    name = category.name,
+                    count = presenter.getItemCountInCategories(category.id ?: 0),
+                )
+            }
+        } else {
+            emptyList()
+        }
+        header.activeTab = presenter.categories.find {
+            if (presenter.showAllCategories) it.order == activeCategory else presenter.currentCategoryId == it.id
+        }?.order ?: presenter.categories.firstOrNull()?.order ?: -1
+        showInkHeader()
+        val last = manga.filter { it.lastRead > 0 }.maxByOrNull { it.lastRead }?.manga
+        if (last?.id == null) {
+            header.continueReading = null
+            return
+        }
+        viewScope.launchIO {
+            val chapter = inkNextChapter(last)
+            withUIContext {
+                header.continueReading = chapter?.let {
+                    val pages = it.last_page_read + it.pages_left + 1
+                    InkContinue(
+                        manga = last,
+                        chapterNumber = it.chapter_number.toInkNumber(),
+                        page = if (it.last_page_read > 0) it.last_page_read + 1 else 0,
+                        pageCount = if (it.last_page_read > 0 && pages > 1) pages else 0,
+                    )
+                }
+            }
+        }
+    }
+
+    /** The chapter being read, or else the first unread one, in reading order. */
+    private suspend fun inkNextChapter(manga: Manga): Chapter? {
+        val chapters = Injekt.get<GetChapter>().awaitAll(manga.id!!, true)
+            .sortedBy { it.chapter_number }
+        return chapters.firstOrNull { !it.read && it.last_page_read > 0 }
+            ?: chapters.firstOrNull { !it.read }
+    }
+
+    private fun continueInkReading(manga: Manga) {
+        val activity = activity ?: return
+        viewScope.launchIO {
+            val chapter = inkNextChapter(manga) ?: return@launchIO
+            withUIContext { activity.startActivity(ReaderActivity.newIntent(activity, manga, chapter)) }
+        }
+    }
+
+    private fun Float.toInkNumber(): String =
+        if (this % 1f == 0f) toInt().toString() else toString()
+
     fun saveActiveCategory(category: Category) {
         activeCategory = category.order
         val headerItem = getHeader() ?: return
@@ -456,6 +542,7 @@ open class LibraryController(
             if (presenter.showAllCategories) it.order == activeCategory else presenter.currentCategoryId == it.id
         }
         if (currentCategory > -1) {
+            inkHeader?.activeTab = presenter.categories[currentCategory].order
             binding.categoryRecycler.setCategories(currentCategory)
             binding.headerTitle.text = presenter.categories[currentCategory].name
             setSubtitle()
@@ -738,9 +825,29 @@ open class LibraryController(
         }
     }
 
+    /** Sumi: the hopper is a raised pill with a hairline, its arrows in ink rather than on red. */
+    private fun styleInkHopper() {
+        val context = binding.root.context
+        val hopper = binding.roundedCategoryHopper
+        hopper.root.radius = 26.dpToPx.toFloat()
+        hopper.root.cardElevation = 0f
+        hopper.root.strokeWidth = 1.dpToPx
+        hopper.root.strokeColor = context.getResourceColor(R.attr.colorOutlineVariant)
+        hopper.categoryHopperLayout.setBackgroundColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+        val ink = android.content.res.ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnBackground))
+        val ripple = android.util.TypedValue().also {
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)
+        }.resourceId
+        listOf(hopper.upCategory, hopper.downCategory, hopper.categoryButton).forEach {
+            it.imageTintList = ink
+            it.setBackgroundResource(ripple)
+        }
+    }
+
     @SuppressLint("RtlHardcoded", "ClickableViewAccessibility")
     private fun setUpHopper() {
         binding.categoryHopperFrame.isVisible = false
+        if (binding.root.context.isInkStyle()) styleInkHopper()
         binding.roundedCategoryHopper.downCategory.setOnClickListener {
             jumpToNextCategory(true)
         }
@@ -1019,7 +1126,8 @@ open class LibraryController(
                 override fun getSpanSize(position: Int): Int {
                     if (libraryLayout == LibraryItem.LAYOUT_LIST) return managerSpanCount
                     val item = this@LibraryController.mAdapter?.getItem(position)
-                    return if (item is LibraryHeaderItem || item is SearchGlobalItem || item is LibraryPlaceholderItem) {
+                    return if (item is LibraryHeaderItem || item is SearchGlobalItem || item is LibraryPlaceholderItem ||
+                        item is LibraryInkHeaderItem) {
                         managerSpanCount
                     } else {
                         1
@@ -1175,6 +1283,7 @@ open class LibraryController(
             )
         }
         adapter.setItems(mangaMap)
+        updateInkHeader(mangaMap)
         if (binding.libraryGridRecycler.recycler.translationX != 0f) {
             val time = binding.root.resources.getInteger(
                 AR.integer.config_shortAnimTime,
@@ -1478,11 +1587,13 @@ open class LibraryController(
         showAllCategoriesView?.isSelected = presenter.forceShowAllCategories
         if (this.query.isNotBlank()) {
             searchItem.string = this.query
-            if (adapter.scrollableHeaders.isEmpty() && !isSubClass) {
+            inkHeader?.let { adapter.removeScrollableHeader(it) }
+            if (!adapter.scrollableHeaders.contains(searchItem) && !isSubClass) {
                 adapter.addScrollableHeader(searchItem)
             }
-        } else if (this.query.isBlank() && adapter.scrollableHeaders.isNotEmpty()) {
-            adapter.removeAllScrollableHeaders()
+        } else if (this.query.isBlank()) {
+            if (adapter.scrollableHeaders.contains(searchItem)) adapter.removeScrollableHeader(searchItem)
+            showInkHeader()
         }
         adapter.setFilter(query)
         if (presenter.currentLibraryItems.isEmpty()) return true

@@ -473,7 +473,7 @@ fun Controller.scrollViewWith(
                         params?.width = MATCH_PARENT
                         // Stand-in for the bottom bar during the transition: same look as the real one.
                         if (v.context.isInkStyle()) {
-                            v.setBackgroundResource(R.drawable.ink_nav_background)
+                            v.background = bottomNav.background?.constantState?.newDrawable()?.mutate()
                         } else {
                             v.setBackgroundColor(v.context.getResourceColor(R.attr.colorPrimaryVariant))
                         }
