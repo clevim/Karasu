@@ -12,6 +12,16 @@
         <item quantity="other">%1$s faltando</item>
     </plurals>
 
+    <plurals name="release_calendar_this_week">
+        <item quantity="one">%1$d previsto nesta semana</item>
+        <item quantity="many">%1$d previstos nesta semana</item>
+        <item quantity="other">%1$d previstos nesta semana</item>
+    </plurals>
+    <plurals name="release_calendar_series">
+        <item quantity="one">%1$d série</item>
+        <item quantity="many">%1$d séries</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
     <plurals name="release_miss_grace_days">
         <item quantity="one">%1$d dia</item>
         <item quantity="many">%1$d dias</item>

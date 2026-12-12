@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="release_calendar_this_week">
+        <item quantity="one">%1$d expected this week</item>
+        <item quantity="other">%1$d expected this week</item>
+    </plurals>
+    <plurals name="release_calendar_series">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
     <plurals name="release_miss_grace_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

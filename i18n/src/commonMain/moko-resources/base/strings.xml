@@ -263,6 +263,7 @@
     <string name="release_calendar_month_view">Month view</string>
     <string name="release_calendar_list_view">List view</string>
     <string name="release_calendar_nothing_expected">Nothing expected</string>
+    <string name="release_calendar_days_range">%1$s to %2$s</string>
     <string name="release_calendar_stalled">Seem to have stopped</string>
     <string name="release_calendar_stalled_summary">Several releases overdue. Still checked, just
         far less often.</string>

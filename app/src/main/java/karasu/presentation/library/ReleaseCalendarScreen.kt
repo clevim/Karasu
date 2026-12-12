@@ -67,9 +67,7 @@ import karasu.presentation.manga.components.MangaCover
 import karasu.presentation.manga.components.MangaCoverRatio
 import karasu.presentation.theme.inkTitleSmall
 import karasu.presentation.theme.LocalInkStyle
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 
 private val COVER_WIDTH = 96.dp
 
@@ -101,7 +99,6 @@ fun ReleaseCalendarScreen(
     val onBack = LocalBackPress.current ?: {}
     val listState = rememberLazyListState()
     val ink = LocalInkStyle.current
-    val scope = rememberCoroutineScope()
 
     // The same small app bar every other pushed screen has; the settings shortcut is its action.
     KarasuScaffold(
@@ -148,6 +145,20 @@ fun ReleaseCalendarScreen(
             return@KarasuScaffold
         }
 
+        if (ink) {
+            InkReleaseCalendar(
+                schedule = schedule,
+                calendar = calendar,
+                month = month,
+                monthView = monthView,
+                listState = listState,
+                onMangaClick = onMangaClick,
+                modifier = Modifier.padding(innerPadding),
+                contentPadding = contentPadding,
+            )
+            return@KarasuScaffold
+        }
+
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -176,21 +187,11 @@ fun ReleaseCalendarScreen(
                     MonthGrid(month = month, onMangaClick = onMangaClick)
                 }
             } else {
-                if (ink) {
-                    // Design A: the week as a strip of day pills; a tap jumps to that day's card.
-                    val firstDay = if (schedule.arrived.isNotEmpty()) 2 else 1
-                    item(key = "week") {
-                        WeekStrip(days = calendar.days.take(7).map { it.date to it.releases.size }) { index ->
-                            scope.launch { listState.animateScrollToItem(firstDay + index) }
-                        }
-                    }
-                }
                 items(calendar.days, key = { it.date.toString() }) { day ->
                     DaySection(
                         title = day.date.label(),
                         releases = day.releases,
                         onMangaClick = onMangaClick,
-                        date = day.date,
                     )
                 }
             }
@@ -262,7 +263,7 @@ private fun DaySection(
     date: LocalDate? = null,
 ) {
     if (LocalInkStyle.current) {
-        InkDaySection(title, releases, onMangaClick, subtitle, date)
+        InkTimelineDay(title = title, releases = releases, onMangaClick = onMangaClick, subtitle = subtitle, date = date)
         return
     }
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -294,7 +295,7 @@ private fun DaySection(
 }
 
 @Composable
-private fun SectionHeader(title: String, subtitle: String? = null) {
+internal fun SectionHeader(title: String, subtitle: String? = null) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
             text = title,
@@ -312,7 +313,7 @@ private fun SectionHeader(title: String, subtitle: String? = null) {
 }
 
 @Composable
-private fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
+internal fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
     Column(modifier = Modifier.width(COVER_WIDTH)) {
         MangaCover(
             data = manga.cover(),
@@ -344,7 +345,7 @@ private fun MangaCard(manga: Manga, hint: String?, onClick: () -> Unit) {
  * a schedule thinks about it. Past the week the date itself is the only useful label.
  */
 @Composable
-private fun LocalDate.label(): String {
+internal fun LocalDate.label(): String {
     val today = LocalDate.now()
     return when (this) {
         today -> stringResource(MR.strings.today)
@@ -365,7 +366,7 @@ private fun LocalDate.label(): String {
  * and a card that looks identical in both cases would be lying by omission.
  */
 @Composable
-private fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String? {
+internal fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String? {
     val days = spread / (24 * 60 * 60 * 1000)
     return when {
         days <= 0L -> null
@@ -379,7 +380,7 @@ private fun karasu.domain.manga.interval.ReleaseEstimate.accuracyLabel(): String
  * grid for whichever day is tapped. Today is tapped by default, so the grid opens on something.
  */
 @Composable
-private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
+internal fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
     val today = LocalDate.now()
     var selected by remember(month.month) { mutableStateOf(if (today.yearMonth == month.month) today else month.month.atDay(1)) }
     val byDate = month.days.associateBy { it.date }
@@ -424,7 +425,7 @@ private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
             }
         }
         val releases = byDate[selected]?.releases.orEmpty()
-        DaySection(title = selected.label(), releases = releases, onMangaClick = onMangaClick)
+        DaySection(title = selected.label(), releases = releases, onMangaClick = onMangaClick, date = selected)
     }
 }
 
@@ -467,129 +468,3 @@ private fun Dot() {
 
 private val LocalDate.yearMonth: YearMonth get() = YearMonth.from(this)
 
-/** Design A: the next seven days as pills; today is filled with the accent, a dot marks releases. */
-@Composable
-private fun WeekStrip(days: List<Pair<LocalDate, Int>>, onDayClick: (Int) -> Unit) {
-    val today = LocalDate.now()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        days.forEachIndexed { index, (date, count) ->
-            val isToday = date == today
-            val ink = if (isToday) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { onDayClick(index) }
-                    .padding(vertical = 10.dp),
-            ) {
-                Text(
-                    text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(3).uppercase(Locale.getDefault()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) ink else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.inkTitleSmall.copy(fontSize = 20.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = ink,
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                count == 0 -> Color.Transparent
-                                isToday -> ink
-                                else -> MaterialTheme.colorScheme.primary
-                            },
-                        ),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Design A day: one raised card with the date as a Mincho stamp on the left and the covers, or a
- * quiet "nothing expected", beside it. Buckets with no date keep their title above the card.
- */
-@Composable
-private fun InkDaySection(
-    title: String,
-    releases: List<ScheduledRelease>,
-    onMangaClick: (Manga) -> Unit,
-    subtitle: String?,
-    date: LocalDate?,
-) {
-    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        if (date == null) SectionHeader(title = title, subtitle = subtitle)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(vertical = 12.dp),
-        ) {
-            if (date != null) DateStamp(date = date, title = title)
-            if (releases.isEmpty()) {
-                Text(
-                    text = stringResource(MR.strings.release_calendar_nothing_expected),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            } else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(releases, key = { it.manga.id ?: it.manga.url }) { release ->
-                        MangaCard(
-                            manga = release.manga,
-                            hint = if (release.guessed) stringResource(MR.strings.release_calendar_probably) else release.estimate.accuracyLabel(),
-                            onClick = { onMangaClick(release.manga) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The day of the month in Mincho over its name (today, tomorrow or the weekday). */
-@Composable
-private fun DateStamp(date: LocalDate, title: String) {
-    val isToday = date == LocalDate.now()
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .padding(start = 12.dp)
-            .width(64.dp),
-    ) {
-        Text(
-            text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.inkTitleSmall.copy(fontSize = 28.sp, lineHeight = 30.sp),
-            fontWeight = FontWeight.Bold,
-            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = title.substringBefore(','),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
