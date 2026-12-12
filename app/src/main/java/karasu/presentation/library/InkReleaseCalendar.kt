@@ -101,13 +101,13 @@ internal fun InkReleaseCalendar(
 
         if (monthView) {
             item(key = "month") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     MonthGrid(month = month, onMangaClick = onMangaClick)
                 }
             }
         } else {
             item(key = "week") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     WeekStrip(days = weekDays) { day ->
                         // The day's place on the thread: summary, week, maybe the hero, then the thread.
                         val index = if (day.date == today) 2 else 3
@@ -117,7 +117,7 @@ internal fun InkReleaseCalendar(
             }
             if (todayCount > 0) {
                 item(key = "today") {
-                    Column(Modifier.inkItem()) {
+                    Column(inkItem()) {
                         TodayHero(
                             arrived = schedule.arrived,
                             releases = todayDay?.releases.orEmpty(),
@@ -127,7 +127,7 @@ internal fun InkReleaseCalendar(
                 }
             }
             item(key = "thread") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     InkThread(
                         days = calendar.days.filter { it.date != today || todayCount == 0 },
                         onMangaClick = onMangaClick,
@@ -136,7 +136,7 @@ internal fun InkReleaseCalendar(
             }
             if (calendar.later.isNotEmpty()) {
                 item(key = "later") {
-                    Column(Modifier.inkItem()) {
+                    Column(inkItem()) {
                         SectionHeader(title = stringResource(MR.strings.release_calendar_later))
                         CoverRow(releases = calendar.later, onMangaClick = onMangaClick)
                     }
@@ -146,7 +146,7 @@ internal fun InkReleaseCalendar(
 
         if (schedule.onHiatus.isNotEmpty()) {
             item(key = "hiatus") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     FoldCard(
                         title = stringResource(MR.strings.release_calendar_hiatus),
                         summary = stringResource(MR.strings.release_calendar_hiatus_summary),
@@ -158,7 +158,7 @@ internal fun InkReleaseCalendar(
         }
         if (schedule.stalled.isNotEmpty()) {
             item(key = "stalled") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     FoldCard(
                         title = stringResource(MR.strings.release_calendar_stalled),
                         summary = stringResource(MR.strings.release_calendar_stalled_summary),
@@ -170,7 +170,7 @@ internal fun InkReleaseCalendar(
         }
         if (schedule.unknown.isNotEmpty()) {
             item(key = "unknown") {
-                Column(Modifier.inkItem()) {
+                Column(inkItem()) {
                     FoldCard(
                         title = stringResource(MR.strings.release_calendar_unknown),
                         summary = stringResource(MR.strings.release_calendar_unknown_summary),
