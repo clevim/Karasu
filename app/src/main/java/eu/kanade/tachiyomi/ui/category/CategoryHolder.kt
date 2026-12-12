@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.databinding.CategoriesItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGORY_ORDER
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import java.util.*
 
 /**
@@ -77,7 +79,15 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
             binding.image.isVisible = true
             binding.editText.setText(binding.title.text)
         }
+        if (ink) {
+            // Design A: names in Mincho, and the row that adds a category reads in the red accent.
+            binding.title.typeface = mincho
+            if (createCategory) binding.title.setTextColor(itemView.context.getResourceColor(R.attr.colorPrimary))
+        }
     }
+
+    private val ink = view.context.isInkStyle()
+    private val mincho by lazy { view.context.themeTypeface(R.attr.karasuTitleFont) }
 
     @SuppressLint("ClickableViewAccessibility")
     fun isEditing(editing: Boolean) {
