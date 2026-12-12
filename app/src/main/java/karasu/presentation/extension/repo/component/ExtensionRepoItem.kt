@@ -118,6 +118,17 @@ fun ExtensionRepoInput(
         disabledIndicatorColor = Color.Transparent,
     )
     val ink = LocalInkStyle.current
+    // Under design A the pill behind the row is the field, so the field draws no box of its own.
+    val fieldColors = if (!ink) {
+        colors
+    } else {
+        colors.copy(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+            errorContainerColor = Color.Transparent,
+        )
+    }
     Row(
         modifier = if (ink) {
             // Design A: the add field is one pill on a raised surface.
@@ -151,7 +162,7 @@ fun ExtensionRepoInput(
             enabled = !isLoading,
             placeholder = { Text(text = inputHint, fontSize = 16.sp) },
             textStyle = TextStyle(fontSize = 16.sp),
-            colors = colors,
+            colors = fieldColors,
         )
         IconButton(
             onClick = { onAddClick(inputText) },
