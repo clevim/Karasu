@@ -66,7 +66,7 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
             },
         )
         tabs.setSelectedTabIndicatorColor(context.inkCardOnSheetColor())
-        tabs.tabIndicatorFullWidth = true
+        tabs.setTabIndicatorFullWidth(true)
         tabs.setSelectedTabIndicatorGravity(TabLayout.INDICATOR_GRAVITY_STRETCH)
         tabs.setTabTextColors(
             context.getResourceColor(R.attr.colorOnSurfaceVariant),
