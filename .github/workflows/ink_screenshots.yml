@@ -73,3 +73,15 @@ jobs:
         with:
           name: sumi-screenshots
           path: screenshots/
+
+      # Also write each picture into the log as base64, for readers that can reach the
+      # job log but not the artifact storage.
+      - name: Print screenshots to the log
+        if: always()
+        run: |
+          for f in screenshots/*.png; do
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 0 "$f"
+            echo
+            echo "SHOT-END"
+          done
