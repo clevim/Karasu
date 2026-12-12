@@ -725,6 +725,11 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 ((viewer as? PagerViewer)?.config?.doublePages ?: false) && canShowSplitAtBottom()
             binding.toolbar.menu.findItem(R.id.action_shift_double_page)?.isVisible =
                 ((viewer as? PagerViewer)?.config?.doublePages ?: false) && !canShowSplitAtBottom()
+            // Design A: these already live behind the Aa chip, so the sheet doesn't repeat them.
+            if (inkMenu != null) {
+                listOf(readingMode, rotationSheetButton, doublePage, cropBordersSheetButton, displayOptions)
+                    .forEach { it.isVisible = false }
+            }
         }
     }
 
