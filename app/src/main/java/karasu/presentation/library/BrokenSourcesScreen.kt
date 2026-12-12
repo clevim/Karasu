@@ -32,6 +32,7 @@ import karasu.domain.manga.failures.FailureCause
 import karasu.domain.manga.failures.causeOf
 import karasu.domain.manga.failures.interactor.BrokenSource
 import karasu.i18n.MR
+import karasu.presentation.theme.inkTitleMedium
 
 /**
  * The sources that stopped working, grouped by source rather than by manga.
@@ -105,7 +106,7 @@ private fun BrokenSourceCard(
         Column(modifier = Modifier.padding(vertical = 12.dp)) {
             Text(
                 text = source.sourceName,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.inkTitleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             Text(

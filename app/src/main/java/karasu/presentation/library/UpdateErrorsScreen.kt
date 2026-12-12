@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import karasu.domain.manga.failures.causeOf
 import karasu.i18n.MR
+import karasu.presentation.theme.inkTitleMedium
 
 data class UpdateError(
     val mangaId: Long,
@@ -70,7 +71,7 @@ fun UpdateErrorsScreen(
                 ),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(text = error.title, style = MaterialTheme.typography.titleMedium)
+                    Text(text = error.title, style = MaterialTheme.typography.inkTitleMedium)
                     Text(
                         text = error.sourceName,
                         style = MaterialTheme.typography.bodySmall,

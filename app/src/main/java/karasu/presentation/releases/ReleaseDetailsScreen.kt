@@ -46,6 +46,8 @@ import karasu.presentation.KarasuScaffold
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import karasu.presentation.theme.inkTitleLarge
+import karasu.presentation.theme.inkTitleMedium
 
 /**
  * A series from the "Releases" window: what the catalogue says about it, and a way to look for it
@@ -104,7 +106,7 @@ fun ReleaseDetailsScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.secondary,
                             )
-                            Text(text = shown.title, style = MaterialTheme.typography.titleLarge)
+                            Text(text = shown.title, style = MaterialTheme.typography.inkTitleLarge)
                             Text(
                                 text = listOfNotNull(typeLabel(shown), statusLabel(shown.status), shown.start?.let(::dateLabel)).joinToString(" · "),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -219,7 +221,7 @@ fun ReleaseDetailsScreen(
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = MaterialTheme.typography.inkTitleMedium)
         content()
     }
 }

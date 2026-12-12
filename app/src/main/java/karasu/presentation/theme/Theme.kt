@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import com.google.accompanist.themeadapter.material3.createMdc3Theme
 import eu.kanade.tachiyomi.R
@@ -45,8 +46,9 @@ fun KarasuTheme(content: @Composable () -> Unit) {
  */
 private fun Context.karasuTypography(): Typography {
     val base = Typography()
-    val display = themeFont(R.attr.karasuDisplayFont)
-    val title = themeFont(R.attr.karasuTitleFont) ?: display
+    // Declaring the real weight of each face keeps Compose from faking bold on top of it.
+    val display = themeFont(R.attr.karasuDisplayFont, FontWeight.ExtraBold)
+    val title = themeFont(R.attr.karasuTitleFont, FontWeight.SemiBold) ?: display
     if (display == null && title == null) return base
     return base.copy(
         displayLarge = base.displayLarge.withFont(display),
@@ -58,14 +60,14 @@ private fun Context.karasuTypography(): Typography {
     )
 }
 
-private fun Context.themeFont(@AttrRes attr: Int): FontFamily? {
+private fun Context.themeFont(@AttrRes attr: Int, weight: FontWeight): FontFamily? {
     val array = obtainStyledAttributes(intArrayOf(attr))
     val resId = try {
         array.getResourceId(0, 0)
     } finally {
         array.recycle()
     }
-    return if (resId != 0) FontFamily(Font(resId)) else null
+    return if (resId != 0) FontFamily(Font(resId, weight)) else null
 }
 
 private fun TextStyle.withFont(fontFamily: FontFamily?): TextStyle =

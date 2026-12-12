@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import androidx.compose.foundation.lazy.rememberLazyListState
 import karasu.presentation.manga.components.MangaCover
 import karasu.presentation.manga.components.MangaCoverRatio
+import karasu.presentation.theme.inkTitleSmall
 
 private val COVER_WIDTH = 96.dp
 
@@ -269,7 +270,7 @@ private fun SectionHeader(title: String, subtitle: String? = null) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.inkTitleSmall,
             fontWeight = FontWeight.SemiBold,
         )
         if (subtitle != null) {
@@ -363,7 +364,7 @@ private fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
         Text(
             text = month.month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
                 .replaceFirstChar { it.titlecase(Locale.getDefault()) } + " " + month.month.year,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.inkTitleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 4.dp),
         )
