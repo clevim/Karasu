@@ -2,7 +2,9 @@ package karasu.presentation.theme
 
 import android.content.Context
 import androidx.annotation.AttrRes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -12,6 +14,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.google.accompanist.themeadapter.material3.createMdc3Theme
 import eu.kanade.tachiyomi.R
 
@@ -31,10 +34,12 @@ fun KarasuTheme(content: @Composable () -> Unit) {
         ).colorScheme!!
     }
     val typography = remember(context) { context.karasuTypography() }
+    val shapes = remember(context) { context.karasuShapes() }
 
     MaterialTheme(
         colorScheme = colourScheme,
         typography = typography,
+        shapes = shapes,
         content = content
     )
 }
@@ -72,3 +77,23 @@ private fun Context.themeFont(@AttrRes attr: Int, weight: FontWeight): FontFamil
 
 private fun TextStyle.withFont(fontFamily: FontFamily?): TextStyle =
     if (fontFamily == null) this else copy(fontFamily = fontFamily)
+
+/**
+ * Material shapes, softened under the ink (Sumi) theme to match the design reference: chips and
+ * small surfaces read as pills (16dp), cards and sheets as raised paper (16dp / 20dp).
+ * Other themes keep the Material defaults.
+ */
+private fun Context.karasuShapes(): Shapes {
+    val array = obtainStyledAttributes(intArrayOf(R.attr.karasuInkStyle))
+    val ink = try {
+        array.getBoolean(0, false)
+    } finally {
+        array.recycle()
+    }
+    if (!ink) return Shapes()
+    return Shapes(
+        small = RoundedCornerShape(16.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(20.dp),
+    )
+}

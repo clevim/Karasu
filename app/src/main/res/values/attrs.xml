@@ -28,6 +28,14 @@
     <attr name="textAppearanceKarasuTitleLarge" format="reference"/>
     <attr name="textAppearanceKarasuTitleMedium" format="reference"/>
     <attr name="textAppearanceKarasuTitleSmall" format="reference"/>
+    <!-- Small section headers that are body/label sized outside Sumi (source groups, download
+         groups). Theme.Base maps them to the same Material styles the layouts used before. -->
+    <attr name="textAppearanceKarasuSectionSmall" format="reference"/>
+    <attr name="textAppearanceKarasuSectionLabel" format="reference"/>
+    <!-- Corner shape of the app's chips. Material's small corner outside Sumi, a pill under it. -->
+    <attr name="karasuChipShapeAppearance" format="reference"/>
+    <!-- Hairline border of floating surfaces (search bar): 0dp outside Sumi, 1dp under it. -->
+    <attr name="karasuHairlineWidth" format="dimension"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

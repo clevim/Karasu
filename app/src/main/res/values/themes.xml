@@ -60,6 +60,10 @@
         <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Material3.TitleLarge</item>
         <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Material3.TitleMedium</item>
         <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Material3.TitleSmall</item>
+        <item name="textAppearanceKarasuSectionSmall">@style/TextAppearance.Material3.BodySmall</item>
+        <item name="textAppearanceKarasuSectionLabel">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Material3.Corner.Small</item>
+        <item name="karasuHairlineWidth">0dp</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -299,6 +303,11 @@
         <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
         <!-- Sheets, menus and popups sit one step above the ink background. -->
         <item name="colorBackgroundFloating">@color/sumi_primary_variant</item>
+        <item name="textAppearanceKarasuSectionSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <item name="textAppearanceKarasuSectionLabel">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>
+        <item name="karasuChipShapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
+        <item name="chipStyle">@style/Widget.Karasu.Sumi.Chip</item>
+        <item name="karasuHairlineWidth">1dp</item>
     </style>
 
     <style name="Theme.Tachiyomi.Monet"/>

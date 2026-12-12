@@ -440,6 +440,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.Genre" parent="Widget.Material3.Chip.Suggestion.Elevated">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="chipBackgroundColor">@color/secondary_alpha</item>
         <item name="chipMinHeight">28dp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -449,6 +450,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.Stat" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="android:checkable">false</item>
         <item name="checkedIconEnabled">false</item>
@@ -464,6 +466,7 @@
     </style>
 
     <style name="Widget.Tachiyomi.Chip.AddTag" parent="Widget.Material3.Chip.Suggestion">
+        <item name="shapeAppearance">?attr/karasuChipShapeAppearance</item>
         <item name="chipBackgroundColor">@android:color/transparent</item>
         <item name="chipMinHeight">28dp</item>
         <item name="android:textColor">?colorOnSurface</item>
@@ -473,6 +476,17 @@
         <item name="android:checkable">false</item>
     </style>
 
+
+    <!-- Sumi: chips are pills with a hairline of ink, as in the design reference. -->
+    <style name="ShapeAppearance.Karasu.Sumi.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="Widget.Karasu.Sumi.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Pill</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
 
     <style name="Theme.TextAppearance.Chip" parent="TextAppearance.MaterialComponents.Chip">
         <item name="android:textSize">13sp</item>
