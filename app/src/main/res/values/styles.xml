@@ -191,6 +191,12 @@
         <item name="android:windowAnimationStyle">@style/Theme.Widget.Animation.Static</item>
     </style>
 
+    <!-- Sumi: the ink draws the window in itself (InkReveal), so the window only fades out. -->
+    <style name="Theme.Widget.Animation.Ink" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@anim/fade_out_short</item>
+    </style>
+
     <style name="Theme.Widget.Animation.Static" parent="android:Animation">
         <item name="android:windowEnterAnimation">@null</item>
         <item name="android:windowExitAnimation">@null</item>

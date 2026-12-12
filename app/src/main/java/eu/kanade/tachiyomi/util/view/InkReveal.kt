@@ -1,0 +1,164 @@
+package eu.kanade.tachiyomi.util.view
+
+import android.animation.ValueAnimator
+import android.graphics.Outline
+import android.graphics.Path
+import android.graphics.RectF
+import android.os.Build
+import android.view.View
+import android.view.ViewOutlineProvider
+import android.view.Window
+import android.view.animation.LinearInterpolator
+import androidx.core.animation.doOnEnd
+import eu.kanade.tachiyomi.util.system.dpToPx
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+
+/**
+ * Sumi: liquid ink that draws a sheet or a dialog in, with no drop before it.
+ *
+ * The window itself is clipped to an ink shape that grows from where it comes from (the bottom
+ * edge for a sheet, the middle for a dialog), arrives with a short spring and settles; the
+ * content shows only once the ink has settled. Closing runs the other way: the content goes
+ * first and the ink flows back. The clip is removed at the end, so nothing changes at rest.
+ */
+object InkReveal {
+
+    private const val OPEN_MS = 640L
+    private const val CLOSE_MS = 380L
+
+    /** A bottom sheet rising out of the bottom edge, its middle leading like a liquid. */
+    fun sheet(sheet: View, content: View, window: Window?, opening: Boolean, onEnd: () -> Unit = {}) {
+        val radius = 28.dpToPx.toFloat()
+        val lead = 44.dpToPx.toFloat()
+        animate(sheet, content, window, opening, onEnd) { w, h, p, path, rect ->
+            val grow = if (opening) spring(p) else ease(p)
+            val width = w * (0.58f + 0.42f * ease(p))
+            val height = (h + radius) * grow
+            val top = h - height
+            // The middle leads the sides while the ink is moving, then the edge goes flat.
+            val bulge = min(lead, h * 0.3f) * sin(PI * min(1f, p * 1.15f)).toFloat()
+            val left = (w - width) / 2f
+            val right = left + width
+            rect.set(left, max(0f, top), right, h)
+            path.reset()
+            if (height < 2f || width < 2f) return@animate radius
+            val r = min(radius, min(width, height) / 2f)
+            fun edge(x: Float): Float {
+                val u = (x - w / 2f) / (width / 2f)
+                return top + bulge * u * u
+            }
+            path.moveTo(left, h)
+            path.lineTo(left, edge(left) + r)
+            path.quadTo(left, edge(left), left + r, edge(left + r))
+            var x = left + r
+            val step = (width - 2 * r) / 12f
+            repeat(12) {
+                x += step
+                path.lineTo(x, edge(x))
+            }
+            path.quadTo(right, edge(right), right, edge(right) + r)
+            path.lineTo(right, h)
+            path.close()
+            radius
+        }
+    }
+
+    /** A dialog: a round blot opens in the middle and settles into the card. */
+    fun dialog(decor: View, content: View?, window: Window?) {
+        val radius = 28.dpToPx.toFloat()
+        val seed = 48.dpToPx.toFloat()
+        animate(decor, content, window, true, {}) { w, h, p, path, rect ->
+            val grow = spring(p)
+            // The height trails the width a little, so the blot stretches as it spreads.
+            val ww = seed + (w - seed) * grow
+            val hh = seed + (h - seed) * spring(max(0f, p * 1.08f - 0.08f))
+            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+            rect.set((w - ww) / 2f, (h - hh) / 2f, (w + ww) / 2f, (h + hh) / 2f)
+            path.reset()
+            if (ww >= 2f && hh >= 2f) path.addRoundRect(rect, r, r, Path.Direction.CW)
+            r
+        }
+    }
+
+    private fun animate(
+        view: View,
+        content: View?,
+        window: Window?,
+        opening: Boolean,
+        onEnd: () -> Unit,
+        shape: (w: Float, h: Float, p: Float, path: Path, rect: RectF) -> Float,
+    ) {
+        val path = Path()
+        val rect = RectF()
+        var progress = if (opening) 0f else 1f
+        val oldProvider = view.outlineProvider
+        val oldClip = view.clipToOutline
+        val dim = window?.attributes?.dimAmount ?: 0f
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                val w = v.width.toFloat()
+                // Grow from the visible bottom edge, not from a part of the sheet below the screen.
+                val parentHeight = (v.parent as? View)?.height ?: 0
+                val h = if (parentHeight > 0) {
+                    min(v.height, parentHeight - v.top).toFloat()
+                } else {
+                    v.height.toFloat()
+                }
+                val r = shape(w, h, progress, path, rect)
+                if (rect.width() < 1f || rect.height() < 1f || w < 1f) {
+                    // Nothing of the ink yet: clip to a single point, never to nothing (no clip).
+                    outline.setRect(0, 0, 1, 1)
+                    outline.alpha = 0f
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !path.isEmpty) {
+                    outline.setPath(path)
+                } else {
+                    outline.setRoundRect(
+                        rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt(), r,
+                    )
+                }
+            }
+        }
+        view.clipToOutline = true
+        content?.alpha = contentAlpha(progress)
+        ValueAnimator.ofFloat(progress, if (opening) 1f else 0f).apply {
+            duration = if (opening) OPEN_MS else CLOSE_MS
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                progress = it.animatedValue as Float
+                content?.alpha = contentAlpha(progress)
+                window?.setDimAmount(dim * ease(min(1f, progress * 1.4f)))
+                view.invalidateOutline()
+            }
+            doOnEnd {
+                view.outlineProvider = oldProvider
+                view.clipToOutline = oldClip
+                view.invalidateOutline()
+                if (opening) content?.alpha = 1f
+                window?.setDimAmount(dim)
+                onEnd()
+            }
+            start()
+        }
+    }
+
+    /** The content shows once the ink has settled, and goes first when it closes. */
+    private fun contentAlpha(p: Float): Float {
+        val t = ((p - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        return t * t * (3 - 2 * t)
+    }
+
+    private fun ease(p: Float) = 1f - (1f - p.coerceIn(0f, 1f)).pow(3)
+
+    /** Arrives a touch past the mark and settles back, like a liquid finding its level. */
+    private fun spring(p: Float): Float {
+        if (p <= 0f) return 0f
+        if (p >= 1f) return 1f
+        return 1f - exp(-5.2f * p) * cos(9.5f * p)
+    }
+}

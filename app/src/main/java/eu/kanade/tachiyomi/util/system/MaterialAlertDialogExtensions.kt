@@ -11,21 +11,41 @@ import androidx.annotation.CheckResult
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatCheckedTextView
 import androidx.core.content.getSystemService
+import androidx.core.view.doOnAttach
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.CustomDialogTitleMessageBinding
 import eu.kanade.tachiyomi.databinding.DialogNotesInputBinding
 import eu.kanade.tachiyomi.databinding.DialogQuadstateBinding
 import eu.kanade.tachiyomi.databinding.DialogTextInputBinding
+import eu.kanade.tachiyomi.util.view.InkReveal
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import eu.kanade.tachiyomi.widget.materialdialogs.TriStateMultiChoiceDialogAdapter
 import eu.kanade.tachiyomi.widget.materialdialogs.TriStateMultiChoiceListener
 import karasu.util.lang.getString
 
-fun Context.materialAlertDialog() = MaterialAlertDialogBuilder(withOriginalWidth())
+fun Context.materialAlertDialog(): MaterialAlertDialogBuilder {
+    val context = withOriginalWidth()
+    if (!context.isInkStyle()) return MaterialAlertDialogBuilder(context)
+    // Sumi: the dialog opens as a blot of ink from the middle, then its content shows.
+    return object : MaterialAlertDialogBuilder(context) {
+        override fun create(): AlertDialog = super.create().also { dialog ->
+            val window = dialog.window ?: return@also
+            window.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
+            window.decorView.doOnAttach { decor ->
+                decor.doOnPreDraw {
+                    InkReveal.dialog(decor, decor.findViewById(android.R.id.content), window)
+                }
+            }
+        }
+    }
+}
 
 fun MaterialAlertDialogBuilder.addCheckBoxPrompt(
     stringRes: StringResource,
