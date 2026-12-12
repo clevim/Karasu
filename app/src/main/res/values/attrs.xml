@@ -16,6 +16,10 @@
     <attr name="tabBarIconInactive" format="reference|integer"/>
     <attr name="mainActionBarSize" format="dimension"/>
     <attr name="tabHighlightBackground" format="color"/>
+    <!-- Optional fonts a theme can set for display/headline and title roles (Sumi sets Mincho).
+         Compose reads them in KarasuTheme; unset means the platform default. -->
+    <attr name="karasuDisplayFont" format="reference"/>
+    <attr name="karasuTitleFont" format="reference"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

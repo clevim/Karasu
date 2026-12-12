@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Washi (light side of the Sumi theme): ink on rice paper, shu-red seal accent.
+  ~ Contrast against the background: primary 5.2:1, on_background 15:1, on_surface_variant 5.9:1.
+-->
+<resources>
+    <color name="sumi_primary">#B23A26</color>
+    <color name="sumi_on_primary">#FFF8F0</color>
+    <color name="sumi_primary_variant">#E9E2D4</color>
+    <color name="sumi_primary_inverse">#E5573F</color>
+    <color name="sumi_primary_container">#F4D9CF</color>
+    <color name="sumi_on_primary_container">#3D0F06</color>
+    <color name="sumi_secondary">#B23A26</color>
+    <color name="sumi_on_secondary">#FFF8F0</color>
+    <color name="sumi_secondary_variant">#6E2215</color>
+    <color name="sumi_secondary_container">#EBDCCB</color>
+    <color name="sumi_on_secondary_container">#2B1A12</color>
+    <color name="sumi_tertiary">#2B2925</color>
+    <color name="sumi_on_tertiary">#F3EEE4</color>
+    <color name="sumi_highlight">#1FB23A26</color>
+    <color name="sumi_tab_bar_icon">#B23A26</color>
+    <color name="sumi_tab_bar_inactive">#99403C35</color>
+    <color name="sumi_background">#F3EEE4</color>
+    <color name="sumi_on_background">#1B1A17</color>
+    <color name="sumi_surface">#F3EEE4</color>
+    <color name="sumi_on_surface">#1B1A17</color>
+    <color name="sumi_on_surface_variant">#5E5A52</color>
+    <color name="sumi_outline">#B9B1A3</color>
+    <color name="sumi_outline_variant">#D9D1C2</color>
+    <color name="sumi_reader_background">#F3EEE4</color>
+</resources>

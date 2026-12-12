@@ -247,6 +247,48 @@
         <item name="actionBarTintColor">@color/dracula_on_surface</item>
         <item name="elevationOverlayColor">@color/dracula_elevation_overlay</item>
     </style>
+    <!--== Sumi / Washi ==-->
+    <!-- Ink on paper with a shu-red seal accent. Display and headline text use Shippori Mincho;
+         body text keeps the system sans for legibility at small sizes. See docs/design/sumi.md. -->
+    <style name="Theme.Tachiyomi.Sumi">
+        <item name="colorPrimary">@color/sumi_primary</item>
+        <item name="colorPrimaryInverse">@color/sumi_primary_inverse</item>
+        <item name="colorPrimaryVariant">@color/sumi_primary_variant</item>
+        <item name="colorOnPrimary">@color/sumi_on_primary</item>
+        <item name="colorPrimaryContainer">@color/sumi_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/sumi_on_primary_container</item>
+        <item name="colorSecondary">@color/sumi_secondary</item>
+        <item name="colorOnSecondary">@color/sumi_on_secondary</item>
+        <item name="colorSecondaryVariant">@color/sumi_secondary_variant</item>
+        <item name="colorSecondaryContainer">@color/sumi_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/sumi_on_secondary_container</item>
+        <item name="colorTertiary">@color/sumi_tertiary</item>
+        <item name="colorOnTertiary">@color/sumi_on_tertiary</item>
+        <item name="colorControlHighlight">@color/sumi_highlight</item>
+        <item name="tabBarIconColor">@color/sumi_tab_bar_icon</item>
+        <item name="tabBarIconInactive">@color/sumi_tab_bar_inactive</item>
+        <item name="background">@color/sumi_background</item>
+        <item name="colorOnBackground">@color/sumi_on_background</item>
+        <item name="colorSurface">@color/sumi_surface</item>
+        <item name="colorOnSurface">@color/sumi_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/sumi_on_surface_variant</item>
+        <item name="colorOutline">@color/sumi_outline</item>
+        <item name="colorOutlineVariant">@color/sumi_outline_variant</item>
+        <item name="actionBarTintColor">@color/sumi_on_surface</item>
+        <item name="readerBackground">@color/sumi_reader_background</item>
+        <item name="elevationOverlayColor">@color/sumi_primary</item>
+
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Karasu.Sumi.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Karasu.Sumi.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Karasu.Sumi.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Karasu.Sumi.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Karasu.Sumi.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Karasu.Sumi.HeadlineSmall</item>
+        <item name="materialAlertDialogTheme">@style/Theme.Widget.Karasu.AlertDialog.Sumi</item>
+        <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
+        <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
+    </style>
+
     <style name="Theme.Tachiyomi.Monet"/>
 
     <!--===============-->

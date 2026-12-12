@@ -11,9 +11,12 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Additions
+- Sumi theme (Washi in light mode): ink on paper with a shu-red seal accent and Shippori Mincho headings. It is the default theme on new installs; an existing theme choice is kept
 - TRAWL as a second Cloudflare solver (Settings → Advanced → TRAWL URL), asked through its FlareSolverr-compatible API after FlareSolverr when the WebView can't clear a challenge
 
 ### Changes
+- Dialogs under the Sumi theme sit on the raised ink surface, with Mincho titles; settings group headers use the theme's title face
+- The Compose theme is read once per screen instead of on every recomposition, including inside list items
 - The default user agent follows the installed WebView's Chrome version (Chrome 149 at least) instead of a fixed Chrome 135, so it never falls behind. Leave the setting empty for this; a user agent of your own is kept (from Mihon)
 - WebViews send client hints that agree with their user agent, as Chrome does, instead of naming "Android WebView" next to a Chrome user agent (from Mihon)
 

@@ -22,7 +22,10 @@ fun PreferenceGroupHeader(title: String) {
             text = title,
             color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-            style = MaterialTheme.typography.bodyMedium,
+            // The theme's title face (Mincho under Sumi); the same sans as before otherwise.
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontFamily = MaterialTheme.typography.headlineSmall.fontFamily,
+            ),
         )
     }
 }

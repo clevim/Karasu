@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Sumi (dark side): sumi ink black, warm paper-white text, shu-red seal accent,
+  ~ kin gold for download badges. Contrast against the background: primary 5.2:1,
+  ~ on_background 15.6:1, on_surface_variant 7.0:1.
+-->
+<resources>
+    <color name="sumi_primary">#E5573F</color>
+    <color name="sumi_on_primary">#1A0E0B</color>
+    <color name="sumi_primary_variant">#1A1A1D</color>
+    <color name="sumi_primary_inverse">#B23A26</color>
+    <color name="sumi_primary_container">#3A1D17</color>
+    <color name="sumi_on_primary_container">#F7D3CA</color>
+    <color name="sumi_secondary">#E5573F</color>
+    <color name="sumi_on_secondary">#1A0E0B</color>
+    <color name="sumi_secondary_variant">#F2B5A8</color>
+    <color name="sumi_secondary_container">#2A2220</color>
+    <color name="sumi_on_secondary_container">#EDE9E1</color>
+    <color name="sumi_tertiary">#D9A441</color>
+    <color name="sumi_on_tertiary">#111113</color>
+    <color name="sumi_highlight">#1FE5573F</color>
+    <color name="sumi_tab_bar_icon">#E5573F</color>
+    <color name="sumi_tab_bar_inactive">#A6EDE9E1</color>
+    <color name="sumi_background">#111113</color>
+    <color name="sumi_on_background">#EDE9E1</color>
+    <color name="sumi_surface">#111113</color>
+    <color name="sumi_on_surface">#EDE9E1</color>
+    <color name="sumi_on_surface_variant">#A19D95</color>
+    <color name="sumi_outline">#3A3A3F</color>
+    <color name="sumi_outline_variant">#2A2A2E</color>
+    <color name="sumi_reader_background">#111113</color>
+</resources>

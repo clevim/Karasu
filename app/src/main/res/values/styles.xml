@@ -196,6 +196,59 @@
         <item name="backgroundTint">?attr/colorSurface</item>
     </style>
 
+    <!-- Sumi: dialogs sit on the raised ink surface without the accent overlay tint,
+         and their titles use the Mincho title face. -->
+    <style name="Theme.Widget.Karasu.AlertDialog.Sumi" parent="Theme.Widget.Karasu.AlertDialog">
+        <item name="alertDialogStyle">@style/Widget.Karasu.AlertDialog.Sumi</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.Karasu.Sumi.Title.Text</item>
+    </style>
+
+    <style name="Widget.Karasu.AlertDialog.Sumi" parent="Widget.Karasu.AlertDialog">
+        <item name="backgroundTint">?attr/colorPrimaryVariant</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Karasu.Sumi.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.Karasu.Sumi.Dialog" parent="ShapeAppearance.Material3.Corner.ExtraLarge">
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Karasu.Sumi.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <!-- Sumi type scale: Mincho for display and headline roles only. -->
+    <style name="TextAppearance.Karasu.Sumi.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+    </style>
+
     <!--=================-->
     <!--Widgets.TabLayout-->
     <!--=================-->

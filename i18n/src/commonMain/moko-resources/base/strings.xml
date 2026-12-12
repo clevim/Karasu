@@ -1163,6 +1163,8 @@
     <string name="doki">Doki</string>
     <string name="dracula">Dracula</string>
     <string name="alucard">Alucard</string>
+    <string name="washi">Washi</string>
+    <string name="sumi">Sumi</string>
     <string name="locale">Locale</string>
     <string name="last_used_library_recents">Last used (Library or Recents)</string>
     <string name="system_default">System default</string>

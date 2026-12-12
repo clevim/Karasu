@@ -1516,6 +1516,8 @@
     <string name="doki">Doki</string>
     <string name="dracula">Dracula</string>
     <string name="alucard">Alucard</string>
+    <string name="washi">Washi</string>
+    <string name="sumi">Sumi</string>
     <string name="pref_verbose_logging">Logging extenso</string>
     <string name="pref_verbose_logging_summary">Imprimir logs abundantes no log do sistema (pode afetar a performance do app)</string>
     <string name="pref_reader_debug_mode">Modo de debug</string>
