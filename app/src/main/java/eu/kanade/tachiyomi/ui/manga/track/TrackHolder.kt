@@ -2,7 +2,9 @@ package eu.kanade.tachiyomi.ui.manga.track
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.view.View
+import androidx.annotation.ColorInt
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
@@ -13,7 +15,10 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.TrackItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseViewHolder
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.view.setText
 import java.text.DateFormat
 import uy.kohesive.injekt.injectLazy
@@ -55,6 +60,7 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         binding.logoContainer.updateLayoutParams<ConstraintLayout.LayoutParams> {
             bottomToBottom = if (track != null) binding.divider.id else binding.trackDetails.id
         }
+        if (ink) inkLogo(bgColor, tracking = track != null)
         val serviceName = binding.trackLogo.context.getString(item.service.nameRes())
         binding.trackLogo.contentDescription = serviceName
         binding.trackGroup.isVisible = track != null
@@ -78,6 +84,7 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
                     else -> context.getString(MR.strings.not_started)
                 }
                 setTextColor(enabledTextColor(true))
+                if (ink) typeface = mincho
             }
             val status = item.service.getStatus(track.status)
             with(binding.trackStatus) {
@@ -131,6 +138,30 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
                     setTextColor(enabledTextColor(track.finished_reading_date != 0L))
                 }
             }
+        }
+    }
+
+    // Design A: the tracker's logo sits in a disc ringed in red while it tracks, hairline when not.
+    private val ink = view.context.isInkStyle()
+    private val mincho by lazy { view.context.themeTypeface(R.attr.karasuTitleFont) }
+
+    private fun inkLogo(@ColorInt logoColor: Int, tracking: Boolean) {
+        val context = binding.root.context
+        binding.logoContainer.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(logoColor)
+            setStroke(
+                2.dpToPx,
+                context.getResourceColor(if (tracking) R.attr.colorPrimary else R.attr.colorOutlineVariant),
+            )
+        }
+        binding.logoContainer.setPadding(8.dpToPx, 8.dpToPx, 8.dpToPx, 8.dpToPx)
+        binding.logoContainer.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            width = 44.dpToPx
+            height = 44.dpToPx
+            bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            marginStart = 12.dpToPx
+            topMargin = 10.dpToPx
         }
     }
 

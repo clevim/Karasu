@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.library.filter
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +14,7 @@ import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.databinding.FilterTagGroupBinding
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import karasu.util.lang.getString
 
 class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout
@@ -55,6 +58,33 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FilterTagGroupBinding.bind(this)
+        if (ink) {
+            background = inkBorder
+            buttons.forEach { it.background = null }
+        }
+    }
+
+    // Design A: an outlined pill, ringed in red while one of its choices is on. No fill.
+    private val ink = context.isInkStyle()
+    private val inkBorder by lazy {
+        GradientDrawable().apply {
+            cornerRadius = 16.dpToPx.toFloat()
+            setColor(Color.TRANSPARENT)
+        }
+    }
+
+    private fun inkPaint() {
+        if (!ink) return
+        val on = isActivated
+        inkBorder.setStroke(
+            1.dpToPx,
+            context.getResourceColor(if (on) R.attr.colorPrimary else R.attr.colorOutlineVariant),
+        )
+        buttons.forEach {
+            it.setTextColor(
+                context.getResourceColor(if (on) R.attr.colorOnBackground else R.attr.colorOnSurfaceVariant),
+            )
+        }
     }
 
     fun nameOf(index: Int): String? = buttons.getOrNull(index)?.text as? String
@@ -87,6 +117,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
         buttons.forEachIndexed { index, textView ->
             textView.setOnClickListener { toggleButton(index) }
         }
+        inkPaint()
     }
 
     var state: Int
@@ -110,6 +141,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
             buttons[i].setTextColor(context.getResourceColor(R.attr.colorOnBackground))
         }
         for (i in 0 until (itemCount - 1)) separators[i].isVisible = true
+        inkPaint()
     }
 
     private fun toggleButton(index: Int, callBack: Boolean = true) {
@@ -142,6 +174,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
                 if (binding.firstButton.isActivated) index else -1,
                 callBack,
             )
+            inkPaint()
             return
         }
         val mainButton = buttons[index]
@@ -172,6 +205,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
                 },
             ),
         )
+        inkPaint()
     }
 }
 
