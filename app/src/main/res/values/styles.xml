@@ -375,6 +375,8 @@
 
     <style name="Widget.Karasu.Sumi.BottomNavigationView" parent="Widget.Tachiyomi.BottomNavigationView">
         <item name="android:background">@drawable/ink_nav_background</item>
+        <!-- Keep the sheet's own colour: a Material backgroundTint would paint over the drawable. -->
+        <item name="backgroundTint">@null</item>
     </style>
 
     <style name="Widget.Tachiyomi.NavigationRail" parent="Widget.Material3.NavigationRailView">

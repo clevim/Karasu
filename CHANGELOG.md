@@ -16,6 +16,9 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ### Changes
 - Dialogs under the Sumi theme sit on the raised ink surface, with Mincho titles; settings group headers use the theme's title face
+- New logo: the crow before the sun, on the launcher icon, the alternate icons and the themed (monochrome) icon
+- The logo on onboarding, About and the "more" menu follows the theme's colours
+- Under Sumi: unread/download counts are hanko seals, library covers give slightly under a finger, and section titles (library categories, recents, series details, chapter transitions, release calendar and details, update errors) use Mincho; stats numbers use the display face; the bottom bar is a sheet with rounded top corners
 - The Compose theme is read once per screen instead of on every recomposition, including inside list items
 - The default user agent follows the installed WebView's Chrome version (Chrome 149 at least) instead of a fixed Chrome 135, so it never falls behind. Leave the setting empty for this; a user agent of your own is kept (from Mihon)
 - WebViews send client hints that agree with their user agent, as Chrome does, instead of naming "Android WebView" next to a Chrome user agent (from Mihon)
