@@ -1,5 +1,10 @@
 package eu.kanade.tachiyomi.ui.bookmarks
 
+import karasu.presentation.theme.inkTitleSmall
+import karasu.presentation.theme.LocalInkStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import android.app.Activity
 import android.os.Bundle
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -65,6 +70,7 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
     @Composable
     override fun ScreenContent() {
         LaunchedEffect(Unit) { reload() }
+        val ink = LocalInkStyle.current
 
         LazyVerticalGrid(
             columns = GridCells.Adaptive(112.dp),
@@ -93,10 +99,22 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
                 key = { "${it.bookmark.mangaId}|${it.bookmark.chapterUrl}|${it.bookmark.page}" },
             ) { entry ->
                 Column(
-                    modifier = Modifier.combinedClickable(
-                        onClick = { open(entry) },
-                        onLongClick = { edit(entry) },
-                    ),
+                    modifier = Modifier
+                        .then(
+                            // Design A: each saved page is a small raised card.
+                            if (ink) {
+                                Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .combinedClickable(
+                            onClick = { open(entry) },
+                            onLongClick = { edit(entry) },
+                        )
+                        .then(if (ink) Modifier.padding(8.dp) else Modifier),
                 ) {
                     val picture = pageBookmarks.thumbnail(entry.bookmark)
                     MangaCover(
@@ -105,7 +123,8 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
                     )
                     Text(
                         text = entry.manga.title,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (ink) MaterialTheme.typography.inkTitleSmall else MaterialTheme.typography.labelLarge,
+                        modifier = if (ink) Modifier.padding(top = 6.dp) else Modifier,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
