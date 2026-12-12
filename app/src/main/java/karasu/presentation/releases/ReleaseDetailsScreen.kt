@@ -1,6 +1,7 @@
 package karasu.presentation.releases
 
 import android.text.format.DateFormat
+import karasu.presentation.component.ink.InkBrushLoading
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,7 +144,7 @@ fun ReleaseDetailsScreen(
             }
             if (loading) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { InkBrushLoading() }
                 }
             } else if (failed) {
                 item { Note(stringResource(MR.strings.releases_details_failed)) }

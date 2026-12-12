@@ -1,13 +1,13 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
 import android.view.Gravity
+import karasu.presentation.component.ink.InkBrushLoading
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatTextView
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.isNotEmpty
@@ -111,7 +111,7 @@ class WebtoonTransitionHolder(
             layoutParams = FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
-                KarasuTheme { CircularProgressIndicator() }
+                KarasuTheme { InkBrushLoading() }
             }
         }
 

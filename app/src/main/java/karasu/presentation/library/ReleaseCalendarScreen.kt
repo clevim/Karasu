@@ -1,6 +1,7 @@
 package karasu.presentation.library
 
 import androidx.compose.foundation.layout.Arrangement
+import karasu.presentation.component.ink.InkBrushLoading
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,7 +130,7 @@ fun ReleaseCalendarScreen(
     ) { innerPadding ->
         if (schedule == null || calendar == null || month == null) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                InkBrushLoading()
             }
             return@KarasuScaffold
         }
