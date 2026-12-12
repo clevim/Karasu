@@ -50,11 +50,20 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
         super.onViewCreated(view, savedInstanceState)
         listView.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         if (view.context.isInkStyle()) listView.addItemDecoration(
-            InkGroupCards(view.context) { list, position ->
+            InkGroupCards(
+                view.context,
+                endsGroup = { list, position ->
+                    val prefs = list.adapter as? PreferenceGroupAdapter
+                    prefs != null && position in 0 until prefs.itemCount && prefs.getItem(position)?.key in inkGroupEnds
+                },
+            ) { list, position ->
                 (list.adapter as? PreferenceGroupAdapter)?.getItem(position) is PreferenceCategory
             },
         )
     }
+
+    /** Keys of rows that close their card in Sumi, for a screen of rows with no titles between them. */
+    protected open val inkGroupEnds: Set<String> = emptySet()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {
         val view = super.onCreateView(inflater, container, savedInstanceState)

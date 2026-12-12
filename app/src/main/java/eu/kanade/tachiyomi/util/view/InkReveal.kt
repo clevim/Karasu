@@ -86,6 +86,23 @@ object InkReveal {
         }
     }
 
+    /** A menu: a blot opens at the top end corner, where its button is, and spreads into the card. */
+    fun menu(card: View, content: View?) {
+        val radius = 24.dpToPx.toFloat()
+        val seed = 40.dpToPx.toFloat()
+        val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        animate(card, content, null, true, {}) { w, h, p, path, rect ->
+            // The width leads and the height follows, so the ink runs down from the corner.
+            val ww = seed + (w - seed) * spring(p)
+            val hh = seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f))
+            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+            if (rtl) rect.set(0f, 0f, ww, hh) else rect.set(w - ww, 0f, w, hh)
+            path.reset()
+            if (ww >= 2f && hh >= 2f) path.addRoundRect(rect, r, r, Path.Direction.CW)
+            r
+        }
+    }
+
     private fun animate(
         view: View,
         content: View?,

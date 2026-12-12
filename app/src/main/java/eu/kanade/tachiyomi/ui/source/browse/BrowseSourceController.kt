@@ -41,6 +41,10 @@ import eu.kanade.tachiyomi.ui.source.BulkAddMode
 import eu.kanade.tachiyomi.util.addToLibrary
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import android.graphics.drawable.GradientDrawable
+import android.graphics.Color
+import android.content.res.ColorStateList
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.BrowseSourceControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -301,6 +305,7 @@ open class BrowseSourceController(bundle: Bundle) :
             binding.btnGroupFilter.isChecked = isFiltered()
         }
         updatePopLatestIcons()
+        if (view.context.isInkStyle()) applyInkBar()
 
         activityBinding?.appBar?.y = 0f
         activityBinding?.appBar?.updateAppBarAfterY(recycler)
@@ -923,6 +928,35 @@ open class BrowseSourceController(bundle: Bundle) :
         presenter.filtersChanged = false
 
         presenter.restartPager("")
+    }
+
+    /**
+     * Sumi: the bar is the same raised hairline pill as the bottom navigation. The chosen button
+     * is marked by its red ink alone, with no filled block behind it.
+     */
+    private fun applyInkBar() {
+        val context = binding.root.context
+        binding.floatingBrowseBar.background = GradientDrawable().apply {
+            cornerRadius = 100.dpToPx.toFloat()
+            setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+            setStroke(1.dpToPx, context.getResourceColor(R.attr.colorOutlineVariant))
+        }
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val ink = ColorStateList(
+            states,
+            intArrayOf(
+                context.getResourceColor(R.attr.colorPrimary),
+                context.getResourceColor(R.attr.colorOnSurfaceVariant),
+            ),
+        )
+        listOf(binding.btnGroupPopular, binding.btnGroupLatest, binding.btnGroupFilter).forEach {
+            it.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+            it.strokeWidth = 0
+            it.elevation = 0f
+            it.stateListAnimator = null
+            it.setTextColor(ink)
+            it.iconTint = ink
+        }
     }
 
     private fun updatePopLatestIcons() {

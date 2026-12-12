@@ -151,6 +151,7 @@ class InkGooView(context: Context) : View(context) {
     private var navRight = 0f
     private var xTop = 0f
     private var xBottom = 0f
+    private var navLeaving = false
 
     /** Works out this frame's shape and returns a signature of it, to redraw only on change. */
     private fun compute(): Float {
@@ -163,6 +164,8 @@ class InkGooView(context: Context) : View(context) {
         }
         getLocationOnScreen(loc)
         val nav = navPill()
+        // The bar sliding away (as the list scrolls) pulls the ink back up into the pill.
+        navLeaving = nav != null && nav.first.translationY > 2.dpToPx
         if (nav != null) {
             val (navView, pill) = nav
             navView.getLocationOnScreen(navLoc)
@@ -201,8 +204,8 @@ class InkGooView(context: Context) : View(context) {
         val foot = neckHalf + flare
         val over = !navTop.isNaN() && xTop in (navLeft + foot)..(navRight - foot)
         if (rise >= 1f) {
-            if (attached && (!over || gap > detachGap || gap < 1f)) setAttached(false)
-            if (!attached && over && gap in 2f..attachGap) setAttached(true)
+            if (attached && (!over || navLeaving || gap > detachGap || gap < 1f)) setAttached(false)
+            if (!attached && over && !navLeaving && gap in 2f..attachGap) setAttached(true)
         }
         xBottom = xTop.coerceIn(navLeft + foot, max(navLeft + foot, navRight - foot))
         top = drawn.top

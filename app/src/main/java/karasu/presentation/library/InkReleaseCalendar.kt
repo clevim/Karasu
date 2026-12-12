@@ -22,6 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,66 +100,84 @@ internal fun InkReleaseCalendar(
         }
 
         if (monthView) {
-            item(key = "month") { MonthGrid(month = month, onMangaClick = onMangaClick) }
+            item(key = "month") {
+                Column(Modifier.inkItem()) {
+                    MonthGrid(month = month, onMangaClick = onMangaClick)
+                }
+            }
         } else {
             item(key = "week") {
-                WeekStrip(days = weekDays) { day ->
-                    // The day's place on the thread: summary, week, maybe the hero, then the thread.
-                    val index = if (day.date == today) 2 else 3
-                    scope.launch { listState.animateScrollToItem(index) }
+                Column(Modifier.inkItem()) {
+                    WeekStrip(days = weekDays) { day ->
+                        // The day's place on the thread: summary, week, maybe the hero, then the thread.
+                        val index = if (day.date == today) 2 else 3
+                        scope.launch { listState.animateScrollToItem(index) }
+                    }
                 }
             }
             if (todayCount > 0) {
                 item(key = "today") {
-                    TodayHero(
-                        arrived = schedule.arrived,
-                        releases = todayDay?.releases.orEmpty(),
+                    Column(Modifier.inkItem()) {
+                        TodayHero(
+                            arrived = schedule.arrived,
+                            releases = todayDay?.releases.orEmpty(),
+                            onMangaClick = onMangaClick,
+                        )
+                    }
+                }
+            }
+            item(key = "thread") {
+                Column(Modifier.inkItem()) {
+                    InkThread(
+                        days = calendar.days.filter { it.date != today || todayCount == 0 },
                         onMangaClick = onMangaClick,
                     )
                 }
             }
-            item(key = "thread") {
-                InkThread(
-                    days = calendar.days.filter { it.date != today || todayCount == 0 },
-                    onMangaClick = onMangaClick,
-                )
-            }
             if (calendar.later.isNotEmpty()) {
                 item(key = "later") {
-                    SectionHeader(title = stringResource(MR.strings.release_calendar_later))
-                    CoverRow(releases = calendar.later, onMangaClick = onMangaClick)
+                    Column(Modifier.inkItem()) {
+                        SectionHeader(title = stringResource(MR.strings.release_calendar_later))
+                        CoverRow(releases = calendar.later, onMangaClick = onMangaClick)
+                    }
                 }
             }
         }
 
         if (schedule.onHiatus.isNotEmpty()) {
             item(key = "hiatus") {
-                FoldCard(
-                    title = stringResource(MR.strings.release_calendar_hiatus),
-                    summary = stringResource(MR.strings.release_calendar_hiatus_summary),
-                    manga = schedule.onHiatus,
-                    onMangaClick = onMangaClick,
-                )
+                Column(Modifier.inkItem()) {
+                    FoldCard(
+                        title = stringResource(MR.strings.release_calendar_hiatus),
+                        summary = stringResource(MR.strings.release_calendar_hiatus_summary),
+                        manga = schedule.onHiatus,
+                        onMangaClick = onMangaClick,
+                    )
+                }
             }
         }
         if (schedule.stalled.isNotEmpty()) {
             item(key = "stalled") {
-                FoldCard(
-                    title = stringResource(MR.strings.release_calendar_stalled),
-                    summary = stringResource(MR.strings.release_calendar_stalled_summary),
-                    manga = schedule.stalled.map { it.manga },
-                    onMangaClick = onMangaClick,
-                )
+                Column(Modifier.inkItem()) {
+                    FoldCard(
+                        title = stringResource(MR.strings.release_calendar_stalled),
+                        summary = stringResource(MR.strings.release_calendar_stalled_summary),
+                        manga = schedule.stalled.map { it.manga },
+                        onMangaClick = onMangaClick,
+                    )
+                }
             }
         }
         if (schedule.unknown.isNotEmpty()) {
             item(key = "unknown") {
-                FoldCard(
-                    title = stringResource(MR.strings.release_calendar_unknown),
-                    summary = stringResource(MR.strings.release_calendar_unknown_summary),
-                    manga = schedule.unknown,
-                    onMangaClick = onMangaClick,
-                )
+                Column(Modifier.inkItem()) {
+                    FoldCard(
+                        title = stringResource(MR.strings.release_calendar_unknown),
+                        summary = stringResource(MR.strings.release_calendar_unknown_summary),
+                        manga = schedule.unknown,
+                        onMangaClick = onMangaClick,
+                    )
+                }
             }
         }
     }
@@ -387,11 +411,12 @@ private fun EmptyDays(days: List<ReleaseDay>) {
     val names = if (first == last) {
         first.label().substringBefore(',')
     } else {
+        // Day names as they read inside a sentence ("de hoje a sexta-feira"), then the first letter up.
         stringResource(
             MR.strings.release_calendar_days_range,
-            first.label().substringBefore(','),
-            last.label().substringBefore(','),
-        )
+            first.dayName(),
+            last.dayName(),
+        ).replaceFirstChar { it.titlecase(Locale.getDefault()) }
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -563,3 +588,21 @@ private fun FoldCard(title: String, summary: String, manga: List<Manga>, onManga
         }
     }
 }
+
+/** Today, tomorrow or the weekday, in the case the language uses inside a sentence. */
+@Composable
+private fun LocalDate.dayName(): String {
+    val today = LocalDate.now()
+    return when (this) {
+        today -> stringResource(MR.strings.today).lowercase(Locale.getDefault())
+        today.plusDays(1) -> stringResource(MR.strings.tomorrow).lowercase(Locale.getDefault())
+        else -> dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    }
+}
+
+/** Items that come and go when the view changes (week to month) fade and slide into place. */
+private fun LazyItemScope.inkItem(): Modifier = Modifier.animateItem(
+    fadeInSpec = tween(durationMillis = 260, delayMillis = 60),
+    placementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+    fadeOutSpec = tween(durationMillis = 140),
+)

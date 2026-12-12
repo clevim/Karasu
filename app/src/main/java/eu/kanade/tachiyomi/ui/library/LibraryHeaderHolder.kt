@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.util.view.setText
 import eu.kanade.tachiyomi.util.view.text
@@ -54,6 +55,8 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
         get() = (adapter.getItem(flexibleAdapterPosition) as? LibraryHeaderItem)?.category
 
     init {
+        // Design A: the shelf sits on the page itself, so its category lines take no square of colour.
+        if (view.context.isInkStyle()) binding.mainHeaderLayout.background = null
         binding.categoryHeaderLayout.setOnClickListener {
             if (!locked) toggleCategory()
             locked = false

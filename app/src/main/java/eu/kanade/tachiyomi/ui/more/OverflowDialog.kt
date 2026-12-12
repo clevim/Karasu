@@ -24,6 +24,9 @@ import eu.kanade.tachiyomi.util.lang.withSubtitle
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import androidx.core.view.doOnPreDraw
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.InkReveal
 import uy.kohesive.injekt.injectLazy
 import android.R as AR
 
@@ -31,17 +34,28 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
 
     val binding = TachiOverflowLayoutBinding.inflate(activity.layoutInflater, null, false)
     val preferences: PreferencesHelper by injectLazy()
+    private val inkStyle = activity.isInkStyle()
 
     init {
         setContentView(binding.root)
 
         binding.overflowCardView.backgroundTintList = ColorStateList.valueOf(
-            ColorUtils.blendARGB(
-                activity.getResourceColor(R.attr.background),
-                activity.getResourceColor(R.attr.colorSecondary),
-                0.075f,
-            ),
+            if (inkStyle) {
+                // Sumi: the raised ink surface with a hairline, like the other menus and sheets.
+                activity.getResourceColor(R.attr.colorPrimaryVariant)
+            } else {
+                ColorUtils.blendARGB(
+                    activity.getResourceColor(R.attr.background),
+                    activity.getResourceColor(R.attr.colorSecondary),
+                    0.075f,
+                )
+            },
         )
+        if (inkStyle) {
+            binding.overflowCardView.strokeColor = activity.getResourceColor(R.attr.colorOutlineVariant)
+            binding.overflowCardView.strokeWidth = 1.dpToPx
+            window?.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
+        }
         binding.touchOutside.setOnClickListener {
             cancel()
         }
@@ -134,6 +148,14 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             val wic = WindowInsetsControllerCompat(window, window.decorView)
             wic.isAppearanceLightStatusBars = false
             wic.isAppearanceLightNavigationBars = false
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (inkStyle) {
+            val card = binding.overflowCardView
+            card.doOnPreDraw { InkReveal.menu(card, card.getChildAt(0)) }
         }
     }
 

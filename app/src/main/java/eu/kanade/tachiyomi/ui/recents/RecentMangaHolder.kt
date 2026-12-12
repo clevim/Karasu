@@ -218,6 +218,9 @@ class RecentMangaHolder(
                     } else {
                         context.timeSpanFromNow(MR.strings.updated_, item.chapter.date_upload_or_fetch)
                     }
+                } else if (context.isInkStyle()) {
+                    // Sumi: one line. "Fetched" on every row only repeated what the list is.
+                    context.timeSpanFromNow(MR.strings.updated_, item.chapter.date_upload_or_fetch)
                 } else {
                     context.timeSpanFromNow(MR.strings.fetched_, item.chapter.date_fetch) + "\n" +
                         context.timeSpanFromNow(MR.strings.updated_, item.chapter.date_upload_or_fetch)

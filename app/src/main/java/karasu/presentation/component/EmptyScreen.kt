@@ -1,7 +1,17 @@
 package karasu.presentation.component
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -47,17 +57,40 @@ fun EmptyScreen(
 ) = EmptyScreenImpl(
     modifier = modifier,
     image = {
-        Image(
-            modifier = defaultIconModifier,
-            imageVector = image,
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.textHint),
-        )
+        if (LocalContext.current.isInkStyle()) {
+            InkEmblemHead()
+        } else {
+            Image(
+                modifier = defaultIconModifier,
+                imageVector = image,
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.textHint),
+            )
+        }
     },
     message = message,
     actions = { EmptyScreenActions(actions, isTablet) },
     isTablet = isTablet,
 )
+
+/** Design A: an empty screen shows the crow's head on its sun, the emblem cut to a circle, softly. */
+@Composable
+private fun InkEmblemHead() {
+    Box(modifier = Modifier.size(104.dp).alpha(0.9f)) {
+        Image(
+            modifier = Modifier.matchParentSize(),
+            painter = painterResource(R.drawable.karasu_emblem_head_sun),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+        )
+        Image(
+            modifier = Modifier.matchParentSize(),
+            painter = painterResource(R.drawable.karasu_emblem_head_body),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+        )
+    }
+}
 
 @Composable
 fun EmptyScreen(
@@ -85,12 +118,7 @@ private fun EmptyScreenActions(actions: List<EmptyView.Action>, isTablet: Boolea
     if (isTablet) {
         FlowRow {
             actions.forEach { action ->
-                TextButton(onClick = { action.listener() }) {
-                    Text(
-                        text = stringResource(action.resId),
-                        fontSize = 14.sp,
-                    )
-                }
+                EmptyScreenAction(action)
             }
         }
     } else {
@@ -99,13 +127,30 @@ private fun EmptyScreenActions(actions: List<EmptyView.Action>, isTablet: Boolea
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             actions.forEach { action ->
-                TextButton(onClick = { action.listener() }) {
-                    Text(
-                        text = stringResource(action.resId),
-                        fontSize = 14.sp,
-                    )
-                }
+                EmptyScreenAction(action)
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyScreenAction(action: EmptyView.Action) {
+    if (LocalContext.current.isInkStyle()) {
+        // Design A: a quiet pill in ink with a hairline edge; the red stays for what is new.
+        OutlinedButton(
+            onClick = { action.listener() },
+            shape = CircleShape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        ) {
+            Text(text = stringResource(action.resId), fontSize = 14.sp)
+        }
+    } else {
+        TextButton(onClick = { action.listener() }) {
+            Text(
+                text = stringResource(action.resId),
+                fontSize = 14.sp,
+            )
         }
     }
 }

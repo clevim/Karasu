@@ -197,9 +197,13 @@
         <item name="android:windowExitAnimation">@anim/ink_menu_exit</item>
     </style>
     <style name="Widget.Karasu.Sumi.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/sumi_menu_background</item>
+        <item name="android:popupElevation">2dp</item>
         <item name="android:popupAnimationStyle">@style/Theme.Widget.Animation.InkMenu</item>
     </style>
     <style name="Widget.Karasu.Sumi.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/sumi_menu_background</item>
+        <item name="android:popupElevation">2dp</item>
         <item name="android:popupAnimationStyle">@style/Theme.Widget.Animation.InkMenu</item>
     </style>
 

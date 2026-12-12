@@ -25,6 +25,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.TabbedBottomSheetBinding
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.applyInkWordTabs
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -50,75 +51,15 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
         if (activity.isInkStyle()) inkTabs()
     }
 
-    /**
-     * Design A: the tabs are words, like the bottom bar. The chosen one is set in Mincho and
-     * carries a small red dot under it; the others stay small and muted. No track, no underline.
-     */
+    /** Design A: word tabs with a red dot under the chosen one ([applyInkWordTabs]). */
     private fun inkTabs() {
         val tabs = binding.tabs
-        val context = tabs.context
-        tabs.background = null
-        tabs.tabMode = TabLayout.MODE_SCROLLABLE
-        tabs.tabGravity = TabLayout.GRAVITY_START
         tabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             marginStart = 8.dpToPx
             topMargin = 14.dpToPx
             bottomMargin = 4.dpToPx
         }
-        tabs.setPadding(0, 0, 0, 0)
-        val accent = context.getResourceColor(R.attr.colorPrimary)
-        tabs.setSelectedTabIndicator(InkDotIndicator(accent))
-        tabs.setSelectedTabIndicatorColor(accent)
-        tabs.setSelectedTabIndicatorGravity(TabLayout.INDICATOR_GRAVITY_BOTTOM)
-        tabs.setTabIndicatorFullWidth(false)
-        tabs.setTabTextColors(
-            context.getResourceColor(R.attr.colorOnSurfaceVariant),
-            context.getResourceColor(R.attr.colorOnBackground),
-        )
-        tabs.tabRippleColor = null
-        val mincho = context.themeTypeface(R.attr.karasuDisplayFont)
-        fun styleTabs() {
-            for (i in 0 until tabs.tabCount) {
-                val tab = tabs.getTabAt(i) ?: continue
-                val selected = i == tabs.selectedTabPosition
-                (tab.view as ViewGroup).children.filterIsInstance<TextView>().forEach { text ->
-                    text.isAllCaps = false
-                    text.typeface = if (selected) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                    text.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (selected) 17f else 13f)
-                }
-                tab.view.setPadding(12.dpToPx, 0, 12.dpToPx, 8.dpToPx)
-            }
-        }
-        styleTabs()
-        tabs.addOnTabSelectedListener(
-            object : TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab?) = styleTabs()
-                override fun onTabUnselected(tab: TabLayout.Tab?) = Unit
-                override fun onTabReselected(tab: TabLayout.Tab?) = Unit
-            },
-        )
-    }
-
-    /** The red dot under the chosen tab, centred whatever the width TabLayout gives it. */
-    private class InkDotIndicator(@ColorInt color: Int) : Drawable() {
-        private val size = 5.dpToPx
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-
-        override fun draw(canvas: Canvas) {
-            val r = size / 2f
-            canvas.drawCircle(bounds.exactCenterX(), bounds.bottom - r, r, paint)
-        }
-
-        override fun getIntrinsicHeight() = size
-        override fun setAlpha(alpha: Int) {
-            paint.alpha = alpha
-        }
-        override fun setColorFilter(colorFilter: ColorFilter?) {
-            paint.colorFilter = colorFilter
-        }
-
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity() = PixelFormat.TRANSLUCENT
+        tabs.applyInkWordTabs(scrollable = true)
     }
 
     override fun onStart() {

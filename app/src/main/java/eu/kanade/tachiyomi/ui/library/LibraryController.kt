@@ -477,10 +477,16 @@ open class LibraryController(
     /** Fills the Sumi header from the library, then the "continue" card from the reading history. */
     private fun updateInkHeader(items: List<LibraryItem>) {
         val header = inkHeader ?: return
-        val manga = items.filterIsInstance<LibraryMangaItem>().map { it.manga }.distinctBy { it.manga.id }
+        // Collapsed categories keep their series in a placeholder: count those too, or a library
+        // with every category folded reads "0 series".
+        val hidden = items.filterIsInstance<LibraryPlaceholderItem>()
+            .flatMap { (it.type as? LibraryPlaceholderItem.Type.Hidden)?.hiddenItems.orEmpty() }
+        val manga = (items.filterIsInstance<LibraryMangaItem>() + hidden).map { it.manga }.distinctBy { it.manga.id }
         header.seriesCount = manga.size
         header.newChapters = manga.sumOf { it.unread.coerceAtLeast(0) }
-        header.tabs = if (presenter.categories.size > 1 && presenter.groupType == BY_DEFAULT) {
+        // Categories show one way at a time: as tabs over a single category, or, with "show all
+        // categories" on, as the headers down the list. Never both.
+        header.tabs = if (presenter.categories.size > 1 && presenter.groupType == BY_DEFAULT && !presenter.showAllCategories) {
             presenter.categories.map { category ->
                 InkCategoryTab(
                     order = category.order,

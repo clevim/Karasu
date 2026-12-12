@@ -32,7 +32,13 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         val source = item.source
 
         // Set source name
-        val sourceName = source.name.replaceFirstChar { it.titlecase(Locale.getDefault()) } + " (${item.numberOfItems})"
+        // A source nobody has installed has no name to show, only its number: say so instead.
+        val name = if (item.isUninstalled && source.name == source.id.toString()) {
+            itemView.context.getString(MR.strings.unknown_source)
+        } else {
+            source.name.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        }
+        val sourceName = "$name (${item.numberOfItems})"
         binding.title.text = sourceName
         binding.lang.text = when {
             item.isUninstalled -> itemView.context.getString(MR.strings.source_not_installed)

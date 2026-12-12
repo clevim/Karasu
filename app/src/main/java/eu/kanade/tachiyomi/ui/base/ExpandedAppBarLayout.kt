@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.util.view.backgroundColor
@@ -192,6 +193,10 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         tabsFrameLayout = findViewById(R.id.tabs_frame_layout)
         imageView = findViewById(R.id.big_icon)
         imageLayout = findViewById(R.id.big_icon_layout)
+        // Design A: the Mincho title sits right under the toolbar row, without the empty band above it.
+        if (context.isInkStyle()) {
+            bigTitleView?.updateLayoutParams<MarginLayoutParams> { topMargin = 4.dpToPx }
+        }
         shrinkAppBarIfNeeded(resources.configuration)
     }
 

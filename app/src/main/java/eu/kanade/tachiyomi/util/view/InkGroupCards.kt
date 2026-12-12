@@ -28,6 +28,8 @@ class InkGroupCards(
     context: Context,
     @ColorInt cardColor: Int = context.getResourceColor(R.attr.colorPrimaryVariant),
     private val isActive: (RecyclerView) -> Boolean = { true },
+    /** Ends a card after this position even with no title below it, to split a long run of rows. */
+    private val endsGroup: (RecyclerView, Int) -> Boolean = { _, _ -> false },
     private val isTitle: (RecyclerView, Int) -> Boolean,
 ) : RecyclerView.ItemDecoration() {
 
@@ -48,13 +50,19 @@ class InkGroupCards(
         return isTitle(parent, position)
     }
 
+    private fun isFirst(parent: RecyclerView, position: Int) =
+        isTitleAt(parent, position - 1) || endsGroup(parent, position - 1)
+
+    private fun isLast(parent: RecyclerView, position: Int) =
+        isTitleAt(parent, position + 1) || endsGroup(parent, position)
+
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION || !isActive(parent)) return
         outRect.left = side
         outRect.right = side
         // A little air under each card, before the next title.
-        if (!isTitleAt(parent, position) && isTitleAt(parent, position + 1)) outRect.bottom = gap
+        if (!isTitleAt(parent, position) && isLast(parent, position)) outRect.bottom = gap
     }
 
     override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
@@ -63,8 +71,8 @@ class InkGroupCards(
             val child = parent.getChildAt(i)
             val position = parent.getChildAdapterPosition(child)
             if (position == RecyclerView.NO_POSITION || isTitleAt(parent, position)) continue
-            val first = isTitleAt(parent, position - 1)
-            val last = isTitleAt(parent, position + 1)
+            val first = isFirst(parent, position)
+            val last = isLast(parent, position)
             val top = child.top + child.translationY
             val bottom = child.bottom + child.translationY
             rect.set(child.left.toFloat(), top, child.right.toFloat(), bottom)

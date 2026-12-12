@@ -24,6 +24,7 @@ import karasu.i18n.MR
 import karasu.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator
 import java.net.URI
 import java.net.URISyntaxException
@@ -197,7 +198,8 @@ fun String.addBetaTag(context: Context, useSuperScript: Boolean = true): Spanned
 /** Like [addBetaTag], for what is further from done than beta. */
 fun String.addExperimentalTag(context: Context, useSuperScript: Boolean = true): Spanned {
     val text = context.getString(MR.strings.experimental)
-    val color = context.getResourceColor(R.attr.colorSecondary)
+    // Sumi keeps its red for what needs the eye; a label like this one stays quiet.
+    val color = context.getResourceColor(if (context.isInkStyle()) R.attr.colorOnSurfaceVariant else R.attr.colorSecondary)
     return buildSpannedString {
         append(this@addExperimentalTag)
         val tag: SpannableStringBuilder.() -> Unit = {

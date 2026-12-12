@@ -755,6 +755,8 @@
 
     <!-- Manga details -->
     <string name="about_this_">About this %1$s</string>
+    <string name="about_this_manga">About this manga</string>
+    <string name="unknown_source">Unknown source</string>
     <string name="start_reading">Start reading</string>
     <string name="start_reading_chapter_">Start reading Chapter %1$s</string>
     <string name="continue_reading_chapter_">Continue reading Chapter %1$s</string>

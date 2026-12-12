@@ -76,14 +76,26 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
             sectionText.text =
                 if (item.addedString) itemView.context.getString(MR.strings.fetched_, dateString) else dateString
             if (isInk) {
-                // Sumi: "Today  Sat, 12 Dec" — the day in Mincho, its date small and muted.
-                val date = DateUtils.formatDateTime(
+                // Sumi: "Today  Sat, 12 Dec" — the day in Mincho, its date small and muted. The
+                // header only names the day: "fetched" belongs to the rows, not to the date.
+                sectionText.text = dateString
+                val days = (now - item.date.time) / DateUtils.DAY_IN_MILLIS
+                if (days >= 7) {
+                    // Past a week the relative words are a full date already; one date is enough.
+                    sectionText.text = DateUtils.formatDateTime(
+                        itemView.context,
+                        item.date.time,
+                        DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
+                            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+                    )
+                }
+                val date = if (days >= 7) "" else DateUtils.formatDateTime(
                     itemView.context,
                     item.date.time,
                     DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
                         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR,
                 )
-                if (date != dateString.toString()) {
+                if (date.isNotEmpty() && date != dateString.toString()) {
                     sectionText.text = buildSpannedString {
                         append(sectionText.text)
                         append("  ")

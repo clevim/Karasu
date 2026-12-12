@@ -125,6 +125,9 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab?) {
                     isExpanding = !sheetBehavior.isExpanded()
+                    // Opening from the collapsed pill: show the tapped tab at once, rather than
+                    // sliding over from the other one while the sheet opens.
+                    if (isExpanding && tab != null) binding.pager.setCurrentItem(tab.position, false)
                     if (canExpand) {
                         this@ExtensionBottomSheet.sheetBehavior?.expand()
                     }

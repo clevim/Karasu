@@ -43,6 +43,7 @@ import com.google.android.material.snackbar.Snackbar
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.view.applyInkWordTabs
 import eu.kanade.tachiyomi.data.preference.PreferenceValues
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.BrowseControllerBinding
@@ -453,6 +454,10 @@ class BrowseController :
         sheet.root.outlineProvider = null
         sheet.sheetLayout.background = null
         sheet.sheetLayout.backgroundTintList = null
+        // Word tabs with the red dot, as everywhere else; no grey track or underline.
+        sheet.tabs.applyInkWordTabs(scrollable = false)
+        // Mincho runs wide: at the old size "Migração de fonte" was cut between the icons.
+        sheet.toolbarTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
 
         val goo = InkGooView(context).apply {
             card = card@{

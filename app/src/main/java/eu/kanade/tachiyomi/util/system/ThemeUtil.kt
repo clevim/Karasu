@@ -86,7 +86,10 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
         }
     }
     if (useAmoled) {
-        theme.applyStyle(R.style.ThemeOverlay_Tachiyomi_Amoled, true)
+        val ink = theme.obtainStyledAttributes(intArrayOf(R.attr.karasuInkStyle)).run {
+            getBoolean(0, false).also { recycle() }
+        }
+        theme.applyStyle(if (ink) R.style.ThemeOverlay_Tachiyomi_Amoled_Sumi else R.style.ThemeOverlay_Tachiyomi_Amoled, true)
     }
     return theme
 }

@@ -395,10 +395,11 @@ class MangaHeaderHolder(
                 expand()
             }
         }
-        binding.mangaSummaryLabel.text = itemView.context.getString(
-            MR.strings.about_this_,
-            manga.seriesType(itemView.context),
-        )
+        binding.mangaSummaryLabel.text = when (manga.seriesType()) {
+            // The word for manga is a plural in some languages ("Mangás"), so it gets its own line.
+            Manga.TYPE_MANGA -> itemView.context.getString(MR.strings.about_this_manga)
+            else -> itemView.context.getString(MR.strings.about_this_, manga.seriesType(itemView.context))
+        }
         with(binding.favoriteButton) {
             icon = ContextCompat.getDrawable(
                 itemView.context,
@@ -512,11 +513,15 @@ class MangaHeaderHolder(
         with(binding.mangaSource) {
             val enabledLanguages = presenter.preferences.enabledLanguages().get()
 
+            val stub = presenter.source is SourceManager.StubSource
             text = buildSpannedString {
+                if (stub && presenter.source.name == presenter.source.id.toString()) {
+                    // Nothing knows this source's name, so its bare number would only puzzle.
+                    append(context.getString(MR.strings.source_not_installed))
+                    return@buildSpannedString
+                }
                 append(presenter.source.nameBasedOnEnabledLanguages(enabledLanguages))
-                if (presenter.source is SourceManager.StubSource &&
-                    presenter.source.name != presenter.source.id.toString()
-                ) {
+                if (stub) {
                     scale(0.9f) {
                         append(" (${context.getString(MR.strings.source_not_installed)})")
                     }
@@ -675,21 +680,34 @@ class MangaHeaderHolder(
             it.minimumWidth = 0
             it.cornerRadius = dp(25)
             it.iconPadding = 0
-            it.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            // No padding: with no text, TEXT_START gravity then centres the icon on the disc.
-            it.setPaddingRelative(0, 0, 0, 0)
+            it.iconSize = dp(22)
+            // The icon sits at a fixed inset rather than relying on text gravity with no text,
+            // which left some glyphs off centre on the disc.
+            it.iconGravity = MaterialButton.ICON_GRAVITY_START
+            it.setPaddingRelative(dp(14), 0, 0, 0)
             it.strokeWidth = 1.dpToPx
         }
         b.favoriteButton.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
+        // Web view and share are the same 50dp hairline discs as the buttons beside them.
+        val hairline = context.getResourceColor(R.attr.colorOutlineVariant)
         listOf(b.webviewButton, b.shareButton).forEach {
             it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                width = dp(44)
-                height = dp(44)
-                marginStart = dp(4)
+                width = dp(50)
+                height = dp(50)
+                marginStart = dp(8)
                 marginEnd = 0
             }
-            it.scaleType = ImageView.ScaleType.CENTER
-            it.setPadding(0, 0, 0, 0)
+            it.scaleType = ImageView.ScaleType.FIT_CENTER
+            it.setPadding(dp(14), dp(14), dp(14), dp(14))
+            val disc = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke(1.dpToPx, hairline)
+            }
+            it.background = android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf(context.getResourceColor(R.attr.colorControlHighlight)),
+                disc,
+                GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) },
+            )
         }
 
         with(b.mangaNotes) {

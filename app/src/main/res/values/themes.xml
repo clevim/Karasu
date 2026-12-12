@@ -105,6 +105,16 @@
         <item name="readerBackground">@color/md_black_1000</item>
     </style>
 
+    <!-- Sumi on pure black: the page goes black, but cards, sheets, menus and the ink pills keep
+         their raised paper, or they would vanish into the page. -->
+    <style name="ThemeOverlay.Tachiyomi.Amoled.Sumi" parent="">
+        <item name="colorSurface">@color/md_black_1000</item>
+        <item name="background">@color/md_black_1000</item>
+        <item name="readerBackground">@color/md_black_1000</item>
+        <item name="android:colorBackground">@color/md_black_1000</item>
+        <item name="android:windowBackground">@color/md_black_1000</item>
+    </style>
+
     <style name="Theme.Tachiyomi.FlatLime">
         <item name="colorPrimary">@color/primaryLime</item>
         <item name="colorPrimaryVariant">@color/primaryVariantLime</item>
@@ -303,6 +313,7 @@
         <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
         <item name="karasuInkStyle">true</item>
         <item name="popupMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu</item>
         <item name="actionOverflowMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu.Overflow</item>
         <item name="bottomNavigationStyle">@style/Widget.Karasu.Sumi.BottomNavigationView</item>
         <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme.Sumi</item>

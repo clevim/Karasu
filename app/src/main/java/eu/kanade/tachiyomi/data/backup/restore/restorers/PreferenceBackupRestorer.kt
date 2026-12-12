@@ -50,6 +50,10 @@ class PreferenceBackupRestorer(
     ) {
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
+            // The look of the app belongs to this device: a backup made before the redesign, or on
+            // another phone, would otherwise bring an old theme back.
+            if (key in deviceThemeKeys) return@forEach
+
             // j2k fork differences
             if (key == "library_sorting_mode" && value is StringPreferenceValue &&
                 prefs[key] is Int?
@@ -113,5 +117,14 @@ class PreferenceBackupRestorer(
                 }
             }
         }
+    }
+
+    private companion object {
+        val deviceThemeKeys = setOf(
+            PreferenceKeys.nightMode,
+            PreferenceKeys.lightTheme,
+            PreferenceKeys.darkTheme,
+            PreferenceKeys.themeDarkAmoled,
+        )
     }
 }

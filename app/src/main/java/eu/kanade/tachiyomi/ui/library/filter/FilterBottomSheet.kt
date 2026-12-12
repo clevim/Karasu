@@ -25,6 +25,11 @@ import eu.kanade.tachiyomi.ui.library.LibraryGroup
 import eu.kanade.tachiyomi.ui.library.LibraryMangaItem
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.InkReveal
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import androidx.core.view.updateLayoutParams
+import android.graphics.drawable.GradientDrawable
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.withIOContext
@@ -113,6 +118,23 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     private var libraryRecycler: View? = null
     var controller: LibraryController? = null
     private var bottomBarHeight = 0
+    private val inkStyle = context.isInkStyle()
+    private var lastState = BottomSheetBehavior.STATE_HIDDEN
+
+    /** Sumi: a raised ink card with a hairline, as wide as the bottom pill, in place of the flat sheet. */
+    private fun inkShape() {
+        val radius = 28.dpToPx.toFloat()
+        background = GradientDrawable().apply {
+            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+            setStroke(1.dpToPx, context.getResourceColor(R.attr.colorOutlineVariant))
+        }
+        elevation = 0f
+        updateLayoutParams<MarginLayoutParams> {
+            marginStart = 16.dpToPx
+            marginEnd = 16.dpToPx
+        }
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -125,6 +147,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         fullFilterButton = binding.filterButton
         sheetBehavior = BottomSheetBehavior.from(this)
         sheetBehavior?.isHideable = true
+        if (inkStyle) inkShape()
         this.controller = controller
         libraryRecycler = controller.binding.libraryGridRecycler.recycler
         libraryRecycler?.post {
@@ -142,6 +165,13 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                 }
 
                 override fun onStateChanged(p0: View, state: Int) {
+                    // Sumi: coming out of hiding, the sheet rises as ink instead of sliding in whole.
+                    if (inkStyle && lastState == BottomSheetBehavior.STATE_HIDDEN &&
+                        state != BottomSheetBehavior.STATE_HIDDEN
+                    ) {
+                        InkReveal.sheet(this@FilterBottomSheet, binding.root.getChildAt(0), null, opening = true)
+                    }
+                    lastState = state
                     this@FilterBottomSheet.controller?.updateFilterSheetY()
                     (this@FilterBottomSheet.controller?.activity as? MainActivity)?.reEnableBackPressedCallBack()
                     stateChanged(state)

@@ -89,6 +89,7 @@ import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.library.LibraryController
 import eu.kanade.tachiyomi.util.view.inkNavPill
 import eu.kanade.tachiyomi.util.view.isInkStyle
+import com.bluelinelabs.conductor.RouterTransaction
 import eu.kanade.tachiyomi.ui.library.broken.BrokenSourcesController
 import eu.kanade.tachiyomi.ui.library.errors.UpdateErrorsController
 import eu.kanade.tachiyomi.ui.library.calendar.ReleaseCalendarController
@@ -145,6 +146,7 @@ import eu.kanade.tachiyomi.util.view.setMessage
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeInTransaction
+import eu.kanade.tachiyomi.ui.base.controller.InkTabChangeHandler
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlin.collections.set
 import kotlin.math.abs
@@ -1315,7 +1317,14 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     }
 
     private fun setRoot(controller: Controller, id: Int) {
-        router.setRoot(controller.withFadeInTransaction().tag(id.toString()))
+        val transaction = if (isInkStyle()) {
+            RouterTransaction.with(controller)
+                .pushChangeHandler(InkTabChangeHandler())
+                .popChangeHandler(InkTabChangeHandler())
+        } else {
+            controller.withFadeInTransaction()
+        }
+        router.setRoot(transaction.tag(id.toString()))
     }
 
     override fun onPreparePanel(featureId: Int, view: View?, menu: Menu): Boolean {

@@ -42,6 +42,15 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
         setHasOptionsMenu(true)
     }
 
+    // Sumi: the rows sit in small cards of related settings, as in design A.
+    override val inkGroupEnds = setOf(
+        "ink_group_end_library",
+        "ink_group_end_downloads",
+        "ink_group_end_update_errors",
+        "ink_group_end_koreader",
+        "ink_group_end_advanced",
+    )
+
     override fun setupPreferenceScreen(screen: PreferenceScreen) = with(screen) {
         titleRes = MR.strings.settings
 
@@ -64,6 +73,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconRes = R.drawable.ic_library_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.library
+            key = "ink_group_end_library"
             onClick { navigateTo(SettingsLibraryController()) }
         }
         preference {
@@ -82,6 +92,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconRes = R.drawable.ic_file_download_24dp
             iconTint = tintColor
             titleRes = MR.strings.downloads
+            key = "ink_group_end_downloads"
             onClick { navigateTo(SettingsDownloadController()) }
         }
         preference {
@@ -106,6 +117,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconRes = R.drawable.ic_warning_white_24dp
             iconTint = tintColor
             titleRes = MR.strings.update_errors
+            key = "ink_group_end_update_errors"
             onClick { navigateTo(UpdateErrorsController()) }
         }
         preference {
@@ -118,6 +130,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconRes = R.drawable.ic_cloud_24dp
             iconTint = tintColor
             titleRes = MR.strings.koreader
+            key = "ink_group_end_koreader"
             summaryRes = MR.strings.koreader_summary
             onClick { navigateTo(SettingsKoreaderController()) }
         }
@@ -141,6 +154,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             iconRes = R.drawable.ic_code_24dp
             iconTint = tintColor
             titleRes = MR.strings.advanced
+            key = "ink_group_end_advanced"
             onClick { navigateTo(SettingsAdvancedLegacyController()) }
             onLongClick {
                 navigateTo(SettingsAdvancedController())

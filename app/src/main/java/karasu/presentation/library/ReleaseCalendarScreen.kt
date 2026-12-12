@@ -411,7 +411,12 @@ internal fun MonthGrid(month: ReleaseMonth, onMangaClick: (Manga) -> Unit) {
             for (i in 0 until 7) {
                 Text(
                     text = java.time.DayOfWeek.of(if (i == 0) 7 else i).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                    style = MaterialTheme.typography.labelSmall,
+                    // Sumi sets the whole grid in Mincho, so the letters match the numbers.
+                    style = if (LocalInkStyle.current) {
+                        MaterialTheme.typography.inkTitleSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal)
+                    } else {
+                        MaterialTheme.typography.labelSmall
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -449,14 +454,28 @@ private fun RowScope.DayCell(date: LocalDate?, count: Int, selected: Boolean, is
     ) {
         Text(
             text = date?.dayOfMonth?.toString().orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
+            style = if (LocalInkStyle.current) {
+                MaterialTheme.typography.inkTitleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal)
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
             color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
         // Up to three dots; past that the number says it.
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.height(8.dp)) {
             if (count in 1..3) repeat(count) { Dot() }
-            if (count > 3) Text(text = count.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            if (count > 3) {
+                Text(
+                    text = count.toString(),
+                    style = if (LocalInkStyle.current) {
+                        MaterialTheme.typography.inkTitleSmall.copy(fontSize = 10.sp)
+                    } else {
+                        MaterialTheme.typography.labelSmall
+                    },
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }

@@ -159,9 +159,11 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         binding.logoContainer.updateLayoutParams<ConstraintLayout.LayoutParams> {
             width = 44.dpToPx
             height = 44.dpToPx
-            bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+            // Untracked rows are one line tall: the disc centres on them. Tracked rows grow
+            // downward, so the disc stays level with the title line (16dp padding, about 52dp).
+            bottomToBottom = if (tracking) ConstraintLayout.LayoutParams.UNSET else R.id.status_container
             marginStart = 12.dpToPx
-            topMargin = 10.dpToPx
+            topMargin = if (tracking) 4.dpToPx else 0
         }
     }
 

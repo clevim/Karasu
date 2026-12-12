@@ -131,6 +131,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             val tile = GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
                 setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+                setStroke(1.dpToPx, context.getResourceColor(R.attr.colorOutlineVariant))
             }
             // The ripple is masked by the tile itself, so it keeps the rounded corners.
             background = RippleDrawable(
@@ -180,6 +181,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         }
         with(binding.sourceLatest) {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(context.getResourceColor(R.attr.colorOnSurfaceVariant))
             minWidth = 0
             minimumWidth = 0
             insetTop = 0
