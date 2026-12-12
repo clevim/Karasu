@@ -262,6 +262,9 @@ class ReaderInkMenu(
         nav.pageSeekbar.trackActiveTintList = ColorStateList.valueOf(accent)
         nav.pageSeekbar.trackInactiveTintList = ColorStateList.valueOf(context.getResourceColor(R.attr.colorOutlineVariant))
         nav.pageSeekbar.thumbTintList = ColorStateList.valueOf(ink)
+        // Design A steps through chapters with chevrons, not skip icons.
+        nav.leftChapter.setImageResource(R.drawable.ic_chevron_left_24dp)
+        nav.rightChapter.setImageResource(R.drawable.ic_chevron_right_24dp)
         listOf(nav.leftChapter, nav.rightChapter).forEach {
             it.imageTintList = ColorStateList.valueOf(ink)
         }

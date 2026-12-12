@@ -676,7 +676,8 @@ class MangaHeaderHolder(
             it.cornerRadius = dp(25)
             it.iconPadding = 0
             it.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            it.setPaddingRelative(dp(13), 0, 0, 0)
+            // No padding: with no text, TEXT_START gravity then centres the icon on the disc.
+            it.setPaddingRelative(0, 0, 0, 0)
             it.strokeWidth = 1.dpToPx
         }
         b.favoriteButton.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
