@@ -16,20 +16,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import karasu.presentation.component.ink.InkBrushLoading
 
 // REF: https://gist.github.com/mmolosay/584ce5c47567cb66228b76ef98c3c4e4
 
@@ -88,12 +86,7 @@ private fun LoadingContent(
             ),
         ),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            color = LocalContentColor.current,
-            strokeWidth = 1.5f.dp,
-            strokeCap = StrokeCap.Round,
-        )
+        InkBrushLoading(size = 18.dp, color = LocalContentColor.current)
     }
 }
 

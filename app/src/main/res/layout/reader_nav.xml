@@ -17,15 +17,13 @@
     android:layoutDirection="ltr"
     android:orientation="horizontal">
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
+    <eu.kanade.tachiyomi.widget.InkBrushLoadingView
+        android:padding="10dp"
         android:id="@+id/left_progress"
-        app:indicatorSize="16dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/reader_seekbar"
-        app:trackThickness="3dp"
-        android:indeterminate="true"
         android:visibility="gone"
         android:layout_width="40dp"
         android:layout_height="40dp"
@@ -105,15 +103,13 @@
         app:tint="?actionBarTintColor"
         app:srcCompat="@drawable/ic_skip_next_24" />
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
+    <eu.kanade.tachiyomi.widget.InkBrushLoadingView
+        android:padding="10dp"
         android:id="@+id/right_progress"
-        app:indicatorSize="16dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@id/reader_seekbar"
-        app:trackThickness="3dp"
-        android:indeterminate="true"
         android:visibility="gone"
         android:layout_width="40dp"
         android:layout_height="40dp"

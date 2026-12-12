@@ -25,11 +25,10 @@
             android:alpha="0.75"
             android:background="?attr/colorSurface" />
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="center"
-            android:indeterminate="true" />
+        <eu.kanade.tachiyomi.widget.InkBrushLoadingView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center" />
 
     </FrameLayout>
 

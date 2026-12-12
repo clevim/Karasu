@@ -1,23 +1,19 @@
 package karasu.presentation.extension.repo.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import karasu.presentation.theme.LocalInkStyle
-import karasu.presentation.theme.inkTitleSmall
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,7 +35,10 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.util.compose.textHint
 import karasu.domain.extension.repo.model.ExtensionRepo
 import karasu.presentation.component.Gap
+import karasu.presentation.component.ink.InkBrushLoading
+import karasu.presentation.theme.LocalInkStyle
 import karasu.presentation.theme.Size
+import karasu.presentation.theme.inkTitleSmall
 
 // TODO: Redesign
 // - Edit
@@ -175,9 +175,7 @@ fun ExtensionRepoInput(
                     tint = MaterialTheme.colorScheme.secondary,
                 )
             else
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                InkBrushLoading(size = 24.dp)
         }
     }
 }

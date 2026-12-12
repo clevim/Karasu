@@ -107,11 +107,10 @@
             app:layout_constraintTop_toBottomOf="@id/title_layout"
             app:layout_constraintBottom_toTopOf="@id/text_input_layout"
             android:layout_height="wrap_content">
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <eu.kanade.tachiyomi.widget.InkBrushLoadingView
                 android:id="@+id/search_progress"
-                android:indeterminate="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_gravity="center"
                 android:layout_marginTop="32dp"
                 android:layout_marginBottom="32dp"

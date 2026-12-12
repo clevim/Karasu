@@ -125,13 +125,10 @@
                 android:textSize="13sp"
                 tools:text="Sample name" />
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <eu.kanade.tachiyomi.widget.InkBrushLoadingView
                 android:id="@+id/progress"
-                app:indicatorSize="16dp"
-                app:trackThickness="3dp"
-                android:indeterminate="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_gravity="center"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
