@@ -246,4 +246,8 @@
         <item quantity="one">%d obra</item>
         <item quantity="other">%d obras</item>
     </plurals>
+    <plurals name="ink_new_chapters_count">
+        <item quantity="one">%d capítulo novo</item>
+        <item quantity="other">%d capítulos novos</item>
+    </plurals>
 </resources>

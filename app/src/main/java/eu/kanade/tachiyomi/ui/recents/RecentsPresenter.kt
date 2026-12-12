@@ -79,6 +79,12 @@ class RecentsPresenter(
 
     var finished = false
     private var shouldMoveToTop = false
+    /** How many new chapters the grouped view found, and whose, for the Sumi summary card. */
+    var newChaptersTotal = 0
+        private set
+    var newChaptersManga: List<Manga> = emptyList()
+        private set
+
     var viewType: RecentsViewType = RecentsViewType.valueOf(uiPreferences.recentsViewType().get())
         private set
     var groupHistory: GroupType = preferences.groupChaptersHistory().get()
@@ -367,9 +373,11 @@ class RecentsPresenter(
             }
         }
         val newItems = if (query.isEmpty() && !isUngrouped) {
+            val newChapterPairs = pairs.filter { it.first.history.id == null && it.first.chapter.id != null }
+            newChaptersTotal = newChapterPairs.sumOf { 1 + it.first.extraChapters.size }
+            newChaptersManga = newChapterPairs.map { it.first.manga }.distinctBy { it.id }
             val nChaptersItems =
-                pairs.asSequence()
-                    .filter { it.first.history.id == null && it.first.chapter.id != null }
+                newChapterPairs.asSequence()
                     .sortedWith { f1, f2 ->
                         if (abs(f1.second.date_fetch - f2.second.date_fetch) <=
                             TimeUnit.HOURS.toMillis(12)

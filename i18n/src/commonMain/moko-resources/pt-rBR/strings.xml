@@ -1636,4 +1636,7 @@
     <string name="ink_continue_chapter">Continuar · cap. %1$s</string>
     <string name="ink_start_chapter">Começar · cap. %1$s</string>
     <string name="ink_your_note">Sua nota</string>
+    <string name="ink_recents_title">Diário</string>
+    <string name="ink_recents_subtitle">O que você leu e o que chegou</string>
+    <string name="ink_titles_and_more">%1$s e mais %2$d</string>
 </resources>

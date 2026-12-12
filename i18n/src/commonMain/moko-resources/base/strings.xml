@@ -1732,4 +1732,7 @@
     <string name="ink_continue_chapter">Continue · ch. %1$s</string>
     <string name="ink_start_chapter">Start · ch. %1$s</string>
     <string name="ink_your_note">Your note</string>
+    <string name="ink_recents_title">Journal</string>
+    <string name="ink_recents_subtitle">What you read and what arrived</string>
+    <string name="ink_titles_and_more">%1$s and %2$d more</string>
 </resources>

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -48,6 +49,16 @@ class RecentMangaHolder(
 
     private val isUpdates get() = adapter.viewType.isUpdates
     private val isSmallUpdates get() = isUpdates && !adapter.showUpdatedTime
+
+    private val isInk = itemView.context.isInkStyle()
+
+    /** What the Sumi journal's dot shows for this row; read by [RecentsInkTimeline]. */
+    var inkDotState = INK_DOT_NONE
+        private set
+
+    /** The cover's vertical middle within the row, where the journal's dot sits. */
+    val inkDotCenterY: Int
+        get() = binding.frontView.top + binding.mainView.top + binding.cardLayout.top + binding.cardLayout.height / 2
 
     init {
         binding.cardLayout.setOnClickListener { adapter.delegate.onCoverClick(flexibleAdapterPosition) }
@@ -112,8 +123,18 @@ class RecentMangaHolder(
         } && !item.mch.manga.isLocal()
 
         binding.cardLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = (if (isSmallUpdates) 40 else 80).dpToPx
-            width = (if (isSmallUpdates) 40 else 60).dpToPx
+            height = (if (isSmallUpdates) 40 else if (isInk) 58 else 80).dpToPx
+            width = (if (isSmallUpdates || isInk) 40 else 60).dpToPx
+            // Sumi: the covers hang off the journal's rail, which runs at 20dp.
+            marginStart = (if (isInk) 35 else 12).dpToPx
+        }
+        if (isInk) binding.card.radius = 7.dpToPx.toFloat()
+        inkDotState = when {
+            item.mch.manga.id == null -> INK_DOT_NONE
+            item.chapter.read -> INK_DOT_READ
+            item.chapter.last_page_read > 0 -> INK_DOT_READING
+            item.mch.history.id != null -> INK_DOT_READ
+            else -> INK_DOT_NEW
         }
         listOf(binding.title, binding.subtitle).forEach {
             it.updateLayoutParams<ConstraintLayout.LayoutParams> {
@@ -141,7 +162,7 @@ class RecentMangaHolder(
                 topMargin = 0
             }
         }
-        val freeformCovers = !isSmallUpdates && !adapter.uniformCovers
+        val freeformCovers = !isSmallUpdates && !adapter.uniformCovers && !isInk
         with(binding.coverThumbnail) {
             adjustViewBounds = freeformCovers
             scaleType = if (!freeformCovers) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
@@ -498,5 +519,12 @@ class RecentMangaHolder(
 
     override fun getRearEndView(): View? {
         return if (chapterId == -1L) null else binding.endView
+    }
+
+    companion object {
+        const val INK_DOT_NONE = 0
+        const val INK_DOT_NEW = 1
+        const val INK_DOT_READING = 2
+        const val INK_DOT_READ = 3
     }
 }
