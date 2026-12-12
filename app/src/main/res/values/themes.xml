@@ -302,6 +302,8 @@
         <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
         <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
         <item name="karasuInkStyle">true</item>
+        <item name="popupMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu.Overflow</item>
         <item name="bottomNavigationStyle">@style/Widget.Karasu.Sumi.BottomNavigationView</item>
         <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme.Sumi</item>
         <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Karasu.Sumi.TitleLarge</item>

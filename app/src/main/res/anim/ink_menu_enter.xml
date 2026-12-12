@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sumi: the menu flows out of the button's corner and settles, the words showing once it has. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <scale
+        android:duration="320"
+        android:fromXScale="0.2"
+        android:fromYScale="0.12"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:pivotX="100%"
+        android:pivotY="0%"
+        android:toXScale="1"
+        android:toYScale="1" />
+    <alpha
+        android:duration="140"
+        android:fromAlpha="0"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:toAlpha="1" />
+</set>

@@ -191,6 +191,18 @@
         <item name="android:windowAnimationStyle">@style/Theme.Widget.Animation.Static</item>
     </style>
 
+    <!-- Sumi: menus flow out of the corner of the button that opened them. -->
+    <style name="Theme.Widget.Animation.InkMenu" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/ink_menu_enter</item>
+        <item name="android:windowExitAnimation">@anim/ink_menu_exit</item>
+    </style>
+    <style name="Widget.Karasu.Sumi.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupAnimationStyle">@style/Theme.Widget.Animation.InkMenu</item>
+    </style>
+    <style name="Widget.Karasu.Sumi.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupAnimationStyle">@style/Theme.Widget.Animation.InkMenu</item>
+    </style>
+
     <!-- Sumi: the ink draws the window in itself (InkReveal), so the window only fades out. -->
     <style name="Theme.Widget.Animation.Ink" parent="android:Animation">
         <item name="android:windowEnterAnimation">@null</item>
