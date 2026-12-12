@@ -71,6 +71,16 @@
         <item name="switchPreferenceCompatStyle">@style/Widget.Tachiyomi.SwitchPreferenceCompat</item>
     </style>
 
+    <!-- Sumi: preference group titles in the Mincho title face, in the accent colour. -->
+    <style name="Tachiyomi.PreferenceTheme.Sumi" parent="Tachiyomi.PreferenceTheme">
+        <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.Karasu.Sumi.PreferenceCategory</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Sumi.PreferenceCategory" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+    </style>
+
     <style name="Widget.Tachiyomi.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
         <item name="widgetLayout">@layout/preference_widget_material_switch</item>
     </style>

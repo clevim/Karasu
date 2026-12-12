@@ -26,7 +26,9 @@ import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.roundToTwoDecimal
 import eu.kanade.tachiyomi.util.view.compatToolTipText
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.scrollViewWith
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlin.math.roundToInt
 import karasu.i18n.MR
@@ -50,6 +52,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         scrollViewWith(binding.statsScrollView, true)
+        applyInkNumbers()
         handleGeneralStats()
         if (mangaDistinct.isNotEmpty()) {
             binding.viewDetailLayout.setOnClickListener {
@@ -58,6 +61,20 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
             handleStatusDistribution()
         }
         if (scoresList.isNotEmpty()) handleScoreDistribution()
+    }
+
+    /** Under the ink (Sumi) theme, the big numbers use the theme's display face. */
+    private fun applyInkNumbers() {
+        val context = binding.root.context
+        if (!context.isInkStyle()) return
+        val face = context.themeTypeface(R.attr.karasuDisplayFont) ?: return
+        with(binding) {
+            listOf(
+                statsTotalMangaText, statsTotalChaptersText, statsChaptersReadText, statsMangaMeanScoreText,
+                statsTrackedMangaText, statsGlobalUpdateMangaText, statsChaptersDownloadedText,
+                statsReadDurationText, statsMangaLocalText, statsTotalTagsText, statsSourcesText, statsTrackersText,
+            ).forEach { it.typeface = face }
+        }
     }
 
     private fun handleGeneralStats() {
