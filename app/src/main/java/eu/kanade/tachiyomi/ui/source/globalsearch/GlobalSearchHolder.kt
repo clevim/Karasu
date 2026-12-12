@@ -2,7 +2,14 @@ package eu.kanade.tachiyomi.ui.source.globalsearch
 
 import android.annotation.SuppressLint
 import android.view.View
+import android.content.res.ColorStateList
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import eu.kanade.tachiyomi.databinding.SourceGlobalSearchControllerCardBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.LocalSource
@@ -33,6 +40,7 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
         binding.recycler.layoutManager =
             androidx.recyclerview.widget.LinearLayoutManager(view.context, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
         binding.recycler.adapter = mangaAdapter
+        if (view.context.isInkStyle()) inkHeader()
 
         binding.titleMoreIcon.isVisible = adapter.controller !is SearchController && adapter.controller.extensionFilter == null
         if (binding.titleMoreIcon.isVisible) {
@@ -40,6 +48,18 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
                 adapter.titleClickListener.onTitleClick(bindingAdapterPosition)
             }
         }
+    }
+
+    /** Design A: each source reads as a section, its name in Mincho over the row of covers. */
+    private fun inkHeader() {
+        val context = itemView.context
+        binding.title.typeface = context.themeTypeface(R.attr.karasuTitleFont) ?: binding.title.typeface
+        binding.title.textSize = 18f
+        binding.title.setTextColor(context.getResourceColor(R.attr.colorOnBackground))
+        binding.subtitle.setTextColor(context.getResourceColor(R.attr.colorOnSurfaceVariant))
+        binding.titleMoreIcon.imageTintList =
+            ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnSurfaceVariant))
+        binding.titleWrapper.updatePadding(top = 14.dpToPx, bottom = 4.dpToPx)
     }
 
     /**

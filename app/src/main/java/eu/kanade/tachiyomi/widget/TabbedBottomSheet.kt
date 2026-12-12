@@ -6,12 +6,19 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.NestedScrollView
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.TabbedBottomSheetBinding
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.inkCardOnSheetColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.expand
@@ -32,6 +39,40 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
         binding.pager.offscreenPageLimit = 2
         binding.pager.adapter = adapter
         binding.tabs.setupWithViewPager(binding.pager)
+        if (activity.isInkStyle()) inkTabs()
+    }
+
+    /**
+     * Design A: the tabs read as a segmented pill. A darker track holds the tabs and the selected
+     * one sits on a raised pill; no underline.
+     */
+    private fun inkTabs() {
+        val tabs = binding.tabs
+        val context = tabs.context
+        tabs.background = GradientDrawable().apply {
+            cornerRadius = 22.dpToPx.toFloat()
+            setColor(context.getResourceColor(R.attr.background))
+        }
+        tabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = 16.dpToPx
+            topMargin = 14.dpToPx
+            bottomMargin = 6.dpToPx
+        }
+        tabs.setPadding(4.dpToPx, 4.dpToPx, 4.dpToPx, 4.dpToPx)
+        tabs.setSelectedTabIndicator(
+            GradientDrawable().apply {
+                cornerRadius = 18.dpToPx.toFloat()
+                setColor(Color.WHITE)
+            },
+        )
+        tabs.setSelectedTabIndicatorColor(context.inkCardOnSheetColor())
+        tabs.tabIndicatorFullWidth = true
+        tabs.setSelectedTabIndicatorGravity(TabLayout.INDICATOR_GRAVITY_STRETCH)
+        tabs.setTabTextColors(
+            context.getResourceColor(R.attr.colorOnSurfaceVariant),
+            context.getResourceColor(R.attr.colorOnBackground),
+        )
+        tabs.tabRippleColor = null
     }
 
     override fun onStart() {

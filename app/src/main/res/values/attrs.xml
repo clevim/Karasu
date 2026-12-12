@@ -44,6 +44,8 @@
     <attr name="karasuRowCardRadius" format="dimension"/>
     <attr name="karasuRowCardInset" format="dimension"/>
     <attr name="karasuRowCardGap" format="dimension"/>
+    <!-- Shadow of cards inside sheets (trackers); design A (Sumi) uses a hairline instead. -->
+    <attr name="karasuSheetCardElevation" format="dimension"/>
 
     <declare-styleable name="MaterialSpinnerView">
         <attr name="title" format="reference|string"/>

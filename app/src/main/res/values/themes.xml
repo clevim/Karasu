@@ -69,6 +69,7 @@
         <item name="karasuRowCardRadius">0dp</item>
         <item name="karasuRowCardInset">0dp</item>
         <item name="karasuRowCardGap">0dp</item>
+        <item name="karasuSheetCardElevation">4dp</item>
 
         <!-- Handles RTL Text -->
         <item name="android:textAlignment">gravity</item>
@@ -319,6 +320,7 @@
         <item name="karasuRowCardRadius">14dp</item>
         <item name="karasuRowCardInset">16dp</item>
         <item name="karasuRowCardGap">6dp</item>
+        <item name="karasuSheetCardElevation">0dp</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme.Sumi</item>
         <item name="materialCardViewOutlinedStyle">@style/Widget.Karasu.Sumi.CardView.Outlined</item>
         <item name="materialCardViewFilledStyle">@style/Widget.Karasu.Sumi.CardView.Filled</item>
