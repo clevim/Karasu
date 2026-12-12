@@ -1,12 +1,9 @@
 package eu.kanade.tachiyomi.util.view
 
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
-import android.graphics.drawable.LayerDrawable
-import androidx.core.graphics.ColorUtils
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -20,17 +17,16 @@ fun Context.inkNavPill(systemBottomInset: Int): Drawable {
     val pill = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = 32.dpToPx.toFloat()
-        setColor(ColorUtils.setAlphaComponent(getResourceColor(R.attr.colorPrimaryVariant), 0xF5))
+        setColor(getResourceColor(R.attr.colorPrimaryVariant))
         setStroke(1.dpToPx, getResourceColor(R.attr.colorOutlineVariant))
     }
-    val inset = InsetDrawable(
+    // Nothing behind the pill: the page shows around it, as a floating bar should. Collapsed sheets
+    // (extensions, downloads, filters) carry their own surface down behind it.
+    return InsetDrawable(
         pill,
         16.dpToPx,
         6.dpToPx,
         16.dpToPx,
         systemBottomInset + 10.dpToPx,
     )
-    // A band of page colour behind the pill: sheets that rest collapsed under the bar (the library
-    // filters) stay hidden there, as they did under the opaque bar.
-    return LayerDrawable(arrayOf(ColorDrawable(getResourceColor(android.R.attr.colorBackground)), inset))
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.recyclerview.widget.GridLayoutManager
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.app.Activity
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Parcelable
 import android.view.LayoutInflater
@@ -212,6 +213,7 @@ class BrowseController :
         }
 
         binding.bottomSheet.root.onCreate(this)
+        if (isInk) setUpInkSheet()
 
         basePreferences.extensionInstaller().changes()
             .drop(1)
@@ -419,6 +421,44 @@ class BrowseController :
         }
     }
 
+    private var inkTabsBackground: GradientDrawable? = null
+
+    /**
+     * Sumi: collapsed, the extensions sheet is only its tabs, floating as a card above the bottom pill
+     * with the page showing around both; it fills out into the full sheet as it opens.
+     */
+    private fun setUpInkSheet() {
+        val sheet = binding.bottomSheet
+        val context = sheet.root.context
+        sheet.root.background = sheet.root.background?.mutate()
+        // A flat sheet: the shadow of its full rectangle would show around the floating card.
+        sheet.root.outlineProvider = null
+        inkTabsBackground = GradientDrawable().apply {
+            setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+            setStroke(1.dpToPx, context.getResourceColor(R.attr.colorOutlineVariant))
+        }
+        sheet.sheetLayout.background = inkTabsBackground
+        sheet.sheetLayout.backgroundTintList = null
+    }
+
+    private fun updateInkSheet(progress: Float) {
+        val sheet = binding.bottomSheet
+        val open = progress.coerceIn(0f, 1f)
+        val closed = 1f - open
+        sheet.root.background?.alpha = (open * 255).toInt()
+        sheet.sheetLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = (16.dpToPx * closed).toInt()
+            marginEnd = (16.dpToPx * closed).toInt()
+        }
+        inkTabsBackground?.apply {
+            val top = 20.dpToPx * closed + ogRadius * open
+            val bottom = 20.dpToPx * closed
+            cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+            setStroke(1.dpToPx, ColorUtils.setAlphaComponent(sheet.root.context.getResourceColor(R.attr.colorOutlineVariant), (closed * 255).toInt()))
+        }
+        sheet.sheetLayout.background = inkTabsBackground
+    }
+
     fun setBottomSheetTabs(progress: Float) {
         val bottomSheet = binding.bottomSheet.root
         val halfStepProgress = (max(0.5f, progress) - 0.5f) * 2
@@ -453,6 +493,7 @@ class BrowseController :
             153,
         )
         binding.bottomSheet.pager.alpha = progress * 10
+        if (isInk) updateInkSheet(progress)
         binding.bottomSheet.tabs.setSelectedTabIndicatorColor(selectedColor)
         binding.bottomSheet.tabs.setTabTextColors(
             ColorUtils.blendARGB(
@@ -781,7 +822,8 @@ class BrowseController :
     /**
      * Called to set the last used catalogue at the top of the view.
      */
-    private val isInk by lazy { activity?.isInkStyle() == true }
+    // Read each time: the controller outlives a theme change, its views do not.
+    private val isInk: Boolean get() = activity?.isInkStyle() == true
 
     private var inkUpdateCount by mutableIntStateOf(0)
     private var inkUpdateNames by mutableStateOf<List<String>>(emptyList())

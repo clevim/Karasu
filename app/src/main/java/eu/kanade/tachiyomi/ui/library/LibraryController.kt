@@ -221,8 +221,10 @@ open class LibraryController(
 
     private var observeLater: Boolean = false
     var searchItem = SearchGlobalItem()
-    private val inkHeader: LibraryInkHeaderItem? by lazy {
-        if (isSubClass || activity?.isInkStyle() != true) return@lazy null
+    // Only under Sumi, checked each time: the controller outlives a theme change, its views do not.
+    private val inkHeader: LibraryInkHeaderItem?
+        get() = if (isSubClass || activity?.isInkStyle() != true) null else inkHeaderItem
+    private val inkHeaderItem: LibraryInkHeaderItem by lazy {
         LibraryInkHeaderItem(
             onOpenManga = { manga ->
                 manga.id?.let { router.pushController(MangaDetailsController(it).withFadeTransaction()) }
@@ -407,7 +409,9 @@ open class LibraryController(
         val systemInsets = view?.rootWindowInsetsCompat?.getInsets(systemBars())
         val bottomSheet = binding.filterBottomSheet.filterBottomSheet
         if (bottomBar != null) {
-            bottomSheet.translationY = if (bottomSheet.sheetBehavior.isHidden()) {
+            // Under Sumi the bar floats with nothing behind it, so a hidden sheet stays below the screen
+            // instead of waiting behind the bar.
+            bottomSheet.translationY = if (bottomSheet.sheetBehavior.isHidden() && !bottomSheet.context.isInkStyle()) {
                 bottomBar.translationY - bottomBar.height
             } else {
                 0f
@@ -833,7 +837,9 @@ open class LibraryController(
         hopper.root.cardElevation = 0f
         hopper.root.strokeWidth = 1.dpToPx
         hopper.root.strokeColor = context.getResourceColor(R.attr.colorOutlineVariant)
-        hopper.categoryHopperLayout.setBackgroundColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+        // Colour the card, not the layout inside it: a square layout background pokes past the pill's ends.
+        hopper.root.setCardBackgroundColor(context.getResourceColor(R.attr.colorPrimaryVariant))
+        hopper.categoryHopperLayout.background = null
         val ink = android.content.res.ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnBackground))
         val ripple = android.util.TypedValue().also {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)

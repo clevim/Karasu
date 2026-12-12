@@ -154,7 +154,8 @@ class RecentsController(bundle: Bundle? = null) :
         return view?.context?.getString(if (isInk) MR.strings.ink_recents_title else MR.strings.recents)
     }
 
-    private val isInk by lazy { activity?.isInkStyle() == true }
+    // Read each time: the controller outlives a theme change, its views do not.
+    private val isInk: Boolean get() = activity?.isInkStyle() == true
 
     private val inkDigest by lazy {
         RecentsInkDigestItem(onOpenUpdates = { tempJumpTo(RecentsViewType.Updates) })
