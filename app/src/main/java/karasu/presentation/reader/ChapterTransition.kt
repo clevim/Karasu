@@ -212,7 +212,10 @@ private fun ChapterHeaderText(
     Text(
         text = text,
         modifier = modifier,
-        style = MaterialTheme.typography.titleMedium,
+        // The theme's title face (Mincho under Sumi); unchanged under other themes.
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontFamily = MaterialTheme.typography.headlineSmall.fontFamily,
+        ),
     )
 }
 
