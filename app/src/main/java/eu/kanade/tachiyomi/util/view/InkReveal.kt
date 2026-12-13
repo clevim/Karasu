@@ -183,7 +183,7 @@ object InkReveal {
         }
         val ownBackground = view.background
         if (hairline && ownBackground is GradientDrawable) {
-            (ownBackground.constantState?.newDrawable(view.resources)?.mutate() as? GradientDrawable)?.let {
+            (ownBackground.constantState?.newDrawable()?.mutate() as? GradientDrawable)?.let {
                 it.setStroke(0, Color.TRANSPARENT)
                 view.background = it
             }

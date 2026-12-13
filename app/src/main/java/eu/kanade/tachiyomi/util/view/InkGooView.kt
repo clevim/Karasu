@@ -134,6 +134,9 @@ class InkGooView(context: Context) : View(context) {
     private var tipsAnimator: ValueAnimator? = null
 
     private var lastSignature = 0f
+
+    /** Parted and moved since the last frame: one more frame tells whether it came to rest. */
+    private var awaitingRest = false
     private var ownsOpening = false
 
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
@@ -142,6 +145,10 @@ class InkGooView(context: Context) : View(context) {
             lastSignature = signature
             invalidate()
         }
+        // A parted pill can only tell it has come to rest from a second look at the same place,
+        // and nothing else draws once everything has stopped: an invalidate() here lands in the
+        // frame being drawn, not a new one. So it asks for one more frame itself while it moved.
+        if (awaitingRest) postInvalidateOnAnimation()
         true
     }
 
@@ -222,6 +229,7 @@ class InkGooView(context: Context) : View(context) {
         val c = card?.invoke()
         val p = presence().coerceIn(0f, 1f)
         visible = c != null && !c.isEmpty && p > 0f && isShown
+        awaitingRest = false
         if (!visible || c == null) {
             releaseOpening()
             return -1f
@@ -285,6 +293,7 @@ class InkGooView(context: Context) : View(context) {
         ) {
             rejoin()
         }
+        awaitingRest = parted && !still
         return body.left * 3f + body.top * 5f + body.right * 7f + body.bottom * 11f +
             base.y * 13f + bridge * 17f + riseT * 19f + p * 23f + tips * 29f
     }
@@ -358,6 +367,14 @@ class InkGooView(context: Context) : View(context) {
         }
 
         var opening: Pair<Float, Float>? = if (joined) join.footLeft to join.footRight else null
+        // The bar draws over this view: opened from the feet, its seam hid the first stretch of
+        // the neck's hairline, which runs flat along the bar's line there. The bar keeps its line
+        // until the neck's has risen clear of it, so the two hairlines are one line.
+        var barOpening = opening
+        if (joined && lineTo != null && !onSurface && join.joined) {
+            InkBlend.risenAt(line.strokeWidth, join)
+            barOpening = join.risenLeft to join.risenRight
+        }
         tipPath.rewind()
         if (base.isSet && body.bottom > n && !joined) {
             // A body passing through the base unjoined: cut by it, the base in front.
@@ -372,6 +389,7 @@ class InkGooView(context: Context) : View(context) {
             InkBlend.tip(tipX, n, len, foot, false, 2.dpToPx.toFloat(), tipSink)
             if (opening == null) opening = tipX - foot to tipX + foot
         }
+        if (!joined) barOpening = opening
 
         val save = canvas.save()
         // Nothing below the base's hairline: under it the ink is the bar's or the sheet's.
@@ -404,10 +422,10 @@ class InkGooView(context: Context) : View(context) {
         }
 
         val pill = if (onSurface) null else navPill()?.second
-        if (pill != null && (opening != null || ownsOpening)) {
+        if (pill != null && (barOpening != null || ownsOpening)) {
             val shift = (loc[0] - navLoc[0]).toFloat()
-            pill.opening = opening?.let { (l, r) -> l + shift to r + shift }
-            ownsOpening = opening != null
+            pill.opening = barOpening?.let { (l, r) -> l + shift to r + shift }
+            ownsOpening = barOpening != null
         }
     }
 

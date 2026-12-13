@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
@@ -54,6 +56,29 @@ private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints 
     val width = constraints.maxWidth + side * 2
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+}
+
+/** [ThemeItem]'s own width. */
+private val THEME_ITEM_WIDTH = 110.dp
+
+/**
+ * The gap between the theme previews, picked so the row ends on part of a preview: that cut
+ * preview is what says the row scrolls. With a fixed 16dp gap, on a 430dp screen three previews
+ * ended 1dp short of the edge and the fourth did not show at all, so the row looked complete.
+ * Tries gaps from 12 to 20dp for one that leaves 28dp to 60% of the next preview showing.
+ */
+private fun themeRowSpacing(rowWidth: Dp, start: Dp): Dp {
+    val minPeek = 28.dp
+    val maxPeek = THEME_ITEM_WIDTH * 0.6f
+    val room = rowWidth - start
+    for (gap in listOf(16, 14, 12, 18, 20)) {
+        val step = THEME_ITEM_WIDTH + gap.dp
+        val whole = ((room - minPeek) / step).toInt()
+        if (whole < 1) continue
+        val peek = room - step * whole
+        if (peek in minPeek..maxPeek) return gap.dp
+    }
+    return Size.medium
 }
 
 internal class ThemeStep : OnboardingStep {
@@ -137,60 +162,66 @@ internal class ThemeStep : OnboardingStep {
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .bleed(THEME_ROW_BLEED)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = THEME_ROW_BLEED),
-                horizontalArrangement = Arrangement.spacedBy(Size.medium)
-            ) {
-                lightThemes.forEach { theme ->
-                    val isSelected =
-                        remember(darkAppTheme, lightAppTheme, nightMode) {
-                            isSelected(theme, false, darkAppTheme, lightAppTheme, nightMode)
-                        }
-                    ThemeItem(
-                        theme = theme,
-                        isDarkTheme = false,
-                        selected = isSelected,
-                        onClick = {
-                            themeClicked(
-                                theme,
-                                context,
-                                isSelected = isSelected,
-                                followingSystemTheme = followingSystemTheme,
-                                isDarkTheme = false
-                            )
-                        }
-                    )
+            BoxWithConstraints {
+                val gap = themeRowSpacing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                Row(
+                    modifier = Modifier
+                        .bleed(THEME_ROW_BLEED)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = THEME_ROW_BLEED),
+                    horizontalArrangement = Arrangement.spacedBy(gap)
+                ) {
+                    lightThemes.forEach { theme ->
+                        val isSelected =
+                            remember(darkAppTheme, lightAppTheme, nightMode) {
+                                isSelected(theme, false, darkAppTheme, lightAppTheme, nightMode)
+                            }
+                        ThemeItem(
+                            theme = theme,
+                            isDarkTheme = false,
+                            selected = isSelected,
+                            onClick = {
+                                themeClicked(
+                                    theme,
+                                    context,
+                                    isSelected = isSelected,
+                                    followingSystemTheme = followingSystemTheme,
+                                    isDarkTheme = false
+                                )
+                            }
+                        )
+                    }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .bleed(THEME_ROW_BLEED)
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = THEME_ROW_BLEED),
-                horizontalArrangement = Arrangement.spacedBy(Size.medium)
-            ) {
-                darkThemes.forEach { theme ->
-                    val isSelected =
-                        remember(darkAppTheme, lightAppTheme, nightMode) {
-                            isSelected(theme, true, darkAppTheme, lightAppTheme, nightMode)
-                        }
-                    ThemeItem(
-                        theme = theme,
-                        isDarkTheme = true,
-                        selected = isSelected,
-                        onClick = {
-                            themeClicked(
-                                theme,
-                                context,
-                                isSelected = isSelected,
-                                followingSystemTheme = followingSystemTheme,
-                                isDarkTheme = true
-                            )
-                        }
-                    )
+            BoxWithConstraints {
+                val gap = themeRowSpacing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                Row(
+                    modifier = Modifier
+                        .bleed(THEME_ROW_BLEED)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = THEME_ROW_BLEED),
+                    horizontalArrangement = Arrangement.spacedBy(gap)
+                ) {
+                    darkThemes.forEach { theme ->
+                        val isSelected =
+                            remember(darkAppTheme, lightAppTheme, nightMode) {
+                                isSelected(theme, true, darkAppTheme, lightAppTheme, nightMode)
+                            }
+                        ThemeItem(
+                            theme = theme,
+                            isDarkTheme = true,
+                            selected = isSelected,
+                            onClick = {
+                                themeClicked(
+                                    theme,
+                                    context,
+                                    isSelected = isSelected,
+                                    followingSystemTheme = followingSystemTheme,
+                                    isDarkTheme = true
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

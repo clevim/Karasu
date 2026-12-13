@@ -186,6 +186,38 @@ class InkGeometryTest {
     }
 
     @Test
+    fun `the bar keeps its line where the neck's own line still lies on it`() {
+        val rise = 2f
+        for (lift in listOf(0f, dp(4f), dp(8f))) {
+            val join = InkJoin()
+            val rec = draw(drop(lift), join, closed = false)
+            assertTrue(join.joined, "not joined at lift $lift")
+            InkBlend.risenAt(rise, join)
+            assertTrue(join.risenLeft > join.footLeft + 1f, "left: no flat run at lift $lift")
+            assertTrue(join.risenRight < join.footRight - 1f, "right: no flat run at lift $lift")
+            assertTrue(join.risenLeft < join.risenRight, "the two stretches cross at lift $lift")
+            // The outline passes through each risen point, [rise] above the base.
+            val samples = rec.cubics.flatMap { c ->
+                (0..40).map { i ->
+                    val t = i / 40f
+                    val u = 1f - t
+                    floatArrayOf(
+                        u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6],
+                        u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7],
+                    )
+                }
+            }
+            for (x in listOf(join.risenLeft, join.risenRight)) {
+                val near = samples.minByOrNull { abs(it[0] - x) + abs(it[1] - (base.y - rise)) }!!
+                assertTrue(
+                    abs(near[0] - x) < 1f && abs(near[1] - (base.y - rise)) < 0.75f,
+                    "lift $lift: outline at (${near[0]}, ${near[1]}), expected ($x, ${base.y - rise})",
+                )
+            }
+        }
+    }
+
+    @Test
     fun `the neck thins as the drop lifts and pinches off on its own`() {
         val join = InkJoin()
         var lastWaist = Float.MAX_VALUE

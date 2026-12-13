@@ -159,6 +159,9 @@ class BrowseController :
     override fun getSearchCount(): String? {
         if (!isInk) return null
         val count = presenter.sources.count { it.id != LocalSource.ID }
+        // The local source is not counted (a search here does not go through it), so with only
+        // that one installed the bar read "0 sources" over a list showing a source. No count then.
+        if (count == 0) return null
         return view?.context?.getString(MR.plurals.ink_sources_count, count, count)
     }
 

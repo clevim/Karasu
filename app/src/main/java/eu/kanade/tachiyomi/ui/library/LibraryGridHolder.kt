@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.util.manga.MangaCoverMetadata
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.backgroundColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.setCards
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
 import karasu.util.coil.loadManga
@@ -42,6 +43,14 @@ class LibraryGridHolder(
 
     private val binding = MangaGridItemBinding.bind(view)
     init {
+        if (view.context.isInkStyle()) {
+            // Sumi: the seal is stamped on the cover, inside its corner. Hung 3dp off the item's
+            // edge it stood 3dp outside the cover (the card sits 6dp in), past the page margin.
+            binding.unreadDownloadBadge.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = 10.dpToPx
+                topMargin = 10.dpToPx
+            }
+        }
         binding.playLayout.setOnClickListener { playButtonClicked() }
         binding.playLayout.setOnLongClickListener { itemView.performLongClick() }
         if (compact) {

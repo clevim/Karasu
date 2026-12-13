@@ -329,6 +329,13 @@ class InkJoin {
     var footLeft = 0f
     var footRight = 0f
     var fillet = 0f
+
+    /**
+     * Where each side has risen by the rise asked of [InkBlend.risenAt] above the base, after
+     * the feet: between the feet and here the side still lies on the base's own line.
+     */
+    var risenLeft = 0f
+    var risenRight = 0f
 }
 
 /**
@@ -417,6 +424,8 @@ object InkBlend {
         }
         join.joined = true
         join.fillet = k
+        lastBase = n
+        lastDrain = d
         join.footLeft = if (d > 0f) neckLeft[0] else left.footX
         join.footRight = if (d > 0f) neckRight[6] else right.footX
         join.waist = if (d > 0f) neckWaist else right.cx - left.cx - 2f * k
@@ -443,6 +452,50 @@ object InkBlend {
             sink.lineTo(join.footRight, n + ext)
             sink.close()
         }
+    }
+
+    private var lastBase = 0f
+    private var lastDrain = 0f
+
+    /**
+     * For the outline just drawn into [join] (joined), where each side has risen [rise] above its
+     * base, into [join]'s risenLeft and risenRight. Near its foot a side runs almost flat along the
+     * base: a hairline drawn on the base and one drawn on the side lie on the same pixels there,
+     * so the base's own line has to stay on under that stretch and open only past it. Opened from
+     * the feet, it took the side's line with it, and the side's line came out of the base a pixel
+     * above the base's line, thinner, with a step at each foot.
+     */
+    fun risenAt(rise: Float, join: InkJoin) {
+        if (!join.joined) return
+        val n = lastBase
+        if (lastDrain > 0f) {
+            join.risenLeft = cubicXAtRise(neckLeft, n, rise, fromStart = true)
+            join.risenRight = cubicXAtRise(neckRight, n, rise, fromStart = false)
+        } else {
+            val k = join.fillet
+            val c = (1f - (rise / k).coerceIn(0f, 1f)).coerceIn(-1f, 1f)
+            val run = k * kotlin.math.sqrt(1f - c * c)
+            join.risenLeft = left.footX + run
+            join.risenRight = right.footX - run
+        }
+        // Never past the middle of the neck.
+        val mid = (join.footLeft + join.footRight) / 2f
+        join.risenLeft = join.risenLeft.coerceIn(join.footLeft, mid)
+        join.risenRight = join.risenRight.coerceIn(mid, join.footRight)
+    }
+
+    /** The x where a side's cubic first stands [rise] above [n], walking from its foot. */
+    private fun cubicXAtRise(c: FloatArray, n: Float, rise: Float, fromStart: Boolean): Float {
+        val steps = NECK_SAMPLES * 2
+        var lastX = if (fromStart) c[0] else c[6]
+        for (i in 0..steps) {
+            val t = if (fromStart) i / steps.toFloat() else 1f - i / steps.toFloat()
+            val x = bez(c, 0, t)
+            val y = bez(c, 1, t)
+            if (n - y >= rise) return x
+            lastX = x
+        }
+        return lastX
     }
 
     // The two sides of a draining neck as cubics (x0, y0, x1, y1, x2, y2, x3, y3): the left one
