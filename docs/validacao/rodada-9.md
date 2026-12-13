@@ -170,3 +170,11 @@ de qualquer quadro ser desenhado com o coreógrafo pausado. Agora o primeiro qua
 primeiro vsync (16ms). Se o menu ainda falhar, os PNGs ficam em `app/build/ink-frames/menu`:
 vale olhar o f00 e o f01 para ver o que corta a semente. Na validação 8 os menus já abriam
 redondos desde o q00 no app, então a suspeita é o teste, não o app.
+
+Depois do ajuste do primeiro vsync, o menu falha igual no CI, com estes números (px da janela):
+card 468,484..1128,1364; tinta 1018,498..1112,592; na linha do meio da tinta ela vai de 1019 a
+1097, na coluna do meio de 513 a 592. Ou seja, a tinta do f0 não encosta no canto do card
+(fica 14px abaixo do topo e 16px antes da direita) e não é um círculo: é mais estreita no meio
+do que na caixa toda. Os artefatos do CI não abrem daqui. Pedido para a validação: abrir
+`app/build/ink-frames/menu/f00.png` e `f01.png` e dizer o que é essa forma (sombra, linha fina,
+conteúdo ou a própria tinta). No app, o menu da 8ª validação abria redondo desde o q00.
