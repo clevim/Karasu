@@ -148,6 +148,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.graphicsMode", "NATIVE")
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
     systemProperty("robolectric.conscryptMode", "OFF")
+    // The Android framework jar Robolectric downloads at run time, from the same mirror.
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
     maxHeapSize = "2g"
 }
 

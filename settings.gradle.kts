@@ -20,6 +20,11 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Google's mirror of Maven Central, for Robolectric only: its large jars got "429 Too Many
+        // Requests" from Maven Central on CI.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            content { includeGroupByRegex("org\\.robolectric.*") }
+        }
         mavenCentral()
         google()
         maven("https://jitpack.io")
