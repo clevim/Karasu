@@ -64,7 +64,7 @@ class ReaderInkMenu(
     private val muted = context.getResourceColor(R.attr.colorOnSurfaceVariant)
     private val accent = context.getResourceColor(R.attr.colorPrimary)
 
-    private val titlePill = TextView(context).apply {
+    private val titlePill = SansEllipsisText(context, muted).apply {
         background = pill(22.dpToPx)
         setPadding(16.dpToPx, 10.dpToPx, 16.dpToPx, 10.dpToPx)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -482,10 +482,12 @@ class ReaderInkMenu(
     }
 
     private fun render() {
-        titlePill.text = buildSpannedString {
-            inSpans(TypefaceCompatSpan(mincho)) { append(title) }
-            if (chapter.isNotBlank()) color(muted) { append("  ·  $chapter") }
-        }
+        titlePill.setFull(
+            buildSpannedString {
+                inSpans(TypefaceCompatSpan(mincho)) { append(title) }
+                if (chapter.isNotBlank()) color(muted) { append("  ·  $chapter") }
+            },
+        )
         titlePill.contentDescription = listOf(title, chapter).filter { it.isNotBlank() }.joinToString(", ")
     }
 
@@ -512,4 +514,70 @@ class ReaderInkMenu(
 private class TypefaceCompatSpan(private val typeface: Typeface) : android.text.style.MetricAffectingSpan() {
     override fun updateDrawState(paint: android.text.TextPaint) { paint.typeface = typeface }
     override fun updateMeasureState(paint: android.text.TextPaint) { paint.typeface = typeface }
+}
+
+/**
+ * The title pill's text, cut to fit with an ellipsis set in the sans face.
+ *
+ * Round 18: TextView's own ellipsis takes the span at the cut, the Shippori Mincho title, and
+ * Mincho draws "…" as a Japanese leader centred on the line (and cut to two dots in a short
+ * room). Here the text is cut before the TextView lays it out: the longest start that fits with a
+ * sans "…" after it. Done in onMeasure from the width it is offered, so the result is the same on
+ * every pass for the same room and the text is only set again when that room changes.
+ */
+private class SansEllipsisText(context: android.content.Context, private val chapterColor: Int) : TextView(context) {
+    private var full: CharSequence = ""
+    private var shown: CharSequence? = null
+
+    fun setFull(text: CharSequence) {
+        full = text
+        shown = text
+        setText(text)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val mode = MeasureSpec.getMode(widthMeasureSpec)
+        if (mode != MeasureSpec.UNSPECIFIED && full.isNotEmpty()) {
+            // One dp short of the room, so a rounding gap never lets TextView's own Mincho
+            // ellipsis (drawn mid-line, two dots) back in.
+            val room = MeasureSpec.getSize(widthMeasureSpec) - totalPaddingLeft - totalPaddingRight - 1.dpToPx
+            val fit = fit(room.toFloat())
+            if (fit.toString() != shown?.toString()) {
+                shown = fit
+                setText(fit)
+            }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun width(text: CharSequence) = android.text.Layout.getDesiredWidth(text, paint)
+
+    private fun fit(room: Float): CharSequence {
+        if (room <= 0f || width(full) <= room) return full
+        val titleEnd = (full as? android.text.Spanned)
+            ?.getSpans(0, full.length, TypefaceCompatSpan::class.java)?.firstOrNull()
+            ?.let { (full as android.text.Spanned).getSpanEnd(it) } ?: full.length
+        var lo = 0
+        var hi = full.length
+        // The longest start that still fits with the ellipsis after it.
+        while (lo < hi) {
+            val mid = (lo + hi + 1) / 2
+            if (width(cut(mid, titleEnd)) <= room) lo = mid else hi = mid - 1
+        }
+        return cut(lo, titleEnd)
+    }
+
+    private fun cut(end: Int, titleEnd: Int): CharSequence {
+        var e = end
+        // No ellipsis after a space or the "·" between the title and the chapter.
+        while (e > 0 && (full[e - 1].isWhitespace() || full[e - 1] == '·')) e--
+        val out = android.text.SpannableStringBuilder(full, 0, e)
+        val at = out.length
+        out.append('…')
+        out.setSpan(TypefaceCompatSpan(Typeface.DEFAULT), at, at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (end > titleEnd) {
+            out.setSpan(android.text.style.ForegroundColorSpan(chapterColor), at, at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
 }

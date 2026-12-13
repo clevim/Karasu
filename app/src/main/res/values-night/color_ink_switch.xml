@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark side of values/color_ink_switch.xml: white at 55 %, 4:1 or more on every dark paper. -->
+<resources>
+    <color name="ink_switch_outline">#8CFFFFFF</color>
+</resources>

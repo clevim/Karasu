@@ -808,7 +808,13 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             {
                 if (isFinishing || isDestroyed) return@postDelayed
                 val view = slid.view ?: return@postDelayed
-                if (router.backstack.lastOrNull()?.controller !== slid) return@postDelayed
+                if (router.backstack.lastOrNull()?.controller !== slid) {
+                    // The slid page left, but by another road than the gesture's own pop (the
+                    // search field closing first, then a second back). Its own close animation
+                    // may still be running, so look again once it has surely ended.
+                    settleTopLater()
+                    return@postDelayed
+                }
                 if (view.x == 0f && view.alpha == 1f) return@postDelayed
                 val under = router.backstack.getOrNull(router.backstackSize - 2)?.controller?.view
                 under?.animate()?.alpha(0f)?.setDuration(150)?.start()
@@ -818,6 +824,29 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     .start()
             },
             100,
+        )
+    }
+
+    /**
+     * Round 18: after a back gesture whose page did leave, the page now on top must sit in place
+     * and be fully visible. The gesture slid it left and faded it while it was the page beneath;
+     * if the leave took a path that never ran the gesture's pop, nothing put it back.
+     */
+    private fun settleTopLater() {
+        binding.root.postDelayed(
+            {
+                if (isFinishing || isDestroyed) return@postDelayed
+                val top = router.backstack.lastOrNull()?.controller?.view ?: return@postDelayed
+                if (top.x == 0f && top.alpha == 1f) return@postDelayed
+                binding.backShadow.animate().alpha(0f).setDuration(150)
+                    .withEndAction {
+                        binding.backShadow.isVisible = false
+                        binding.backShadow.alpha = 0.25f
+                    }
+                    .start()
+                top.animate().x(0f).alpha(1f).setDuration(150).start()
+            },
+            500,
         )
     }
 
