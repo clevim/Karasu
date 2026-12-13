@@ -173,7 +173,7 @@ class ReaderInkMenu(
 
         binding.readerNav.root.backgroundTintList = ColorStateList.valueOf(surface)
         // A fixed 38dp disc centred in each button, whatever size the button itself is: the sheet
-        // peeks 50dp, so the disc fits whole below the drag handle.
+        // peeks its whole 56dp bar, so the disc fits below the drag handle with room under it.
         binding.chaptersSheet.topbarLayout.children.filterIsInstance<ImageButton>().forEach {
             val disc = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL

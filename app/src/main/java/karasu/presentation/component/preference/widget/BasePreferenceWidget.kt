@@ -27,12 +27,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import karasu.presentation.component.preference.LocalPreferenceHighlighted
 import karasu.presentation.component.preference.LocalPreferenceMinHeight
+import karasu.presentation.theme.LocalInkStyle
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -46,6 +48,9 @@ internal fun BasePreferenceWidget(
 ) {
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    // Design A: the rows match the View settings' rows on the same cards: titles in the medium
+    // weight, set 2dp higher in the row (measured 6px lower than the View rows on the prints).
+    val ink = LocalInkStyle.current
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
@@ -63,7 +68,7 @@ internal fun BasePreferenceWidget(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = PrefsVerticalPadding),
+                .padding(vertical = if (ink) PrefsVerticalPadding - 2.dp else PrefsVerticalPadding),
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
@@ -73,6 +78,7 @@ internal fun BasePreferenceWidget(
                     maxLines = 2,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = TitleFontSize,
+                    fontWeight = if (ink) FontWeight.Medium else null,
                 )
             }
             subcomponent?.invoke(this)

@@ -1073,7 +1073,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = !menuVisible
         if (!menuVisible) binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.hide()
         binding.chaptersSheet.root.sheetBehavior?.isGestureInsetBottomIgnored = true
-        val peek = 50.dpToPx
+        // Design A: the whole 56dp bar of discs peeks, so they keep 11dp from the screen edge; at 50dp
+        // the discs sat 1dp from it.
+        val peek = (if (isInkStyle()) 56 else 50).dpToPx
         lastVis = window.decorView.rootWindowInsetsCompat?.isVisible(statusBars()) ?: false
         var firstPass = true
         binding.readerLayout.doOnApplyWindowInsetsCompat { _, insets, _ ->

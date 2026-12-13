@@ -214,12 +214,17 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             setPadding(dp(10), 0, dp(10), 0)
         }
         binding.sourcePin.setPadding(dp(7), dp(7), dp(7), dp(7))
-        // The swipe-to-hide layers behind the tile take its rounded shape, so no corner shows.
+        // The swipe-to-hide layers behind the tile take its rounded shape, a little inside it:
+        // the same size, their red showed through the soft pixels of the tile's edge as a red
+        // outline around every tile.
         listOf(binding.startView, binding.endView).forEach {
-            it.background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(ContextCompat.getColor(context, R.color.md_red_500))
-            }
+            it.background = android.graphics.drawable.InsetDrawable(
+                GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.md_red_500))
+                },
+                dp(2),
+            )
         }
     }
 

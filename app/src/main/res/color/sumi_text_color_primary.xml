@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sumi: primary text is the theme's own ink on paper (warm), not Material's default text colour,
+     which is a violet grey and left the View rows a different colour from the Compose ones. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="?attr/colorOnBackground" android:state_enabled="false" />
+    <item android:color="?attr/colorOnBackground" />
+</selector>

@@ -38,6 +38,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.stringResource
@@ -78,10 +80,14 @@ fun InkLibraryHeader(
     onContinue: (Manga) -> Unit,
     onTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    listInset: Dp = 0.dp,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    // Everything here lines up 16dp from the screen edge, like the cards under it and the search field above;
+    // the list already pads its items by listInset.
+    val edge = (16.dp - listInset).coerceAtLeast(0.dp)
+    Column(modifier.fillMaxWidth().padding(horizontal = edge)) {
         Text(
             text = buildAnnotatedString {
                 append(stringResource(MR.strings.ink_library_series, seriesCount))
@@ -94,7 +100,7 @@ fun InkLibraryHeader(
             },
             style = MaterialTheme.typography.bodyMedium,
             color = muted,
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
 
         if (continueReading != null) {
@@ -107,7 +113,7 @@ fun InkLibraryHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(start = 4.dp, top = 20.dp, bottom = 6.dp),
+                    .padding(top = 20.dp, bottom = 6.dp),
             ) {
                 tabs.forEach { tab ->
                     val selected = tab.order == activeTab

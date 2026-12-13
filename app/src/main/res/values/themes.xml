@@ -320,6 +320,7 @@
         <item name="actionOverflowMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu.Overflow</item>
         <item name="bottomNavigationStyle">@style/Widget.Karasu.Sumi.BottomNavigationView</item>
         <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme.Sumi</item>
+        <item name="android:textColorPrimary">@color/sumi_text_color_primary</item>
         <item name="textAppearanceKarasuTitleLarge">@style/TextAppearance.Karasu.Sumi.TitleLarge</item>
         <item name="textAppearanceKarasuTitleMedium">@style/TextAppearance.Karasu.Sumi.TitleMedium</item>
         <item name="textAppearanceKarasuTitleSmall">@style/TextAppearance.Karasu.Sumi.TitleSmall</item>

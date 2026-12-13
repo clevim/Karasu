@@ -18,6 +18,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -185,27 +199,52 @@ private fun EmptyScreenImpl(
             actions()
         }
     } else {
+        // Design A: the crow sits at the same height on every screen. The box is centred in whatever room the
+        // screen leaves, which moves with each toolbar and tab row, so it is nudged within that room until the
+        // crow's centre lands at INK_EMPTY_CROW_Y of the window.
+        val ink = LocalContext.current.isInkStyle()
+        val rootView = LocalView.current.rootView
+        var room by remember { mutableStateOf(Rect.Zero) }
+        var inner by remember { mutableStateOf(IntSize.Zero) }
+        val crowCentre = with(LocalDensity.current) { (16.dp + 52.dp).toPx() }
         Column(
             modifier = modifier
                 .fillMaxSize()
+                .onGloballyPositioned { room = it.boundsInWindow() }
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            image()
-            Text(
+            Column(
                 modifier = Modifier
-                    .padding(vertical = 16.dp),
-                text = message,
-                color = MaterialTheme.colorScheme.textHint,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-            )
-            actions()
+                    .onSizeChanged { inner = it }
+                    .offset {
+                        if (!ink || room.height <= 0f || inner.height <= 0) return@offset IntOffset.Zero
+                        val slack = ((room.height - inner.height) / 2f - 16.dp.toPx()).coerceAtLeast(0f)
+                        val natural = room.top + room.height / 2f - inner.height / 2f + crowCentre - 16.dp.toPx()
+                        val dy = (rootView.height * INK_EMPTY_CROW_Y - natural).coerceIn(-slack, slack)
+                        IntOffset(0, dy.roundToInt())
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                image()
+                Text(
+                    modifier = Modifier
+                        .padding(vertical = 16.dp),
+                    text = message,
+                    color = MaterialTheme.colorScheme.textHint,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                )
+                actions()
+            }
         }
     }
 }
+
+/** Where the crow's centre sits on an empty screen, as a share of the window height. */
+const val INK_EMPTY_CROW_Y = 0.46f
 
 @Preview(name = "Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Preview(name = "Light", uiMode = Configuration.UI_MODE_NIGHT_NO, showBackground = true)

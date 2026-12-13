@@ -3,6 +3,9 @@ package eu.kanade.tachiyomi.ui.source
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.View
+import androidx.core.widget.TextViewCompat
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
@@ -16,9 +19,13 @@ class LangHolder(view: View, adapter: FlexibleAdapter<IFlexible<RecyclerView.Vie
     fun bind(item: LangItem) {
         val binding = SourceHeaderItemBinding.bind(itemView)
         binding.title.text = LocaleHelper.getSourceDisplayName(item.code, itemView.context)
-        // Sumi: the grid's tiles start 20dp in, after the list's 15dp; the section title follows.
+        // Sumi: section titles as every other screen's: the Mincho title face in the accent,
+        // 32dp from the screen's edge (the list itself starts 11dp in). In white, 21dp in, they
+        // read as a different kind of title from the settings' and the library's.
         if (itemView.context.isInkStyle()) {
-            binding.title.setPaddingRelative(5.dpToPx, 18.dpToPx, 5.dpToPx, 6.dpToPx)
+            TextViewCompat.setTextAppearance(binding.title, R.style.TextAppearance_Karasu_Sumi_PreferenceCategory)
+            binding.title.setTextColor(itemView.context.getResourceColor(R.attr.colorSecondary))
+            binding.title.setPaddingRelative(21.dpToPx, 18.dpToPx, 5.dpToPx, 6.dpToPx)
         }
     }
 }

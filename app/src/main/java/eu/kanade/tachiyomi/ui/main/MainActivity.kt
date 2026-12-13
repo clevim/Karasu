@@ -537,7 +537,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             toolbar.setNavigationIconTint(getResourceColor(R.attr.actionBarTintColor))
             toolbar.router = router
         }
-        if (isInkStyle()) addInkCalendarTab()
+        if (isInkStyle()) {
+            addInkCalendarTab()
+            // Design A: the tab pills line up with the search field and the cards under them,
+            // 16dp from the edges (the tabs keep 4dp of their own); at 6dp they stood 6dp out.
+            binding.mainTabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = 12.dpToPx
+                marginEnd = 12.dpToPx
+            }
+        }
         if (router.hasRootController()) {
             nav.selectedItemId =
                 when (router.backstack.firstOrNull()?.controller) {

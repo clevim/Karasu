@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import eu.davidea.flexibleadapter.FlexibleAdapter
@@ -36,6 +37,9 @@ class LibraryInkHeaderItem(
     var continueReading by mutableStateOf<InkContinue?>(null)
     var tabs by mutableStateOf<List<InkCategoryTab>>(emptyList())
     var activeTab by mutableStateOf(-1)
+
+    /** The library list's own start padding, in dp, so the header can line up 16dp from the edge. */
+    var listInsetDp by mutableStateOf(0)
 
     override fun getLayoutRes(): Int = R.layout.library_ink_header_item
 
@@ -66,6 +70,7 @@ class LibraryInkHeaderItem(
                     onOpenManga = onOpenManga,
                     onContinue = onContinue,
                     onTab = onTab,
+                    listInset = listInsetDp.dp,
                 )
             }
         }

@@ -70,9 +70,10 @@ class RecentMangaHeaderItem(val recentsType: Int) :
         private val binding = RecentsHeaderItemBinding.bind(view)
 
         init {
-            // Sumi: section titles line up with the journal's 20dp margin.
+            // Sumi: section titles start 16dp in, as the search field, the tabs and the journal's
+            // dots do; at 20dp they were the third margin on the same screen.
             if (view.context.isInkStyle()) {
-                binding.title.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 20.dpToPx }
+                binding.title.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 16.dpToPx }
             }
         }
 

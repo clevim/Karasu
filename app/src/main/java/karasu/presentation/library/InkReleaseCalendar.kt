@@ -185,7 +185,7 @@ internal fun InkReleaseCalendar(
 
 @Composable
 private fun Summary(todayCount: Int, weekCount: Int) {
-    Row(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 12.dp)) {
+    Row(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
         if (todayCount > 0) {
             Text(
                 text = "$todayCount ${stringResource(MR.strings.today).lowercase(Locale.getDefault())}, ",
@@ -210,7 +210,7 @@ private fun WeekStrip(days: List<ReleaseDay>, onDayClick: (ReleaseDay) -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         days.forEach { day ->
             val isToday = day.date == today
@@ -264,7 +264,7 @@ private fun TodayHero(arrived: List<Manga>, releases: List<ScheduledRelease>, on
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 18.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 18.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { onMangaClick(lead) }
@@ -372,7 +372,7 @@ private fun InkThread(days: List<ReleaseDay>, onMangaClick: (Manga) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 0.dp, bottom = 8.dp)
+            .padding(start = 16.dp, end = 0.dp, bottom = 8.dp)
             .drawBehind {
                 // The thread: dark at the top and fading out, like a brush running dry.
                 val x = 11.dp.toPx()
@@ -445,7 +445,7 @@ internal fun InkTimelineDay(
     date: LocalDate? = null,
     onThread: Boolean = false,
 ) {
-    Column(modifier = Modifier.padding(bottom = 16.dp, start = if (onThread) 0.dp else 14.dp)) {
+    Column(modifier = Modifier.padding(bottom = 16.dp, start = if (onThread) 0.dp else 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkDrop(color = MaterialTheme.colorScheme.onSurface, size = 13.dp, start = 5.dp)
             if (date != null) {
@@ -537,7 +537,7 @@ private fun FoldCard(title: String, summary: String, manga: List<Manga>, onManga
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { open = !open }

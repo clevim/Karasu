@@ -174,7 +174,8 @@ class BrowseController :
             LinearLayoutManagerAccurateOffset(view.context)
         }
         if (isInk) {
-            binding.sourceRecycler.updatePaddingRelative(start = 15.dpToPx, end = 15.dpToPx)
+            // With the tiles' own 5dp, they stand 16dp in, as the search field above them.
+            binding.sourceRecycler.updatePaddingRelative(start = 11.dpToPx, end = 11.dpToPx)
             binding.sourceRecycler.clipToPadding = false
             preferences.extensionUpdatesCount().changesIn(viewScope) { refreshInkUpdates() }
         }
@@ -520,7 +521,9 @@ class BrowseController :
                     ) * halfStepProgress
                 ).toInt()
         }
-        binding.bottomSheet.pill.alpha = (1 - progress) * 0.25f
+        // Sumi: the tabs are the ink pill itself, with no handle: this put the handle back under
+        // the "Extensions" tab on every slide, after the ink sheet had hidden it.
+        binding.bottomSheet.pill.alpha = if (isInk) 0f else (1 - progress) * 0.25f
         binding.bottomSheet.sheetToolbar.alpha = progress
         if (isControllerVisible) {
             activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f

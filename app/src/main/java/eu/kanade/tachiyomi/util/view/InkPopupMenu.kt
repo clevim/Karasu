@@ -34,6 +34,9 @@ import kotlin.math.min
  */
 object InkPopupMenu {
 
+    /** Least room between a menu card and the screen edge. */
+    private const val MENU_EDGE_DP = 12
+
     /**
      * Shows [menu] as an ink card anchored on [anchor]. [gravity] is the PopupMenu's: END lines
      * the card up with the anchor's end edge, anything else with its start edge.
@@ -116,12 +119,29 @@ object InkPopupMenu {
         // bottom edge on the button's.
         val up = opensUp(anchor, window.height)
         opensUpward = up
-        window.showAsDropDown(anchor, 0, if (up) -window.height else -anchor.height, dropGravity)
+        val dropY = if (up) -window.height else -anchor.height
+        window.showAsDropDown(anchor, edgeShift(anchor, gravity.isEnd()), dropY, dropGravity)
         card.doOnPreDraw {
             InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = up || window.isAboveAnchor)
         }
         hideAnchorUnderInk(anchor, card)
         return window
+    }
+
+    /**
+     * The card lines up with its button's edge. A button flush with the screen edge (the details' ⋮ beside the
+     * shortcut row) put the card's hairline on the glass; keep it MENU_EDGE_DP in, like the other menus.
+     */
+    private fun edgeShift(anchor: View, fromEnd: Boolean): Int {
+        val margin = MENU_EDGE_DP.dpToPx
+        val location = IntArray(2)
+        anchor.getLocationInWindow(location)
+        return if (fromEnd) {
+            val gap = anchor.rootView.width - (location[0] + anchor.width)
+            -(margin - gap).coerceAtLeast(0)
+        } else {
+            (margin - location[0]).coerceAtLeast(0)
+        }
     }
 
     /**

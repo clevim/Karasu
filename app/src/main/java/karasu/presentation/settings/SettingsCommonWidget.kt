@@ -115,6 +115,7 @@ fun PreferenceScreen(
         }
     }
 
+    val ink = LocalInkStyle.current
     LazyColumn(
         modifier = modifier.drawVerticalScrollbar(listState),
         contentPadding = contentPadding,
@@ -130,8 +131,12 @@ fun PreferenceScreen(
                             PreferenceGroupHeader(title = preference.title)
                         }
                     }
-                    itemsIndexed(preference.preferenceItems) { index, item ->
-                        InkCardRow(index = index, lastIndex = preference.preferenceItems.lastIndex) {
+                    // On the ink cards a hidden row (a disabled one) still drew its hairline, so the
+                    // rows around it showed two, and a hidden last row left the card's bottom
+                    // square: the cards count only the rows that show.
+                    val rows = if (ink) preference.preferenceItems.filter { it.enabled } else preference.preferenceItems
+                    itemsIndexed(rows) { index, item ->
+                        InkCardRow(index = index, lastIndex = rows.lastIndex) {
                             PreferenceItem(item = item, highlightKey = highlightKey)
                         }
                     }

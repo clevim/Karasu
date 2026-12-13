@@ -62,6 +62,20 @@ fun KarasuScaffold(
         }
     }
 
+    // Design A: the bar's icons are as bright as its title, like the View screens' toolbar; Material's default
+    // greys them (onSurfaceVariant), which read as disabled next to the white ones elsewhere.
+    val barIcon = if (LocalInkStyle.current) MaterialTheme.colorScheme.onBackground else Color.Unspecified
+    val barColors = if (LocalInkStyle.current) {
+        topAppBarColors(
+            containerColor = color,
+            scrolledContainerColor = scrolledColor,
+            navigationIconContentColor = barIcon,
+            actionIconContentColor = barIcon,
+        )
+    } else {
+        topAppBarColors(containerColor = color, scrolledContainerColor = scrolledColor)
+    }
+
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehaviorOrDefault.nestedScrollConnection),
         floatingActionButton = fab,
@@ -72,10 +86,7 @@ fun KarasuScaffold(
                         Text(text = title)
                     },
                     // modifier = Modifier.statusBarsPadding(),
-                    colors = topAppBarColors(
-                        containerColor = color,
-                        scrolledContainerColor = scrolledColor,
-                    ),
+                    colors = barColors,
                     navigationIcon = {
                         ToolTipButton(
                             toolTipLabel = navigationIconLabel,
@@ -93,10 +104,7 @@ fun KarasuScaffold(
                         Text(text = title)
                     },
                     // modifier = Modifier.statusBarsPadding(),
-                    colors = topAppBarColors(
-                        containerColor = color,
-                        scrolledContainerColor = scrolledColor,
-                    ),
+                    colors = barColors,
                     navigationIcon = {
                         ToolTipButton(
                             toolTipLabel = navigationIconLabel,

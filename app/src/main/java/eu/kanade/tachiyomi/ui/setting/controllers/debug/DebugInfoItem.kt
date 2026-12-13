@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.ui.setting.controllers.debug
 
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.LeadingMarginSpan
 import android.view.View
 import androidx.core.view.isVisible
 import com.mikepenz.fastadapter.FastAdapter
@@ -8,6 +11,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.DebugInfoItemBinding
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.isInkStyle
+import kotlin.math.roundToInt
 
 class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAdapter.ViewHolder<DebugInfoItem>>() {
 
@@ -25,6 +29,7 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
 
     companion object {
         private val BREAK_AFTER = Regex("([./_\$])(?=\\S)")
+        private val HANGING_PREFIX = Regex("^(\\s*-\\s+|[^:\\s][^:]{0,30}:\\s+)")
     }
 
     class ViewHolder(view: View) : FastAdapter.ViewHolder<DebugInfoItem>(view) {
@@ -47,7 +52,26 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
             } else {
                 // Class names and paths have no spaces, so a line used to break wherever it ran
                 // out ("ExtensionUpdateJo/b"). Let it break after a dot, slash or underscore.
-                binding.debugSummary.text = item.text.replace(BREAK_AFTER, "$1\u200B")
+                // A wrapped line hangs under the text after its " - " or "Key: ", so it reads as
+                // the same entry rather than a new one starting at the margin.
+                val paint = binding.debugSummary.paint
+                val text = SpannableStringBuilder()
+                item.text.split('\n').forEachIndexed { i, line ->
+                    if (i > 0) text.append('\n')
+                    val start = text.length
+                    text.append(line.replace(BREAK_AFTER, "$1\u200B"))
+                    val prefix = HANGING_PREFIX.find(line)?.value
+                    if (!prefix.isNullOrEmpty()) {
+                        val indent = paint.measureText(prefix).roundToInt()
+                        text.setSpan(
+                            LeadingMarginSpan.Standard(0, indent),
+                            start,
+                            text.length,
+                            Spanned.SPAN_INCLUSIVE_EXCLUSIVE,
+                        )
+                    }
+                }
+                binding.debugSummary.text = text
             }
         }
 

@@ -1454,6 +1454,9 @@ open class LibraryController(
                 )
             }
             useStaggered(preferences, uiPreferences)
+            // Design A: the covers stand 16dp from the edges (10dp here plus their own 6dp), in line with the
+            // search field and the header; at 5dp they stood at 11dp.
+            val gridInset = if (context.isInkStyle()) 10 else 5
             if (libraryLayout == LibraryItem.LAYOUT_LIST) {
                 spanCount = 1
                 updatePaddingRelative(
@@ -1463,10 +1466,11 @@ open class LibraryController(
             } else {
                 setGridSize(preferences)
                 updatePaddingRelative(
-                    start = 5.dpToPx,
-                    end = 5.dpToPx,
+                    start = gridInset.dpToPx,
+                    end = gridInset.dpToPx,
                 )
             }
+            if (!isSubClass) inkHeaderItem.listInsetDp = if (libraryLayout == LibraryItem.LAYOUT_LIST) 0 else gridInset
             (manager as? GridLayoutManager)?.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int): Int {
                     if (libraryLayout == LibraryItem.LAYOUT_LIST) return managerSpanCount

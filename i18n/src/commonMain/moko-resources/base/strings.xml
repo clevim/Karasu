@@ -407,7 +407,7 @@
     <string name="search_filters">Search filters</string>
     <string name="no_more_results">No more results</string>
     <string name="no_results_found">No results found</string>
-    <string name="no_extensions_here">No extensions here yet</string>
+    <string name="no_extensions_here">No extensions here yet. Add an extension repository and its extensions show up here.</string>
     <string name="no_extension_languages">No languages yet. Add an extension repository and its languages show up here.</string>
     <string name="nothing_to_migrate">Nothing to migrate. Series in your library show up here, grouped by source.</string>
     <string name="global_search_start">Type a title to search every source at once.</string>
@@ -1311,7 +1311,7 @@
     <string name="clear_database_confirmation">Are you sure? Read chapters and progress of non-library entries will be lost</string>
     <string name="clear_db_exclude_read">Keep entries with read chapters</string>
     <string name="clear_database_completed">Entries deleted</string>
-    <string name="database_clean">Database clean</string>
+    <string name="database_clean">Database clean. Entries outside your library that are only taking space show up here.</string>
     <string name="refresh_library_metadata">Refresh library metadata</string>
     <string name="updates_covers_genres_desc">Updates covers, genres, description and entries status information</string>
     <string name="refresh_tracking_metadata">Refresh tracking metadata</string>

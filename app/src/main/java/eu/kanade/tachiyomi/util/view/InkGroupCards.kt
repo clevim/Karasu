@@ -81,7 +81,13 @@ class InkGroupCards(
             path.reset()
             path.addRoundRect(rect, floatArrayOf(topR, topR, topR, topR, bottomR, bottomR, bottomR, bottomR), Path.Direction.CW)
             canvas.drawPath(path, card)
-            if (!first) canvas.drawLine(rect.left + side, top, rect.right - side, top, hairline)
+            if (!first) {
+                // On whole pixels, as Compose draws its dividers: a line centred on a fractional
+                // y was smeared over four rows of pixels, wider and fainter than the Compose
+                // screens' hairline.
+                val y = kotlin.math.floor(top)
+                canvas.drawRect(rect.left + side, y, rect.right - side, y + hairline.strokeWidth, hairline)
+            }
         }
     }
 }

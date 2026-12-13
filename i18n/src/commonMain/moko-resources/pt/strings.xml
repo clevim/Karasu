@@ -307,7 +307,7 @@
     <string name="date_added">Data de adição</string>
     <string name="latest_chapter">Último capítulo</string>
     <string name="no_results_found">Nenhum resultado encontrado</string>
-    <string name="no_extensions_here">Nenhuma extensão por aqui ainda</string>
+    <string name="no_extensions_here">Nenhuma extensão por aqui ainda. Adicione um repositório de extensões e elas aparecem aqui.</string>
     <string name="no_extension_languages">Nenhum idioma ainda. Adicione um repositório de extensões e os idiomas aparecem aqui.</string>
     <string name="nothing_to_migrate">Nada para migrar. As séries da biblioteca aparecem aqui, agrupadas por fonte.</string>
     <string name="global_search_start">Digite um título para buscar em todas as fontes de uma vez.</string>
@@ -856,7 +856,7 @@
     <string name="date">Data</string>
     <string name="descending">Descendente</string>
     <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
-    <string name="database_clean">Base de dados limpa</string>
+    <string name="database_clean">Base de dados limpa. Entradas fora da biblioteca que só ocupam espaço aparecem aqui.</string>
     <string name="select_inverse">Seleção inversa</string>
     <string name="clear_history">Eliminar histórico</string>
     <string name="clear_history_completed">Histórico eliminado</string>

@@ -66,7 +66,13 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
 
         init {
             if (isInk) {
-                sectionText.setPaddingRelative(20.dpToPx, sectionText.paddingTop, sectionText.paddingEnd, sectionText.paddingBottom)
+                // 16dp in, as the search field and the journal's dots.
+                sectionText.setPaddingRelative(
+                    16.dpToPx,
+                    sectionText.paddingTop,
+                    sectionText.paddingEnd,
+                    sectionText.paddingBottom,
+                )
                 sectionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             }
         }
