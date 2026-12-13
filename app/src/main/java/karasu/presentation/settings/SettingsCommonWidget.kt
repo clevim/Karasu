@@ -32,6 +32,7 @@ import karasu.presentation.component.ink.InkCardRow
 import karasu.presentation.component.preference.Preference
 import karasu.presentation.component.preference.PreferenceItem
 import karasu.presentation.component.preference.widget.PreferenceGroupHeader
+import karasu.presentation.theme.LocalInkStyle
 import karasu.presentation.core.JayAppBarScrollBehavior
 import karasu.presentation.core.drawVerticalScrollbar
 import karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
@@ -141,7 +142,15 @@ fun PreferenceScreen(
                     }
                 }
                 is Preference.PreferenceItem<*> -> item {
-                    PreferenceItem(item = preference, highlightKey = highlightKey)
+                    // Loose rows (not in a group) share a card with the loose rows next to them.
+                    val runStart = (i downTo 0).takeWhile { items[it] is Preference.PreferenceItem<*> }.last()
+                    val runEnd = (i..items.lastIndex).takeWhile { items[it] is Preference.PreferenceItem<*> }.last()
+                    Column {
+                        InkCardRow(index = i - runStart, lastIndex = runEnd - runStart) {
+                            PreferenceItem(item = preference, highlightKey = highlightKey)
+                        }
+                        if (i == runEnd && i < items.lastIndex && LocalInkStyle.current) Gap(height = 12.dp)
+                    }
                 }
             }
         }

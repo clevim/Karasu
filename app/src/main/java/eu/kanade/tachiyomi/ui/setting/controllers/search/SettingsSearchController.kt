@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.setting.controllers.search
 
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.Icons
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -136,6 +138,17 @@ class SettingsSearchController :
      */
     fun setItems(searchResult: List<SettingsSearchItem>) {
         adapter?.updateDataSet(searchResult)
+        if (!isBindingInitialized) return
+        // Before a word is typed, and when nothing matches, the crow with a line on what to do.
+        if (searchResult.isEmpty()) {
+            val typed = searchView?.query?.isNotBlank() == true
+            binding.emptyView.show(
+                Icons.Outlined.Search,
+                if (typed) MR.strings.no_results_found else MR.strings.search_settings_start,
+            )
+        } else {
+            binding.emptyView.hide()
+        }
     }
 
     /**

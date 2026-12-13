@@ -59,7 +59,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toStartOf="@id/title"
         app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/ic_help_24dp" />
+        app:srcCompat="@drawable/ic_help_outline_24dp" />
 
     <TextView
         android:background="?background"

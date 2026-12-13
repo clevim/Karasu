@@ -1,5 +1,11 @@
 package eu.kanade.tachiyomi.ui.bookmarks
 
+import eu.kanade.tachiyomi.util.isTablet
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.Icons
+import karasu.presentation.component.EmptyScreen
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import karasu.presentation.KarasuGridScaffold
 import karasu.presentation.theme.inkTitleSmall
 import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.ui.draw.clip
@@ -14,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -72,28 +77,26 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
         LaunchedEffect(Unit) { reload() }
         val ink = LocalInkStyle.current
 
+        val gridState = rememberLazyGridState()
+        KarasuGridScaffold(title = stringResource(MR.strings.saved_pages), gridState = gridState) { innerPadding ->
+        if (entries?.isEmpty() == true) {
+            EmptyScreen(
+                image = Icons.Outlined.BookmarkBorder,
+                message = stringResource(MR.strings.no_saved_pages),
+                isTablet = isTablet(),
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
+            return@KarasuGridScaffold
+        }
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(112.dp),
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            // The same 16dp side margin as every other list and card.
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(modifier = Modifier.padding(top = 16.dp)) {
-                    Text(
-                        text = stringResource(MR.strings.saved_pages),
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    if (entries?.isEmpty() == true) {
-                        Text(
-                            text = stringResource(MR.strings.no_saved_pages),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
             items(
                 entries.orEmpty(),
                 key = { "${it.bookmark.mangaId}|${it.bookmark.chapterUrl}|${it.bookmark.page}" },
@@ -148,6 +151,7 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
                     }
                 }
             }
+        }
         }
     }
 

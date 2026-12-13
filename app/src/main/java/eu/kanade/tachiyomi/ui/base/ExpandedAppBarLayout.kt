@@ -196,6 +196,11 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         // Design A: the Mincho title sits right under the toolbar row, without the empty band above it.
         if (context.isInkStyle()) {
             bigTitleView?.updateLayoutParams<MarginLayoutParams> { topMargin = 4.dpToPx }
+            // The search bar lines up with the cards under it: the same 16dp side margin.
+            cardFrame?.findViewById<View>(R.id.card_view)?.updateLayoutParams<MarginLayoutParams> {
+                marginStart = 16.dpToPx
+                marginEnd = 16.dpToPx
+            }
         }
         shrinkAppBarIfNeeded(resources.configuration)
     }

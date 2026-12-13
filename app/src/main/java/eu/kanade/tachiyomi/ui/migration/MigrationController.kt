@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration
 
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.Icons
 import android.view.LayoutInflater
 import eu.kanade.tachiyomi.util.view.InkGroupCards
 import eu.kanade.tachiyomi.util.view.isInkStyle
@@ -156,6 +158,7 @@ class MigrationController :
             binding.migrationRecycler.adapter = adapter
         }
         adapter?.updateDataSet(manga, true)
+        showEmpty(manga?.isEmpty() == true)
         activityBinding?.appBar?.doOnNextLayout {
             // The app bar outlives this controller: it lays out again on the way to the next screen.
             if (!isBindingInitialized) return@doOnNextLayout
@@ -171,5 +174,15 @@ class MigrationController :
             binding.migrationRecycler.adapter = adapter
         }
         adapter?.updateDataSet(sources)
+        showEmpty(sources.isEmpty())
+    }
+
+    /** The crow over an empty list, the same as every other list with nothing in it. */
+    private fun showEmpty(empty: Boolean) {
+        if (empty) {
+            binding.emptyView.show(Icons.Outlined.SwapHoriz, MR.strings.nothing_to_migrate)
+        } else {
+            binding.emptyView.hide()
+        }
     }
 }

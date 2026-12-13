@@ -1,34 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/debug_title"
-            style="?textAppearanceTitleMedium"
-            android:padding="8dp"
-            android:layout_gravity="center_vertical"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/card_view_group"
-            android:layout_width="match_parent"
-            tools:visibility="invisible"
-            android:layout_height="wrap_content"
-            tools:text="Enqueued" />
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/debug_title"
+        style="?textAppearanceKarasuTitleMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="6dp"
+        android:textColor="?attr/colorSecondary"
+        tools:text="Enqueued"
+        tools:visibility="invisible" />
+
+    <!-- The raw text sits on a raised card with the usual 16dp margin, and wraps inside it. -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/debug_summary_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="4dp"
+        app:cardBackgroundColor="?attr/colorPrimaryVariant"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/debug_summary"
-            android:typeface="monospace"
-            android:padding="8dp"
-            android:layout_gravity="center_vertical"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/card_view_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:breakStrategy="simple"
+            android:hyphenationFrequency="none"
+            android:lineSpacingMultiplier="1.15"
+            android:padding="14dp"
+            android:textColor="?attr/colorOnBackground"
+            android:textIsSelectable="true"
+            android:textSize="12sp"
+            android:typeface="monospace"
             tools:text="Enqueued" />
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

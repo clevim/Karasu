@@ -239,16 +239,12 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                         !item.isDarkTheme
                     }
                     if (context.isInkStyle()) {
-                        // Sumi: a half-faded red check reads as washed-out pink on paper. The theme
-                        // in use now keeps the red seal; its partner for the other mode gets a solid
-                        // grey check, so both stay crisp.
+                        // Sumi: a half-faded red check reads as washed-out pink on paper. Every
+                        // chosen theme gets the same solid red seal, here and in onboarding.
                         binding.themeSelected.alpha = 1f
                         binding.checkbox.alpha = 1f
-                        binding.checkbox.imageTintList = ColorStateList.valueOf(
-                            context.getResourceColor(
-                                if (themeMatchesApp) R.attr.colorSecondary else R.attr.colorOnSurfaceVariant,
-                            ),
-                        )
+                        binding.checkbox.imageTintList =
+                            ColorStateList.valueOf(context.getResourceColor(R.attr.colorSecondary))
                     } else {
                         binding.themeSelected.alpha = if (themeMatchesApp) 1f else 0.5f
                         binding.checkbox.alpha = if (themeMatchesApp) 1f else 0.5f

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.extension
 
+import androidx.compose.material.icons.outlined.Translate
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.core.preference.minusAssign
@@ -16,6 +17,13 @@ class ExtensionFilterController : SettingsLegacyController() {
 
     private val extensionManager: ExtensionManager by injectLazy()
 
+    private var noLanguages = false
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: android.os.Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        if (noLanguages) showEmptyState(MR.strings.no_extension_languages, androidx.compose.material.icons.Icons.Outlined.Translate)
+    }
+
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleMRes = MR.strings.extensions
 
@@ -24,6 +32,7 @@ class ExtensionFilterController : SettingsLegacyController() {
         val availableLangs = extensionManager.availableExtensionsFlow.value.groupBy { it.lang }.keys
             .sortedWith(compareBy({ it !in activeLangs }, { LocaleHelper.getSourceDisplayName(it, context) }))
 
+        noLanguages = availableLangs.isEmpty()
         availableLangs.forEach {
             SwitchPreferenceCompat(context).apply {
                 preferenceScreen.addPreference(this)

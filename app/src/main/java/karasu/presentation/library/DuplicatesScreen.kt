@@ -1,5 +1,8 @@
 package karasu.presentation.library
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import karasu.presentation.KarasuListScaffold
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,24 +61,31 @@ fun DuplicatesScreen(
     onRemove: (DuplicateEntry) -> Unit,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val listState = rememberLazyListState()
+    KarasuListScaffold(title = stringResource(MR.strings.duplicates), listState = listState) { innerPadding ->
+    if (groups == null) {
+        // The same brush loader every other screen opens on, not a line of text.
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+        ) {
+            karasu.presentation.component.ink.InkBrushLoading(size = 56.dp)
+        }
+        return@KarasuListScaffold
+    }
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding(),
+            .padding(innerPadding),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Column {
                 Text(
-                    text = stringResource(MR.strings.duplicates),
-                    style = if (LocalInkStyle.current) MaterialTheme.typography.inkTitleLarge else MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                )
-                Text(
                     text = stringResource(
                         when {
-                            groups == null -> MR.strings.loading
                             groups.isEmpty() -> MR.strings.duplicates_none
                             else -> MR.strings.duplicates_explainer
                         },
@@ -88,9 +97,10 @@ fun DuplicatesScreen(
             }
         }
 
-        items(groups.orEmpty(), key = { group -> group.entries.first().manga.id!! }) { group ->
+        items(groups, key = { group -> group.entries.first().manga.id!! }) { group ->
             DuplicateCard(group, onOpen, onMerge, onRemove)
         }
+    }
     }
 }
 

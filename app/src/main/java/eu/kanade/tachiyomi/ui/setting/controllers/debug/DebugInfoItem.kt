@@ -27,7 +27,7 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
 
         override fun bindView(item: DebugInfoItem, payloads: List<Any>) {
             binding.debugTitle.isVisible = item.header
-            binding.debugSummary.isVisible = !item.header
+            binding.debugSummaryCard.isVisible = !item.header
             if (item.header) {
                 binding.debugTitle.text = item.text
             } else {

@@ -93,6 +93,29 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
                 section.inkCardBackground()
                 val pad = 12.dpToPx
                 section.setPadding(pad, pad, pad, pad)
+                (section.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.marginStart = 3.dpToPx
+                    lp.marginEnd = 3.dpToPx
+                    section.layoutParams = lp
+                }
+            }
+            // Section titles in the Mincho title face and the accent, as the settings' groups are.
+            val titleFace = context.themeTypeface(R.attr.karasuTitleFont)
+            val accent = context.getResourceColor(R.attr.colorSecondary)
+            listOf(statsGeneralLabel, statsStatusLabel, statsScoreLabel).forEach { label ->
+                titleFace?.let { label.typeface = it }
+                label.setTextColor(accent)
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+                (label.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.marginStart = 3.dpToPx
+                    label.layoutParams = lp
+                }
+            }
+            // The page's edge matches the other Sumi screens: cards 24dp in from the sides.
+            (statsScrollView.getChildAt(0)?.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.marginStart = 21.dpToPx
+                lp.marginEnd = 21.dpToPx
+                statsScrollView.getChildAt(0).layoutParams = lp
             }
         }
     }

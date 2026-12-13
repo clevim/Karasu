@@ -20,16 +20,17 @@ fun PreferenceGroupHeader(title: String) {
             .fillMaxWidth()
             .padding(bottom = 8.dp, top = 14.dp),
     ) {
-        // Design A: section titles in ink, Mincho at 18sp, over the card that holds the group.
+        // Design A: section titles in the accent, Mincho, over the card that holds the group,
+        // as the other settings screens have them.
         val ink = LocalInkStyle.current
         Text(
             text = title,
-            color = if (ink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary,
+            color = MaterialTheme.colorScheme.secondary,
             modifier = Modifier.padding(horizontal = if (ink) 20.dp else PrefsHorizontalPadding),
             // The theme's title face (Mincho under Sumi); the same sans as before otherwise.
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = MaterialTheme.typography.headlineSmall.fontFamily,
-                fontSize = if (ink) 18.sp else MaterialTheme.typography.bodyMedium.fontSize,
+                fontSize = if (ink) 16.sp else MaterialTheme.typography.bodyMedium.fontSize,
             ),
         )
     }

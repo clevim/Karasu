@@ -1,5 +1,9 @@
 package eu.kanade.tachiyomi.ui.migration.manga.design
 
+import androidx.core.view.isVisible
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.Icons
+import eu.kanade.tachiyomi.util.view.inkRoundFab
 import eu.kanade.tachiyomi.util.view.InkGroupCards
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.os.Bundle
@@ -73,6 +77,11 @@ class PreMigrationController(bundle: Bundle? = null) :
             this,
         )
         adapter = ourAdapter
+        // No source to search in: say so with the crow instead of an empty page and a live button.
+        if (ourAdapter.itemCount == 0) {
+            binding.emptyView.show(Icons.Outlined.Explore, MR.strings.no_sources_yet)
+            binding.fab.isVisible = false
+        }
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
         binding.recycler.adapter = ourAdapter
@@ -83,6 +92,7 @@ class PreMigrationController(bundle: Bundle? = null) :
         ourAdapter.itemTouchHelperCallback = null // Reset adapter touch adapter to fix drag after rotation
         ourAdapter.isHandleDragEnabled = true
         dialog = null
+        binding.fab.inkRoundFab()
         val fabBaseMarginBottom = binding.fab.marginBottom
         binding.recycler.doOnApplyWindowInsetsCompat { v, insets, _ ->
 

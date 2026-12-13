@@ -82,6 +82,10 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
         if (ink) {
             // Design A: names in Mincho, and the row that adds a category reads in the red accent.
             binding.title.typeface = mincho
+            if (!createCategory && binding.editText.visibility != View.VISIBLE) {
+                binding.editButton.setImageResource(R.drawable.ic_edit_outline_24dp)
+                binding.editButton.drawable?.mutate()?.setTint(ContextCompat.getColor(itemView.context, R.color.gray_button))
+            }
             if (createCategory) binding.title.setTextColor(itemView.context.getResourceColor(R.attr.colorPrimary))
         }
     }
@@ -105,7 +109,7 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
                 binding.reorder.setImageDrawable(
                     ContextCompat.getDrawable(
                         itemView.context,
-                        R.drawable.ic_delete_24dp,
+                        if (ink) R.drawable.ic_delete_outline_24dp else R.drawable.ic_delete_24dp,
                     ),
                 )
                 binding.reorder.setOnClickListener {
@@ -115,7 +119,9 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
         } else {
             if (!createCategory) {
                 setDragHandleView(binding.reorder)
-                binding.editButton.setImageDrawable(ContextCompat.getDrawable(itemView.context, R.drawable.ic_edit_24dp))
+                binding.editButton.setImageDrawable(
+                    ContextCompat.getDrawable(itemView.context, if (ink) R.drawable.ic_edit_outline_24dp else R.drawable.ic_edit_24dp),
+                )
             } else {
                 binding.editButton.setImageDrawable(null)
                 binding.reorder.setOnTouchListener { _, _ -> true }

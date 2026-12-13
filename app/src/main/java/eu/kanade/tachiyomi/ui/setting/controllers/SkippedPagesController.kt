@@ -1,12 +1,21 @@
 package eu.kanade.tachiyomi.ui.setting.controllers
 
+import eu.kanade.tachiyomi.util.isTablet
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.outlined.HideImage
+import androidx.compose.material.icons.Icons
+import karasu.presentation.component.EmptyScreen
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import karasu.presentation.theme.LocalInkStyle
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import karasu.presentation.KarasuGridScaffold
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -42,24 +51,36 @@ class SkippedPagesController : BaseComposeController() {
         var pages by remember { mutableStateOf(skippedPages.thumbnails()) }
         var removing by remember { mutableStateOf<File?>(null) }
 
+        val gridState = rememberLazyGridState()
+        val ink = LocalInkStyle.current
+        KarasuGridScaffold(title = stringResource(MR.strings.skipped_pages), gridState = gridState) { innerPadding ->
+        if (pages.isEmpty()) {
+            // Nothing skipped: the crow and the hint, like every other empty list.
+            EmptyScreen(
+                image = Icons.Outlined.HideImage,
+                message = stringResource(MR.strings.skipped_pages_none),
+                isTablet = isTablet(),
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
+            return@KarasuGridScaffold
+        }
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(112.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(12.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = stringResource(if (pages.isEmpty()) MR.strings.skipped_pages_none else MR.strings.skipped_pages),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
             items(pages, key = { it.name }) { file ->
                 val image = remember(file) { BitmapFactory.decodeFile(file.path)?.asImageBitmap() }
-                Card(onClick = { removing = file }, modifier = Modifier.aspectRatio(0.7f)) {
+                Card(
+                    onClick = { removing = file },
+                    modifier = Modifier.aspectRatio(0.7f),
+                    shape = if (ink) RoundedCornerShape(12.dp) else CardDefaults.shape,
+                ) {
                     image?.let {
                         Image(
                             bitmap = it,
@@ -70,6 +91,7 @@ class SkippedPagesController : BaseComposeController() {
                     }
                 }
             }
+        }
         }
 
         removing?.let { file ->

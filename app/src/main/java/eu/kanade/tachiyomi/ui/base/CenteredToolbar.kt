@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.base
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.Gravity
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.textview.MaterialTextView
@@ -10,6 +11,8 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.themeTypeface
 
 @SuppressLint("CustomViewStyleable")
 class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -20,6 +23,11 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
         toolbarTitle = findViewById<MaterialTextView>(R.id.toolbar_title)
         toolbarTitle.setTextAppearance(titleTextAppearance)
         toolbarTitle.setTextColor(context.getResourceColor(R.attr.actionBarTintColor))
+        // Design A: the compact title reads in the Mincho title face, like every other header.
+        if (context.isInkStyle()) {
+            context.themeTypeface(R.attr.karasuTitleFont)?.let { toolbarTitle.typeface = it }
+            toolbarTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        }
         collapseIcon = context.contextCompatDrawable(R.drawable.ic_arrow_back_24dp)?.apply {
             setTint(context.getResourceColor(R.attr.actionBarTintColor))
         }

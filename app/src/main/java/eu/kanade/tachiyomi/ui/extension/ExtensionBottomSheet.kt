@@ -379,6 +379,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         migAdapter?.updateDataSet(sources, changingAdapters)
+        migrationFrameLayout?.showEmpty(if (sources.isEmpty()) MR.strings.nothing_to_migrate else null)
         controller.updateTitleAndMenu()
     }
 
@@ -391,6 +392,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         migAdapter?.updateDataSet(manga, changingAdapters)
+        migrationFrameLayout?.showEmpty(if (manga?.isEmpty() == true) MR.strings.nothing_to_migrate else null)
         controller.updateTitleAndMenu()
     }
 

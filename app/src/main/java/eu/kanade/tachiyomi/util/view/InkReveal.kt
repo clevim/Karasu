@@ -197,12 +197,15 @@ object InkReveal {
         val clipBounds = android.graphics.Rect()
         fun clipContentToInk() {
             if (!clipContent || content == null) return
-            shape(view.width.toFloat(), visibleHeight(view), progress, clipPath, clipRect)
+            val r = shape(view.width.toFloat(), visibleHeight(view), progress, clipPath, clipRect)
+            // A clip can only be a rectangle, and the ink is round: keep to the rectangle that
+            // fits inside its round corners, or a letter in a corner would show beside the blot.
+            val corner = (r * 0.3f).coerceAtMost(min(clipRect.width(), clipRect.height()) / 2f)
             clipBounds.set(
-                (clipRect.left - content.left).toInt(),
-                (clipRect.top - content.top).toInt(),
-                (clipRect.right - content.left).toInt() + 1,
-                (clipRect.bottom - content.top).toInt() + 1,
+                (clipRect.left + corner - content.left).toInt(),
+                (clipRect.top + corner - content.top).toInt(),
+                (clipRect.right - corner - content.left).toInt(),
+                (clipRect.bottom - corner - content.top).toInt(),
             )
             content.clipBounds = clipBounds
         }

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -63,6 +64,7 @@ fun JayExpandedTopAppBar(
     scrollBehavior: JayAppBarScrollBehavior? = null,
     textFieldState: TextFieldState? = null,
     searchResult: @Composable (ColumnScope.() -> Unit)? = null,
+    titleTopPadding: Dp = 64.dp,
 ) {
     val density = LocalDensity.current
     val titleTextFontSizePx: Float = with(density) { titleTextStyle.fontSize.toPx() }
@@ -164,7 +166,7 @@ fun JayExpandedTopAppBar(
                 Box(
                     modifier =
                         Modifier
-                            .padding(start = 16.dp, top = 64.dp, bottom = 8.dp)
+                            .padding(start = 16.dp, top = titleTopPadding, bottom = 8.dp)
                             .weight(1f)
                             .alpha(bottomTitleAlpha())
                 ) {

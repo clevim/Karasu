@@ -47,14 +47,24 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
             val tab = tabs.getTabAt(i) ?: continue
             val selected = i == tabs.selectedTabPosition
             (tab.view as ViewGroup).children.filterIsInstance<TextView>().forEach { text ->
-                text.isAllCaps = false
-                text.typeface = if (selected) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (selected) 17f else 13f)
+                val face = if (selected) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                val size = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP,
+                    if (selected) 17f else 13f,
+                    resources.displayMetrics,
+                )
+                // Only touch what differs, so the layout pass below settles instead of looping.
+                if (text.isAllCaps) text.isAllCaps = false
+                if (text.typeface != face) text.typeface = face
+                if (text.textSize != size) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
             }
-            tab.view.setPadding(12.dpToPx, 0, 12.dpToPx, 8.dpToPx)
+            if (tab.view.paddingBottom != 8.dpToPx) tab.view.setPadding(12.dpToPx, 0, 12.dpToPx, 8.dpToPx)
         }
     }
     styleTabs()
+    // A pager rebuilds its tabs (and their text views) after this runs, which left the first
+    // chosen tab in the plain face until another one was picked. Restyle after every layout.
+    viewTreeObserver.addOnGlobalLayoutListener { styleTabs() }
     addOnTabSelectedListener(
         object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) = styleTabs()

@@ -261,7 +261,9 @@ class InkBrush {
          * tail catches up as the ink lifts, all while the paper turns slowly. Returns the head's
          * rotation and the stroke's sweep, in degrees.
          */
-        fun indeterminate(timeMs: Long): Pair<Float, Float> {
+        fun indeterminate(elapsedMs: Long): Pair<Float, Float> {
+            // Start half a cycle in, so the first frame is already a full stroke and never a dot.
+            val timeMs = elapsedMs + CYCLE_MS / 2
             val cycles = timeMs / CYCLE_MS.toFloat()
             val p = cycles - floor(cycles)
             val head = ease(p / 0.6f) * REACH

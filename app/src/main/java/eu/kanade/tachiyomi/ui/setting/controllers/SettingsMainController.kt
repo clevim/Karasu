@@ -89,7 +89,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsTranslationController()) }
         }
         preference {
-            iconRes = R.drawable.ic_file_download_24dp
+            iconRes = R.drawable.ic_file_download_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.downloads
             key = "ink_group_end_downloads"
@@ -114,7 +114,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(eu.kanade.tachiyomi.ui.library.duplicates.DuplicatesController()) }
         }
         preference {
-            iconRes = R.drawable.ic_warning_white_24dp
+            iconRes = R.drawable.ic_warning_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.update_errors
             key = "ink_group_end_update_errors"
@@ -127,7 +127,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsTrackingController()) }
         }
         preference {
-            iconRes = R.drawable.ic_cloud_24dp
+            iconRes = R.drawable.ic_cloud_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.koreader
             key = "ink_group_end_koreader"
@@ -135,7 +135,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsKoreaderController()) }
         }
         preferenceLongClickable {
-            iconRes = R.drawable.ic_storage_24dp
+            iconRes = R.drawable.ic_storage_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.data_and_storage
             onClick { navigateTo(SettingsDataController()) }
@@ -145,7 +145,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             }
         }
         preference {
-            iconRes = R.drawable.ic_security_24dp
+            iconRes = R.drawable.ic_security_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.security
             onClick { navigateTo(SettingsSecurityController()) }

@@ -59,3 +59,12 @@ fun View.inkStamp() {
         .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
         .start()
 }
+
+/** Design A: action buttons are round (or pill-ended when they carry a label), never rounded squares. */
+fun View.inkRoundFab() {
+    if (!context.isInkStyle()) return
+    val shapeable = this as? com.google.android.material.shape.Shapeable ?: return
+    shapeable.shapeAppearanceModel = shapeable.shapeAppearanceModel.toBuilder()
+        .setAllCornerSizes(com.google.android.material.shape.RelativeCornerSize(0.5f))
+        .build()
+}

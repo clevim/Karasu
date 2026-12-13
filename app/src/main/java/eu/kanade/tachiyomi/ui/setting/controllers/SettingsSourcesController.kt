@@ -5,6 +5,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.appcompat.widget.SearchView
+import androidx.compose.material.icons.outlined.Explore
 import androidx.preference.CheckBoxPreference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
@@ -49,7 +50,7 @@ class SettingsSourcesController : SettingsLegacyController(), FloatingSearchInte
     }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
-        titleRes = MR.strings.filter
+        titleRes = MR.strings.sources
         sorting = SourcesSort.from(preferences.sourceSorting().get()) ?: SourcesSort.Alpha
         activity?.invalidateOptionsMenu()
         // Get the list of active language codes.
@@ -95,6 +96,11 @@ class SettingsSourcesController : SettingsLegacyController(), FloatingSearchInte
 
     override fun setDivider(divider: Drawable?) {
         super.setDivider(null)
+    }
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: android.os.Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        if (sourcesByLang.isEmpty()) showEmptyState(MR.strings.no_sources_yet, androidx.compose.material.icons.Icons.Outlined.Explore)
     }
 
     /**

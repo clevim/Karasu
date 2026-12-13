@@ -342,6 +342,11 @@
     <string name="no_more_results">Não há mais resultados</string>
     <string name="no_results_found">Nenhum resultado encontrado</string>
     <string name="no_extensions_here">Nenhuma extensão por aqui ainda</string>
+    <string name="no_extension_languages">Nenhum idioma ainda. Adicione um repositório de extensões e os idiomas aparecem aqui.</string>
+    <string name="nothing_to_migrate">Nada para migrar. As séries da biblioteca aparecem aqui, agrupadas por fonte.</string>
+    <string name="global_search_start">Digite um título para buscar em todas as fontes de uma vez.</string>
+    <string name="search_settings_start">Digite uma palavra para achar qualquer configuração.</string>
+    <string name="no_sources_yet">Nenhuma fonte ainda. Instale extensões em Navegar e elas aparecem aqui.</string>
     <string name="local_source">Fonte local</string>
     <string name="recommendations">Recomendações</string>
     <string name="recommendation_section">Para você</string>

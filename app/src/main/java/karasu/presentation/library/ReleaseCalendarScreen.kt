@@ -140,7 +140,7 @@ fun ReleaseCalendarScreen(
     ) { innerPadding ->
         if (schedule == null || calendar == null || month == null) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                InkBrushLoading()
+                InkBrushLoading(size = 56.dp)
             }
             return@KarasuScaffold
         }

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.setting.controllers.database
 
+import eu.kanade.tachiyomi.util.view.inkRoundFab
 import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.Menu
@@ -63,6 +64,7 @@ class ClearDatabaseController :
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
         adapter?.fastScroller = binding.fastScroller
+        binding.fab.inkRoundFab()
         val fabBaseMarginBottom = binding.fab.marginBottom
 
         scrollViewWith(

@@ -51,6 +51,7 @@ import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
 import com.github.florent37.viewtooltip.ViewTooltip
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import dev.icerock.moko.resources.StringResource
@@ -107,6 +108,7 @@ import eu.kanade.tachiyomi.util.system.isImeVisible
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.InkGooView
+import eu.kanade.tachiyomi.util.view.InkNavPill
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import karasu.domain.chapter.interactor.GetChapter
@@ -157,6 +159,9 @@ import karasu.domain.ui.UiPreferences
 import karasu.i18n.MR
 import karasu.util.lang.getString
 import android.R as AR
+
+/** Sumi: how far the category pill floats over the ink it joins (the bar, or the risen sheet). */
+private const val INK_HOPPER_GAP_DP = 2
 
 open class LibraryController(
     bundle: Bundle? = null,
@@ -273,7 +278,7 @@ open class LibraryController(
     private lateinit var elevateAppBar: ((Boolean) -> Unit)
     private var hopperOffset = 0f
 
-    /** Sumi: where the category pill stood when the filter sheet came out, kept until it hides. */
+    /** Sumi: where the category pill rests, taken while the filter sheet is in the bar. */
     private var hopperRestWhileSheetOut: Float? = null
     private val maxHopperOffset: Float
         get() = if (activityBinding?.bottomNav != null && !isSubClass) {
@@ -1044,24 +1049,32 @@ open class LibraryController(
         // little above it, so its neck joins it to the sheet.
         // It only ever goes up with the ink: until the ink passes it, it stays where it was, so it
         // never drops for a frame when the sheet starts.
+        val lowestY = listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y
+        // Sumi: the bar's pill is drawn inset from the bar's top; rest the category pill just
+        // over it, so they join with two small curves and no stalk across the cards behind.
+        val navPill = bottomNav?.background as? InkNavPill
+        val inkRest = if (navPill != null && lowestY == bottomNav?.y) {
+            (navPill.pillTop - INK_HOPPER_GAP_DP.dpToPx).toFloat()
+        } else {
+            0f
+        }
         val restY = -binding.categoryHopperFrame.height +
-            (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
+            lowestY +
+            inkRest +
             hopperOffset +
             binding.libraryGridRecycler.recycler.translationY
         val sheet = binding.filterBottomSheet.filterBottomSheet
         val inkSurface = sheet.inkSurface()
-        // While the sheet is out (or settling) the pill keeps the place it had at rest and only
-        // rises with the ink: the sheet's own settle moves the views under it for a frame, and
-        // following that made the pill dip and come back.
-        val sheetOut = sheet.context.isInkStyle() && !isSubClass && !sheet.sheetBehavior.isHidden()
-        val base = if (sheetOut) {
-            hopperRestWhileSheetOut ?: binding.categoryHopperFrame.y.takeIf { it != 0f }?.let { min(it, restY) } ?: restY
-        } else {
-            restY
-        }
-        hopperRestWhileSheetOut = if (sheetOut) base else null
+        // The pill only ever rises from where it rests. Its rest is taken while the sheet is fully
+        // in the bar; from the moment the sheet starts out (settling included) it is frozen, so
+        // the sheet's own settle, or an ink edge still under the bar, can never pull it down.
+        val behavior = sheet.sheetBehavior
+        val sheetIn = behavior.isHidden() && behavior?.state != BottomSheetBehavior.STATE_SETTLING
+        val ink = sheet.context.isInkStyle() && !isSubClass
+        if (!ink || (sheetIn && inkSurface == null)) hopperRestWhileSheetOut = restY
+        val base = if (ink) hopperRestWhileSheetOut ?: restY else restY
         binding.categoryHopperFrame.y = if (inkSurface != null) {
-            min(base, inkSurface.top - binding.categoryHopperFrame.height - 6.dpToPx)
+            min(base, inkSurface.top - binding.categoryHopperFrame.height - INK_HOPPER_GAP_DP.dpToPx)
         } else {
             base
         }

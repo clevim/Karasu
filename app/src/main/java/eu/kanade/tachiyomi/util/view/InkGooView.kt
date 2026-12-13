@@ -295,6 +295,12 @@ class InkGooView(context: Context) : View(context) {
         canvas.drawPath(shape, line)
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, line)
         canvas.restoreToCount(save)
+        // On a sheet, open the sheet's own top hairline under the neck, as the bar does: left
+        // closed, the neck's two sides read as loose stubs standing on a line.
+        if (onSurface && opening != null) {
+            val (a, b) = opening
+            canvas.drawRect(a, n - 1.5f.dpToPx, b, n + 1.5f.dpToPx, fill)
+        }
 
         val pill = if (onSurface) null else navPill()?.second
         if (pill != null && (opening != null || ownsOpening)) {

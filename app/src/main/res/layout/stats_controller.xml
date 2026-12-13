@@ -28,6 +28,7 @@
             app:icon="@drawable/ic_brief" />
 
         <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/stats_general_label"
             style="?textAppearanceLabelLarge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -397,6 +398,7 @@
             tools:visibility="visible">
 
             <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/stats_status_label"
                 style="?textAppearanceLabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -448,6 +450,7 @@
             android:visibility="gone">
 
             <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/stats_score_label"
                 style="?textAppearanceLabelLarge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

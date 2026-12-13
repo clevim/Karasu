@@ -10,6 +10,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.material.icons.outlined.Info
 import androidx.preference.Preference
 import androidx.preference.PreferenceController
 import androidx.preference.PreferenceGroup
@@ -65,6 +66,28 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
     /** Sumi groups rows on cards; the stock edge-to-edge line between sections only cuts across them. */
     override fun setDivider(divider: android.graphics.drawable.Drawable?) {
         super.setDivider(if (activity?.isInkStyle() == true) null else divider)
+    }
+
+    private var inkEmpty: eu.kanade.tachiyomi.widget.EmptyView? = null
+
+    /**
+     * Shows the crow emblem with [message] over a list that has nothing in it, or hides it when
+     * [message] is null. Screens of rows built from data (sources, filters) call this.
+     */
+    protected fun showEmptyState(
+        message: dev.icerock.moko.resources.StringResource?,
+        image: androidx.compose.ui.graphics.vector.ImageVector = androidx.compose.material.icons.Icons.Outlined.Info,
+    ) {
+        val parent = listView.parent as? ViewGroup ?: return
+        if (message == null) {
+            inkEmpty?.hide()
+            return
+        }
+        val empty = inkEmpty ?: eu.kanade.tachiyomi.widget.EmptyView(parent.context).also {
+            parent.addView(it)
+            inkEmpty = it
+        }
+        empty.show(image, message)
     }
 
     /** Keys of rows that close their card in Sumi, for a screen of rows with no titles between them. */

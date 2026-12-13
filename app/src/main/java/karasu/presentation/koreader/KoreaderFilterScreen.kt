@@ -1,12 +1,15 @@
 package karasu.presentation.koreader
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import karasu.presentation.theme.LocalInkStyle
+import androidx.compose.foundation.lazy.rememberLazyListState
+import karasu.presentation.KarasuListScaffold
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -43,20 +46,18 @@ fun KoreaderFilterScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     matchCount: Int? = null,
 ) {
+    val listState = rememberLazyListState()
+    KarasuListScaffold(title = stringResource(MR.strings.koreader_filter), listState = listState) { innerPadding ->
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding(),
+            .padding(innerPadding),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Column {
-                Text(
-                    text = stringResource(MR.strings.koreader_filter),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                )
                 Text(
                     text = stringResource(
                         if (conditions.isEmpty()) {
@@ -90,9 +91,10 @@ fun KoreaderFilterScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = if (LocalInkStyle.current) 16.dp else 12.dp),
+                    shape = if (LocalInkStyle.current) RoundedCornerShape(16.dp) else CardDefaults.shape,
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        containerColor = if (LocalInkStyle.current) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
                 ) {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
@@ -130,5 +132,6 @@ fun KoreaderFilterScreen(
                 )
             }
         }
+    }
     }
 }

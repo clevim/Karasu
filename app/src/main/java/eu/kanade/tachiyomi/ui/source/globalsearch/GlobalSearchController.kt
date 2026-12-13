@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.source.globalsearch
 
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.Icons
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -223,6 +225,7 @@ open class GlobalSearchController(
                 safeStartActivity(intent)
             }
             selection?.finish()
+            if (isBindingInitialized && !it.isNullOrBlank()) binding.emptyView.hide()
             presenter.search(it ?: "")
             setTitle() // Update toolbar title
             true
@@ -324,6 +327,10 @@ open class GlobalSearchController(
         binding.recycler.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(view.context)
         binding.recycler.adapter = adapter
         scrollViewWith(binding.recycler, padBottom = true)
+        // Opened with nothing typed yet: the crow and one line on what this screen does.
+        if (presenter.query.isBlank() && extensionFilter == null) {
+            binding.emptyView.show(Icons.Outlined.Search, MR.strings.global_search_start)
+        }
         if (extensionFilter != null) {
             customTitle = view.context?.getString(MR.strings.loading)
             setTitle()

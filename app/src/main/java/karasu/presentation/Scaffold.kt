@@ -28,6 +28,8 @@ import karasu.presentation.component.ToolTipButton
 import karasu.presentation.core.JayAppBarScrollBehavior
 import karasu.presentation.core.JayExpandedTopAppBar
 import karasu.presentation.core.JayTopAppBar
+import androidx.compose.ui.unit.dp
+import karasu.presentation.theme.LocalInkStyle
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
 
 @Composable
@@ -106,6 +108,8 @@ fun KarasuScaffold(
                     actions = actions,
                     textFieldState = textFieldState,
                     searchResult = searchResult,
+                    // Design A: the big Mincho title sits right under the bar row, as in the View screens.
+                    titleTopPadding = if (LocalInkStyle.current) 20.dp else 64.dp,
                 )
                 AppBarType.NONE -> {}
             }
@@ -128,4 +132,59 @@ enum class AppBarType {
     NONE,
     SMALL,
     LARGE,
+}
+
+/**
+ * The header every pushed list screen shares: back arrow and title, as the big Mincho title under
+ * Design A that collapses into the bar as [listState] scrolls, and the small bar otherwise.
+ */
+@Composable
+fun KarasuListScaffold(
+    title: String,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val ink = LocalInkStyle.current
+    KarasuScaffold(
+        onNavigationIconClicked = eu.kanade.tachiyomi.util.compose.LocalBackPress.current ?: {},
+        title = title,
+        appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+        scrollBehavior = if (ink) {
+            karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior(listState)
+        } else {
+            enterAlwaysAppBarScrollBehavior(
+                canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
+            )
+        },
+        actions = actions,
+        content = content,
+    )
+}
+
+/** [KarasuListScaffold] for a screen that scrolls a grid. */
+@Composable
+fun KarasuGridScaffold(
+    title: String,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val ink = LocalInkStyle.current
+    val scrolled = { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
+    KarasuScaffold(
+        onNavigationIconClicked = eu.kanade.tachiyomi.util.compose.LocalBackPress.current ?: {},
+        title = title,
+        appBarType = if (ink) AppBarType.LARGE else AppBarType.SMALL,
+        scrollBehavior = if (ink) {
+            karasu.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior(
+                canScroll = { gridState.canScrollForward || gridState.canScrollBackward },
+                isAtTop = { !scrolled() },
+            )
+        } else {
+            enterAlwaysAppBarScrollBehavior(canScroll = scrolled)
+        },
+        actions = actions,
+        content = content,
+    )
 }
