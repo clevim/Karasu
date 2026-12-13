@@ -321,6 +321,15 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
         )
     }
 
+    /** Every installed extension with an update that is not already on its way. */
+    fun updateAllPending() {
+        updateExtensions(
+            extensionManager.installedExtensionsFlow.value.filter { ext ->
+                ext.hasUpdate && currentDownloads[ext.pkgName]?.first.let { it == null || it == InstallStep.Error }
+            },
+        )
+    }
+
     fun uninstallExtension(pkgName: String) {
         extensionManager.uninstallExtension(pkgName)
     }

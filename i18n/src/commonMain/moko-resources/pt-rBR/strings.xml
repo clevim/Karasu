@@ -1656,4 +1656,9 @@
     <string name="category_layout_title">Mostrar categorias como</string>
     <string name="category_layout_tabs">Horizontal: abas no topo</string>
     <string name="category_layout_list">Vertical: uma lista só, descendo</string>
+    <string name="ink_browse_search_all">Buscar em todas as fontes</string>
+    <string name="ink_browse_your_sources">Suas fontes</string>
+    <string name="ink_source_up">no ar</string>
+    <string name="ink_source_slow">lenta</string>
+    <string name="ink_source_down">fora</string>
 </resources>

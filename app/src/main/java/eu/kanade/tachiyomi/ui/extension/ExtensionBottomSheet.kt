@@ -241,7 +241,12 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         presenter.cancelExtensionInstall(extension)
     }
 
-    override fun onUpdateAllClicked(position: Int) {
+    override fun onUpdateAllClicked(position: Int) = confirmUpdateAll { updateAllExtensions(position) }
+
+    /** Sumi browse: the "Update" on the updates card, the same as the list's "Update all". */
+    fun updateAllFromCard() = confirmUpdateAll { presenter.updateAllPending() }
+
+    private fun confirmUpdateAll(update: () -> Unit) {
         (controller.activity as? MainActivity)?.showNotificationPermissionPrompt()
         if (basePreferences.extensionInstaller().get() != ExtensionInstaller.SHIZUKU &&
             !presenter.preferences.hasPromptedBeforeUpdateAll().get()
@@ -251,11 +256,11 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
                 .setMessage(MR.strings.some_extensions_may_prompt)
                 .setPositiveButton(AR.string.ok) { _, _ ->
                     presenter.preferences.hasPromptedBeforeUpdateAll().set(true)
-                    updateAllExtensions(position)
+                    update()
                 }
                 .show()
         } else {
-            updateAllExtensions(position)
+            update()
         }
     }
 

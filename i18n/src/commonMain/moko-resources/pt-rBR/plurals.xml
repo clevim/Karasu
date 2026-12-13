@@ -265,4 +265,8 @@
         <item quantity="many">%1$d capítulos novos</item>
         <item quantity="other">%1$d capítulos novos</item>
     </plurals>
+    <plurals name="ink_sources_count">
+        <item quantity="one">%d fonte</item>
+        <item quantity="other">%d fontes</item>
+    </plurals>
 </resources>

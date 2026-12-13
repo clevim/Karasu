@@ -1,7 +1,7 @@
-# Rodada 10 de validação: dois erros do teste manual do APK a5cb42a
+# Rodada 10 de validação: dois erros do teste manual do APK a5cb42a e Navegar do design A
 
 Branch `feat/New-Design`. Clevs testou na mão o APK de teste (commit `a5cb42a`) e achou dois
-erros novos. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
+erros novos e pediu Navegar igual ao design decidido. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
 falhar. As pistas são pontos de partida, não certeza. Vale a animação montada; um quadro isolado
 que ninguém percebe não reprova. Se o resultado da 9ª validação chegar, os itens dela entram
 aqui também.
@@ -75,6 +75,51 @@ pílula já parada depois do `STATE_COLLAPSED` (o `setBottomSheetTabs(0f)` chama
 do alcance, o pescoço inicial também quase não existe; aí o ajuste é em `INK_NECK_ROOM`
 (`BrowseController`, perto da linha 940) ou no recorte de 8dp do card em `setUpInkSheet`.
 
+## 3. Navegar como no quadro "Navegar A · Sumi" do design decidido
+
+**Por que não entrou.** O design está no artefato de canvas (quadro `project/Navegar-A.dc.html`).
+Na galeria de aprovação, Navegar ficou marcada "mudar" com a nota "Gosto mais do jeito que tava
+hoje igual o plano do design a". Eu li como "manter como está hoje" e anotei Navegar, Extensões e
+Migração como "manter". O pedido era o contrário: igual ao plano do design A. Por isso faltaram o
+status das fontes e a organização da tela. Extensões e Migração seguem como estão, com a pílula e
+a tinta líquida (confirmado por Clevs).
+
+**O que mudou.**
+
+- Status das fontes com checagem real (`ui/source/SourceStatus.kt`). Um GET ao endereço do site de
+  cada fonte, com os cabeçalhos da própria fonte; só a linha de status é lida, nunca a página. No
+  máximo 4 ao mesmo tempo, e cada fonte de novo só depois de 10 minutos. O resolvedor de
+  Cloudflare do app fica de fora, então a checagem nunca abre WebView escondida. Regras
+  (`SourceStatusRules.classify`, com teste `SourceStatusRulesTest`):
+  - sem resposta (sem endereço, sem conexão, tempo esgotado) ou erro 5xx: **fora** (cinza);
+  - desafio do Cloudflare (403/503 com `server: cloudflare` ou `cf-mitigated: challenge`): o site
+    respondeu, então **no ar**; o app passa pelo desafio quando a fonte é aberta;
+  - 429 ou resposta acima de 2,5 s: **lenta** (âmbar);
+  - qualquer outra resposta, 404 na raiz incluso: **no ar** (verde).
+  Fonte local, Recomendações, Lançamentos e fontes sem endereço válido ficam sem ponto, em vez de
+  um ponto errado. O ponto fica no canto superior esquerdo do card (o alfinete segue à direita).
+- Uma seção só, "Suas fontes", com a legenda "● no ar ● lenta ● fora" na ponta do título
+  (`LangHolder`). Ordem: fixadas primeiro (anel no acento), depois por nome. Sem seções por
+  idioma e sem "Usada por último"; quando há mais de um idioma, o nome leva o idioma.
+- Barra de busca: "Buscar em todas as fontes" e, na ponta, a contagem "N fontes" (plural certo;
+  `FloatingToolbar.countText`, vindo de `getSearchCount()` do controller). A contagem some
+  quando a busca abre e nas outras telas.
+- Buscas recentes como pílulas contornadas logo abaixo da barra (`InkRecentSearches`). Toque
+  busca de novo, toque longo tira da fila. Guarda as 8 últimas buscas globais.
+- Card "Extensões com atualização" com contagem, nomes e o botão "Atualizar" que agora atualiza
+  todas de verdade (`ExtensionBottomSheet.updateAllFromCard`, o mesmo caminho do "Atualizar
+  tudo" da lista, com o mesmo aviso da primeira vez). Abre a folha junto, para seguir os
+  downloads. Tocar no card só abre a lista.
+- Título da tela: segue "Navegar", o nome da aba; "Procurar" era só o rótulo do quadro.
+- Ordem do topo: buscas recentes, card de atualizações, "Para você" (Recomendações e Lançamentos),
+  "Suas fontes". Os dois primeiros são cabeçalhos que entram no topo; quando um aparece ou some,
+  os dois saem e voltam na ordem (`refreshInkUpdates`).
+
+**Onde suspeitar.** Ponto nunca aparece: `SourceStatusChecker.check` só é chamado em
+`setSources`; ver se a fonte é `HttpSource` e se o `baseUrl` é válido. Contagem fora do lugar ou
+presa em outra tela: `MainActivity.setFloatingToolbar` e `onTitleChanged` (`countText =
+searchCount`). Legenda cortada em tela estreita: `LangHolder.legend()`.
+
 ## O que validar
 
 1. Mangá sem rastreio, um serviço logado: abrir "Monitoramento". O disco do logo inteiro dentro
@@ -84,6 +129,14 @@ do alcance, o pescoço inicial também quase não existe; aí o ajuste é em `IN
    cresce de novo até a barra. Repetir duas ou três vezes.
 4. Navegar: rolar a lista até a barra sumir e voltar; o pescoço volta junto.
 5. Biblioteca: a gota das categorias continua como antes (ligada, solta ao arrastar, volta).
+6. Navegar: barra com "Buscar em todas as fontes" e "N fontes" na ponta; a contagem some ao
+   abrir a busca e ao trocar de aba.
+7. Navegar: fazer uma busca global e voltar: a busca aparece como pílula; tocar busca de novo;
+   toque longo tira.
+8. Navegar: seção "Suas fontes" com a legenda; fixadas primeiro; pontos aparecem aos poucos,
+   verde, âmbar ou cinza, e fonte local sem ponto.
+9. Com extensão para atualizar: card com contagem e nomes; "Atualizar" abre a lista e começa os
+   downloads; tocar no card só abre a lista.
 
 ## Ainda aberto da rodada 9
 

@@ -21,6 +21,7 @@ object LocaleHelper {
             SourcePresenter.LAST_USED_KEY -> context.getString(MR.strings.last_used)
             SourcePresenter.PINNED_KEY -> context.getString(MR.strings.pinned)
             SourcePresenter.RECOMMENDATIONS_KEY -> context.getString(MR.strings.recommendation_section)
+            SourcePresenter.SOURCES_KEY -> context.getString(MR.strings.ink_browse_your_sources)
             "all" -> context.getString(MR.strings.all)
             else -> getLocalizedDisplayName(lang)
         }

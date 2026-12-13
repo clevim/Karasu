@@ -37,6 +37,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
     private val isInk = view.context.isInkStyle()
     private val inkRing = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+    private var statusDot: View? = null
 
     init {
         if (isInk) applyInkTile()
@@ -58,9 +59,15 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
         val underPinnedSection = item.header?.code?.equals(SourcePresenter.PINNED_KEY) ?: false
         val underLastUsedSection = item.header?.code?.equals(SourcePresenter.LAST_USED_KEY) ?: false
+        // Sumi's single section mixes languages, so a name carries its language when it needs one.
+        val underSourcesSection = item.header?.code == SourcePresenter.SOURCES_KEY
         val isPinned = item.isPinned ?: underPinnedSection
         val showLanguage = source.includeLangInName(adapter.enabledLanguages, adapter.extensionManager)
-        val sourceName = if (showLanguage && (underPinnedSection || underLastUsedSection)) source.toString() else source.name
+        val sourceName = if (showLanguage && (underPinnedSection || underLastUsedSection || underSourcesSection)) {
+            source.toString()
+        } else {
+            source.name
+        }
         binding.title.text = when {
             source.id !in ReleasesSource.WINDOWS -> sourceName
             // A tile is too narrow for the raised tag beside the name: it goes on its own line.
@@ -69,6 +76,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         }
 
         if (isInk) inkTitleSize(source.id in ReleasesSource.WINDOWS)
+        bindStatus(item)
 
         binding.sourcePin.isVisible = source.id !in ReleasesSource.WINDOWS
         binding.sourcePin.apply {
@@ -116,6 +124,17 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             binding.sourceLatest.isInvisible = !source.supportsLatest
         } else {
             binding.sourceLatest.isVisible = source.supportsLatest
+        }
+    }
+
+    /** Sumi: the site's status as a dot in the tile's corner; none until it has been checked. */
+    fun bindStatus(item: SourceItem) {
+        val dot = statusDot ?: return
+        val status = SourceStatusChecker.statuses.value[item.source.id]
+        dot.isVisible = status != null
+        if (status != null) {
+            (dot.background as GradientDrawable).setColor(status.color)
+            dot.contentDescription = itemView.context.getString(status.label)
         }
     }
 
@@ -191,6 +210,20 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         set.constrainHeight(binding.sourcePin.id, dp(32))
         set.connect(binding.sourcePin.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(4))
         set.connect(binding.sourcePin.id, ConstraintSet.END, parent, ConstraintSet.END, dp(4))
+
+        // The site's status (design A): a small dot in the corner across from the pin.
+        val dot = View(context).apply {
+            id = View.generateViewId()
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+            isVisible = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        binding.card.addView(dot)
+        statusDot = dot
+        set.constrainWidth(dot.id, dp(7))
+        set.constrainHeight(dot.id, dp(7))
+        set.connect(dot.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(12))
+        set.connect(dot.id, ConstraintSet.START, parent, ConstraintSet.START, dp(12))
         set.applyTo(binding.card)
 
         binding.sourceImage.background = inkRing

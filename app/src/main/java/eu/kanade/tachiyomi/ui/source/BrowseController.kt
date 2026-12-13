@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.util.view.inkOverflowMenus
 import eu.kanade.tachiyomi.data.preference.changesIn
 import androidx.compose.ui.unit.dp
 import karasu.presentation.browse.components.InkExtensionUpdates
+import karasu.presentation.browse.components.InkRecentSearches
 import eu.kanade.tachiyomi.ui.base.InkComposeHeaderItem
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -150,7 +151,15 @@ class BrowseController :
     override fun getTitle(): String? = view?.context?.getString(MR.strings.browse)
 
     override fun getSearchTitle(): String? {
+        if (isInk) return view?.context?.getString(MR.strings.ink_browse_search_all)
         return searchTitle(view?.context?.getString(MR.strings.sources)?.lowercase(Locale.ROOT))
+    }
+
+    /** Sumi (design A): how many sources a search here goes through, at the end of the bar. */
+    override fun getSearchCount(): String? {
+        if (!isInk) return null
+        val count = presenter.sources.count { it.id != LocalSource.ID }
+        return view?.context?.getString(MR.plurals.ink_sources_count, count, count)
     }
 
     val presenter = SourcePresenter(this)
@@ -178,6 +187,12 @@ class BrowseController :
             binding.sourceRecycler.updatePaddingRelative(start = 11.dpToPx, end = 11.dpToPx)
             binding.sourceRecycler.clipToPadding = false
             preferences.extensionUpdatesCount().changesIn(viewScope) { refreshInkUpdates() }
+            preferences.inkRecentSearches().changesIn(viewScope) { refreshInkUpdates() }
+            // Each site's answer redraws only its tile's dot.
+            SourceStatusChecker.statuses.drop(1).onEach {
+                val adapter = adapter ?: return@onEach
+                adapter.notifyItemRangeChanged(0, adapter.itemCount, SourceItem.STATUS_PAYLOAD)
+            }.launchIn(viewScope)
         }
 
         binding.sourceRecycler.adapter = adapter
@@ -321,6 +336,7 @@ class BrowseController :
         ogRadius = view.resources.getDimension(R.dimen.rounded_radius)
 
         setSheetToolbar()
+        presenter.inkLayout = isInk
         presenter.onCreate()
         if (presenter.sourceItems.isNotEmpty()) {
             setSources(presenter.sourceItems, presenter.lastUsedItem)
@@ -842,7 +858,24 @@ class BrowseController :
     }
 
     private fun performGlobalSearch(query: String) {
+        if (isInk) rememberSearch(query)
         router.pushController(GlobalSearchController(query).withFadeTransaction())
+    }
+
+    private val recentSearches: List<String>
+        get() = preferences.inkRecentSearches().get().split('\n').filter { it.isNotBlank() }
+
+    /** Keeps the newest searches first, each once, [MAX_RECENT_SEARCHES] at most. */
+    private fun rememberSearch(query: String) {
+        val trimmed = query.trim().replace('\n', ' ')
+        if (trimmed.isEmpty()) return
+        val list = (listOf(trimmed) + recentSearches.filterNot { it.equals(trimmed, ignoreCase = true) })
+            .take(MAX_RECENT_SEARCHES)
+        preferences.inkRecentSearches().set(list.joinToString("\n"))
+    }
+
+    private fun forgetSearch(query: String) {
+        preferences.inkRecentSearches().set(recentSearches.filterNot { it == query }.joinToString("\n"))
     }
 
     /**
@@ -874,6 +907,10 @@ class BrowseController :
     fun setSources(sources: List<IFlexible<*>>, lastUsed: SourceItem?) {
         adapter?.updateDataSet(sources, false)
         setLastUsedSource(lastUsed)
+        if (isInk) {
+            SourceStatusChecker.check(presenter.sources)
+            if (isControllerVisible) activityBinding?.searchToolbar?.countText = getSearchCount()
+        }
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false
         }
@@ -887,6 +924,7 @@ class BrowseController :
 
     private var inkUpdateCount by mutableIntStateOf(0)
     private var inkUpdateNames by mutableStateOf<List<String>>(emptyList())
+    private var inkRecent by mutableStateOf<List<String>>(emptyList())
 
     /** Sumi (design A): extensions waiting for an update, as a card above the sources. */
     private val inkUpdatesCard by lazy {
@@ -895,7 +933,24 @@ class BrowseController :
                 count = inkUpdateCount,
                 names = inkUpdateNames,
                 onOpen = { showSheet() },
+                onUpdate = {
+                    // The list opens too, so the downloads can be followed there.
+                    showSheet()
+                    binding.bottomSheet.root.updateAllFromCard()
+                },
                 // The list is padded 15dp for the tiles; 5dp more keeps the screen's 20dp.
+                horizontalInset = 5.dp,
+            )
+        }
+    }
+
+    /** Sumi (design A): the last searches across all sources, right under the search bar. */
+    private val inkRecentCard by lazy {
+        InkComposeHeaderItem(-401) {
+            InkRecentSearches(
+                queries = inkRecent,
+                onSearch = { performGlobalSearch(it) },
+                onRemove = { forgetSearch(it) },
                 horizontalInset = 5.dp,
             )
         }
@@ -916,19 +971,27 @@ class BrowseController :
         refreshInkUpdates()
     }
 
-    /** Shows, refreshes or takes away the Sumi extension-updates card as the count changes. */
+    /**
+     * Sumi (design A): the recent searches, then the extension-updates card, sit above the rest,
+     * each only while it has something to show. Headers go in at the top, so both are taken out
+     * and put back in order whenever either comes or goes.
+     */
     private fun refreshInkUpdates() {
         if (!isInk) return
         val adapter = adapter ?: return
         inkUpdateCount = preferences.extensionUpdatesCount().get()
         inkUpdateNames = presenter.extensionManager.installedExtensionsFlow.value
             .filter { it.hasUpdate }.map { it.name }
-        val shown = adapter.scrollableHeaders.contains(inkUpdatesCard)
-        if (inkUpdateCount > 0 && !shown) {
-            adapter.addScrollableHeader(inkUpdatesCard)
-        } else if (inkUpdateCount == 0 && shown) {
-            adapter.removeScrollableHeader(inkUpdatesCard)
-        }
+        inkRecent = recentSearches
+        val wantUpdates = inkUpdateCount > 0
+        val wantRecent = inkRecent.isNotEmpty()
+        val hasUpdates = adapter.scrollableHeaders.contains(inkUpdatesCard)
+        val hasRecent = adapter.scrollableHeaders.contains(inkRecentCard)
+        if (wantUpdates == hasUpdates && wantRecent == hasRecent) return
+        if (hasUpdates) adapter.removeScrollableHeader(inkUpdatesCard)
+        if (hasRecent) adapter.removeScrollableHeader(inkRecentCard)
+        if (wantUpdates) adapter.addScrollableHeader(inkUpdatesCard)
+        if (wantRecent) adapter.addScrollableHeader(inkRecentCard)
     }
 
     @Parcelize
@@ -942,5 +1005,8 @@ class BrowseController :
 
         /** Sumi: extra peek that leaves room for the tabs pill's neck, in dp. */
         private const val INK_NECK_ROOM = 10
+
+        /** Sumi: how many recent searches the row under the search bar keeps. */
+        private const val MAX_RECENT_SEARCHES = 8
     }
 }

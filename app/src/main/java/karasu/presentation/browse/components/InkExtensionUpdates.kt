@@ -29,13 +29,14 @@ import karasu.presentation.component.ink.pressScale
 
 /**
  * Sumi browse (design A): extensions waiting for an update, as one card above the sources — the
- * count stamped, the names under it, and the way to the update list.
+ * count stamped, the names under it. Tapping the card opens the list; "Update" updates them all.
  */
 @Composable
 fun InkExtensionUpdates(
     count: Int,
     names: List<String>,
     onOpen: () -> Unit,
+    onUpdate: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalInset: Dp = 20.dp,
 ) {
@@ -71,7 +72,7 @@ fun InkExtensionUpdates(
                 )
             }
         }
-        TextButton(onClick = onOpen) {
+        TextButton(onClick = onUpdate) {
             Text(stringResource(MR.strings.update), fontWeight = FontWeight.SemiBold)
         }
     }

@@ -58,6 +58,9 @@ abstract class BaseLegacyController<VB : ViewBinding>(bundle: Bundle? = null) :
         return null
     }
 
+    /** Sumi: a count shown at the end of the search bar, or null for none. */
+    open fun getSearchCount(): String? = null
+
     open fun getBigIcon(): Drawable? {
         return null
     }

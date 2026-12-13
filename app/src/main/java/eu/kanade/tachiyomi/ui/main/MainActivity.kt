@@ -801,6 +801,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     override fun onTitleChanged(title: CharSequence?, color: Int) {
         super.onTitleChanged(title, color)
         binding.searchToolbar.title = searchTitle
+        binding.searchToolbar.countText = searchCount
         val onExpandedController = if (this::router.isInitialized) router.backstack.lastOrNull()?.controller !is SmallToolbarInterface else false
         binding.appBar.setTitle(title, onExpandedController)
     }
@@ -878,7 +879,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             binding.searchToolbar.navigationIcon = if (!show || onRoot) searchDrawable else backDrawable
         }
         binding.searchToolbar.title = searchTitle
+        binding.searchToolbar.countText = searchCount
     }
+
+    private val searchCount: String?
+        get() = if (this::router.isInitialized) {
+            (router.backstack.lastOrNull()?.controller as? BaseLegacyController<*>)?.getSearchCount()
+        } else {
+            null
+        }
 
     private fun setSearchTBLongClick() {
         binding.searchToolbar.setOnLongClickListener {

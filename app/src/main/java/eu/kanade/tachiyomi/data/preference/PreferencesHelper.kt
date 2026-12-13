@@ -437,6 +437,9 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     // TODO: SourcePref
     fun extensionUpdatesCount() = preferenceStore.getInt("ext_updates_count", 0)
 
+    /** Sumi browse: the last global searches, newest first, one per line. */
+    fun inkRecentSearches() = preferenceStore.getString("ink_recent_global_searches", "")
+
     fun showUpdatedTime() = preferenceStore.getBoolean(Keys.showUpdatedTime, false)
 
     fun sortFetchedTime() = preferenceStore.getBoolean("sort_fetched_time", false)

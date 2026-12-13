@@ -1,6 +1,9 @@
 package eu.kanade.tachiyomi.ui.base
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.view.ViewGroup
+import androidx.appcompat.widget.Toolbar
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.MenuItem
@@ -14,6 +17,7 @@ import androidx.core.view.updateLayoutParams
 import com.google.android.material.textview.MaterialTextView
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 
 class FloatingToolbar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -26,6 +30,43 @@ class FloatingToolbar @JvmOverloads constructor(context: Context, attrs: Attribu
     private lateinit var cardIncogImage: ImageView
     private val defStyleRes = com.google.android.material.R.style.Widget_Material3_Toolbar
     private val subtitleTextAppearance: Int
+
+    private var countChip: TextView? = null
+
+    /**
+     * Sumi: a count at the end of the bar, such as Browse's "9 sources". Made on first use and
+     * hidden again by null. As a plain child of the toolbar it is put away while the search field
+     * is open, with the title.
+     */
+    var countText: CharSequence?
+        get() = countChip?.text
+        set(value) {
+            if (value.isNullOrBlank()) {
+                countChip?.isVisible = false
+                return
+            }
+            val chip = countChip ?: MaterialTextView(context).apply {
+                textSize = 11.5f
+                setTextColor(actionColorAlphaSecondary)
+                background = GradientDrawable().apply {
+                    cornerRadius = 10.dpToPx.toFloat()
+                    setColor(context.getResourceColor(R.attr.colorOutlineVariant))
+                }
+                setPadding(8.dpToPx, 3.dpToPx, 8.dpToPx, 3.dpToPx)
+                maxLines = 1
+                addView(
+                    this,
+                    Toolbar.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Gravity.END or Gravity.CENTER_VERTICAL,
+                    ).apply { marginEnd = 6.dpToPx },
+                )
+                countChip = this
+            }
+            chip.text = value
+            chip.isVisible = true
+        }
 
     val isSearchExpanded: Boolean
         get() {

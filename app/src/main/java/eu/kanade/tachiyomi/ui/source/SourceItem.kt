@@ -54,7 +54,16 @@ class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPi
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        holder.bind(this)
+        if (payloads.isNotEmpty() && payloads.all { it == STATUS_PAYLOAD }) {
+            holder.bindStatus(this)
+        } else {
+            holder.bind(this)
+        }
+    }
+
+    companion object {
+        /** Only the site's status changed: the dot is redrawn, the rest of the tile is left. */
+        const val STATUS_PAYLOAD = "source_status"
     }
 
     override fun equals(other: Any?): Boolean {

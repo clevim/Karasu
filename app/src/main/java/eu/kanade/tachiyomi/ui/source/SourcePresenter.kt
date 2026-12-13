@@ -53,6 +53,12 @@ class SourcePresenter(
 
     var lastUsedJob: Job? = null
 
+    /**
+     * Sumi browse (design A): every source in one "Your sources" section, the pinned ones first
+     * (their ring in the accent), then by name. No language sections and no "last used" row.
+     */
+    var inkLayout = false
+
     fun onCreate() {
         if (lastSources != null) {
             if (sourceItems.isEmpty()) {
@@ -72,6 +78,20 @@ class SourcePresenter(
      */
     private fun loadSources() {
         scope.launch {
+            if (inkLayout) {
+                val pinned = preferences.pinnedCatalogues().get()
+                val header = LangItem(SOURCES_KEY)
+                sourceItems = sources
+                    .map { SourceItem(it, header, it.id.toString() in pinned) }
+                    .sortedWith(
+                        compareByDescending<SourceItem> { it.isPinned == true }
+                            .thenBy { it.source.name.lowercase() }
+                            .thenBy { it.source.lang },
+                    )
+                lastUsedItem = null
+                withUIContext { controller.setSources(sourceItems, null) }
+                return@launch
+            }
             val pinnedSources = mutableListOf<SourceItem>()
             val pinnedCatalogues = preferences.pinnedCatalogues().get()
 
@@ -163,6 +183,7 @@ class SourcePresenter(
         const val PINNED_KEY = "pinned"
         const val LAST_USED_KEY = "last_used"
         const val RECOMMENDATIONS_KEY = "recommendations"
+        const val SOURCES_KEY = "sources"
 
         private var lastSources: List<SourceItem>? = null
         private var lastUsedItemRem: SourceItem? = null
