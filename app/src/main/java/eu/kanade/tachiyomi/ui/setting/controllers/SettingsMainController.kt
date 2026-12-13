@@ -102,7 +102,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsBrowseController()) }
         }
         preference {
-            iconRes = R.drawable.ic_broken_image_24dp
+            iconRes = R.drawable.ic_broken_image_outline_24dp
             iconTint = tintColor
             titleRes = MR.strings.broken_sources
             onClick { navigateTo(BrokenSourcesController()) }

@@ -91,7 +91,7 @@ object StatsHelper {
     private val SUMI_STATUS_COLOR_MAP = hashMapOf(
         Pair(SManga.ONGOING, SUMI_COLOR_LIST[0]),
         Pair(SManga.COMPLETED, SUMI_COLOR_LIST[1]),
-        Pair(SManga.LICENSED, SUMI_COLOR_LIST[2]),
+        Pair(SManga.LICENSED, SUMI_COLOR_LIST[10]), // dusty red, not the ochre
         Pair(SManga.PUBLISHING_FINISHED, SUMI_COLOR_LIST[3]),
         Pair(SManga.CANCELLED, SUMI_COLOR_LIST[4]),
         Pair(SManga.ON_HIATUS, SUMI_COLOR_LIST[5]),

@@ -272,6 +272,9 @@ open class LibraryController(
         get() = preferences.showCategoryInTitle().get() && presenter.showAllCategories
     private lateinit var elevateAppBar: ((Boolean) -> Unit)
     private var hopperOffset = 0f
+
+    /** Sumi: where the category pill stood when the filter sheet came out, kept until it hides. */
+    private var hopperRestWhileSheetOut: Float? = null
     private val maxHopperOffset: Float
         get() = if (activityBinding?.bottomNav != null && !isSubClass) {
             55f.dpToPx
@@ -855,6 +858,9 @@ open class LibraryController(
         hopper.root.strokeWidth = 0
         hopper.root.setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
         hopper.categoryHopperLayout.background = null
+        // Close over the bar, so its neck is a short bridge and not a stalk across the titles
+        // of the cards behind it.
+        hopper.root.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = 0 }
         val ink = android.content.res.ColorStateList.valueOf(context.getResourceColor(R.attr.colorOnBackground))
         val ripple = android.util.TypedValue().also {
             context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, it, true)
@@ -1042,11 +1048,22 @@ open class LibraryController(
             (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
             hopperOffset +
             binding.libraryGridRecycler.recycler.translationY
-        val inkSurface = binding.filterBottomSheet.filterBottomSheet.inkSurface()
-        binding.categoryHopperFrame.y = if (inkSurface != null) {
-            min(restY, inkSurface.top - binding.categoryHopperFrame.height - 12.dpToPx)
+        val sheet = binding.filterBottomSheet.filterBottomSheet
+        val inkSurface = sheet.inkSurface()
+        // While the sheet is out (or settling) the pill keeps the place it had at rest and only
+        // rises with the ink: the sheet's own settle moves the views under it for a frame, and
+        // following that made the pill dip and come back.
+        val sheetOut = sheet.context.isInkStyle() && !isSubClass && !sheet.sheetBehavior.isHidden()
+        val base = if (sheetOut) {
+            hopperRestWhileSheetOut ?: binding.categoryHopperFrame.y.takeIf { it != 0f }?.let { min(it, restY) } ?: restY
         } else {
             restY
+        }
+        hopperRestWhileSheetOut = if (sheetOut) base else null
+        binding.categoryHopperFrame.y = if (inkSurface != null) {
+            min(base, inkSurface.top - binding.categoryHopperFrame.height - 6.dpToPx)
+        } else {
+            base
         }
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {
             binding.jumperCategoryText.translationY =
@@ -1425,6 +1442,10 @@ open class LibraryController(
         }
 
         binding.categoryHopperFrame.isVisible = !singleCategory && !preferences.hideHopper().get()
+        if (binding.root.context.isInkStyle() && binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isHidden()) {
+            // The list's bottom room counts the category pill, which may have just come or gone.
+            binding.categoryHopperFrame.post { binding.filterBottomSheet.filterBottomSheet.updateRootPadding(-1f) }
+        }
         adapter.isLongPressDragEnabled = canDrag()
         binding.categoryRecycler.setCategories(
             presenter.categories,

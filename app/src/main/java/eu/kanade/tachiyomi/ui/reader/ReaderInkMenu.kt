@@ -272,6 +272,16 @@ class ReaderInkMenu(
         listOf(nav.leftChapter, nav.rightChapter).forEach {
             it.imageTintList = ColorStateList.valueOf(ink)
         }
+        // The page label stacks above the track, so a centred column leaves the track below
+        // the chevrons. Lift the column until the track's middle meets the chevrons' middle.
+        nav.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val column = nav.readerSeekbar
+            // The chevrons sit centred in the pill (gravity center), even while one is hidden.
+            val arrowMid = (nav.root.paddingTop + nav.root.height - nav.root.paddingBottom) / 2f
+            val trackMid = column.top + nav.pageSeekbar.top + nav.pageSeekbar.height / 2f
+            val lift = arrowMid - trackMid
+            if (kotlin.math.abs(column.translationY - lift) > 0.5f) column.translationY = lift
+        }
     }
 
     private fun chip(label: String) = TextView(context).apply {

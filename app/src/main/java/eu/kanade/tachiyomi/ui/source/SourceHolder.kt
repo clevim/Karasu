@@ -104,7 +104,9 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             }
             when {
                 icon != null -> binding.sourceImage.setImageDrawable(icon)
-                item.source.id == LocalSource.ID -> binding.sourceImage.setImageResource(R.mipmap.ic_local_source)
+                item.source.id == LocalSource.ID -> binding.sourceImage.setImageResource(
+                    if (isInk) R.drawable.ic_local_source_ink else R.mipmap.ic_local_source,
+                )
                 item.source.id in ReleasesSource.WINDOWS -> binding.sourceImage.setImageResource(R.drawable.ic_karasu)
             }
         }

@@ -135,7 +135,7 @@ private class InkMenuShape(
 
 /** The items show once the ink has settled, and go first when it closes. */
 private fun contentAlpha(p: Float): Float {
-    val t = ((p - 0.36f) / 0.3f).coerceIn(0f, 1f)
+    val t = ((p - 0.14f) / 0.3f).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
 }
 

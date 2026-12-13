@@ -307,6 +307,7 @@
     <string name="date_added">Data de adição</string>
     <string name="latest_chapter">Último capítulo</string>
     <string name="no_results_found">Nenhum resultado encontrado</string>
+    <string name="no_extensions_here">Nenhuma extensão por aqui ainda</string>
     <string name="local_source_help_guide">Guia de fonte local</string>
     <string name="check_site_in_web">Verifique o site no WebView</string>
     <string name="obsolete">Obsoleto</string>

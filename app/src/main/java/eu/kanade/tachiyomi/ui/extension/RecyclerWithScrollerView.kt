@@ -3,7 +3,10 @@ package eu.kanade.tachiyomi.ui.extension
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.FrameLayout
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Extension
 import androidx.core.view.updatePaddingRelative
+import dev.icerock.moko.resources.StringResource
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
@@ -48,6 +51,16 @@ class RecyclerWithScrollerView @JvmOverloads constructor(context: Context, attrs
         )
 
         this.binding = binding
+    }
+
+    /** An empty list says so, with the crow, like every other empty screen; [message] null hides it. */
+    fun showEmpty(message: StringResource?) {
+        val empty = binding?.emptyView ?: return
+        if (message == null) {
+            empty.hide()
+        } else {
+            empty.show(Icons.Outlined.Extension, message)
+        }
     }
 
     fun onBind(adapter: FlexibleAdapter<IFlexible<*>>) {

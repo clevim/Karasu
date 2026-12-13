@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.view.setText
 import uy.kohesive.injekt.injectLazy
@@ -237,8 +238,21 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                     } else {
                         !item.isDarkTheme
                     }
-                    binding.themeSelected.alpha = if (themeMatchesApp) 1f else 0.5f
-                    binding.checkbox.alpha = if (themeMatchesApp) 1f else 0.5f
+                    if (context.isInkStyle()) {
+                        // Sumi: a half-faded red check reads as washed-out pink on paper. The theme
+                        // in use now keeps the red seal; its partner for the other mode gets a solid
+                        // grey check, so both stay crisp.
+                        binding.themeSelected.alpha = 1f
+                        binding.checkbox.alpha = 1f
+                        binding.checkbox.imageTintList = ColorStateList.valueOf(
+                            context.getResourceColor(
+                                if (themeMatchesApp) R.attr.colorSecondary else R.attr.colorOnSurfaceVariant,
+                            ),
+                        )
+                    } else {
+                        binding.themeSelected.alpha = if (themeMatchesApp) 1f else 0.5f
+                        binding.checkbox.alpha = if (themeMatchesApp) 1f else 0.5f
+                    }
                 }
                 val configuration = Configuration(context.resources.configuration)
                 configuration.uiMode = if (item.isDarkTheme) UI_MODE_NIGHT_YES else UI_MODE_NIGHT_NO

@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.icon
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import karasu.i18n.MR
 import karasu.util.lang.getString
 
@@ -41,7 +42,9 @@ data class ClearDatabaseSourceItem(val source: Source, val mangaCount: Long) : A
 
             itemView.post {
                 when {
-                    source.id == LocalSource.ID -> binding.thumbnail.setImageResource(R.mipmap.ic_local_source)
+                    source.id == LocalSource.ID -> binding.thumbnail.setImageResource(
+                        if (itemView.context.isInkStyle()) R.drawable.ic_local_source_ink else R.mipmap.ic_local_source,
+                    )
                     source is SourceManager.StubSource -> binding.thumbnail.setImageDrawable(null)
                     else -> binding.thumbnail.setImageDrawable(source.icon())
                 }

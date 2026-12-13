@@ -171,7 +171,7 @@ private class InkDialogShape(private val p: Float) : Shape {
 }
 
 private fun contentAlpha(p: Float): Float {
-    val t = ((p - 0.36f) / 0.3f).coerceIn(0f, 1f)
+    val t = ((p - 0.14f) / 0.3f).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
 }
 

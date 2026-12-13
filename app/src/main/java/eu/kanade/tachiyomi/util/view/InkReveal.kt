@@ -184,16 +184,32 @@ object InkReveal {
         val oldProvider = view.outlineProvider
         val oldClip = view.clipToOutline
         val dim = window?.attributes?.dimAmount ?: 0f
+        // Grow from the visible bottom edge, not from a part of the sheet below the screen.
+        fun visibleHeight(v: View): Float {
+            val parentHeight = (v.parent as? View)?.height ?: 0
+            return if (parentHeight > 0) min(v.height, parentHeight - v.top).toFloat() else v.height.toFloat()
+        }
+        // The content is clipped to the ink as well: where the outline clip is not applied
+        // (a software layer), a line of text could show beside the ink before it got there.
+        val clipContent = content != null && content.parent === view
+        val clipPath = Path()
+        val clipRect = RectF()
+        val clipBounds = android.graphics.Rect()
+        fun clipContentToInk() {
+            if (!clipContent || content == null) return
+            shape(view.width.toFloat(), visibleHeight(view), progress, clipPath, clipRect)
+            clipBounds.set(
+                (clipRect.left - content.left).toInt(),
+                (clipRect.top - content.top).toInt(),
+                (clipRect.right - content.left).toInt() + 1,
+                (clipRect.bottom - content.top).toInt() + 1,
+            )
+            content.clipBounds = clipBounds
+        }
         view.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(v: View, outline: Outline) {
                 val w = v.width.toFloat()
-                // Grow from the visible bottom edge, not from a part of the sheet below the screen.
-                val parentHeight = (v.parent as? View)?.height ?: 0
-                val h = if (parentHeight > 0) {
-                    min(v.height, parentHeight - v.top).toFloat()
-                } else {
-                    v.height.toFloat()
-                }
+                val h = visibleHeight(v)
                 val r = shape(w, h, progress, path, rect)
                 if (rect.width() < 1f || rect.height() < 1f || w < 1f) {
                     // Nothing of the ink yet: clip to a single point, never to nothing (no clip).
@@ -210,12 +226,14 @@ object InkReveal {
         }
         view.clipToOutline = true
         content?.alpha = contentAlpha(progress)
+        clipContentToInk()
         ValueAnimator.ofFloat(progress, if (opening) 1f else 0f).apply {
             duration = if (opening) OPEN_MS else CLOSE_MS
             interpolator = LinearInterpolator()
             addUpdateListener {
                 progress = it.animatedValue as Float
                 content?.alpha = contentAlpha(progress)
+                clipContentToInk()
                 window?.setDimAmount(dim * ease(min(1f, progress * 1.4f)))
                 view.invalidateOutline()
             }
@@ -224,6 +242,7 @@ object InkReveal {
                 view.clipToOutline = oldClip
                 view.invalidateOutline()
                 if (opening) content?.alpha = 1f
+                if (clipContent) content?.clipBounds = null
                 window?.setDimAmount(dim)
                 onEnd()
             }
@@ -232,12 +251,12 @@ object InkReveal {
     }
 
     /**
-     * The content comes in as the ink lands (about 0.4 of the run, when the spring has reached
-     * the edge) and is fully there by the time it settles, so the card is never empty paper.
+     * The content comes in as the ink reaches its size (the spring gets there at about 0.2 of
+     * the run) and is fully in soon after, so the card is never empty paper.
      * Closing runs it the other way: the content is gone before the ink pulls back.
      */
     private fun contentAlpha(p: Float): Float {
-        val t = ((p - 0.36f) / 0.3f).coerceIn(0f, 1f)
+        val t = ((p - 0.14f) / 0.3f).coerceIn(0f, 1f)
         return t * t * (3 - 2 * t)
     }
 

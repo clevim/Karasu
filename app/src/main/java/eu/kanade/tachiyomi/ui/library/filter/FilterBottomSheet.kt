@@ -457,7 +457,13 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         if (trueProgress >= 0) {
             libraryRecycler?.updatePaddingRelative(bottom = value + 10.dpToPx + bottomBarHeight)
         } else {
-            libraryRecycler?.updatePaddingRelative(bottom = (minHeight * (1 + trueProgress)).toInt() + bottomBarHeight)
+            // Sumi: room for the floating category pill too, so the last row's buttons can be
+            // scrolled clear of it.
+            val hopperRoom = controller?.binding?.categoryHopperFrame
+                ?.takeIf { inkStyle && controller?.isSubClass == false && it.isVisible }?.height ?: 0
+            libraryRecycler?.updatePaddingRelative(
+                bottom = (minHeight * (1 + trueProgress)).toInt() + bottomBarHeight + hopperRoom,
+            )
         }
     }
 

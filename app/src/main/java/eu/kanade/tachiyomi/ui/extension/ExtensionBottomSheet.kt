@@ -82,6 +82,9 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     var currentSourceTitle: String? = null
 
     private var extensions: List<IFlexible<*>> = emptyList()
+
+    /** Before the first list arrives an empty adapter means loading, not "nothing here". */
+    private var extensionsLoaded = false
     var canExpand = false
     private lateinit var binding: ExtensionsBottomSheetBinding
 
@@ -360,6 +363,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
 
     fun setExtensions(extensions: List<IFlexible<*>>, updateController: Boolean = true) {
         this.extensions = extensions
+        extensionsLoaded = true
         if (updateController) {
             controller.presenter.updateSources()
         }
@@ -404,6 +408,13 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         } else {
             extAdapter?.updateDataSet(extensions)
         }
+        extensionFrameLayout?.showEmpty(
+            when {
+                !extensionsLoaded || (extAdapter?.itemCount ?: 0) > 0 -> null
+                controller.extQuery.isNotBlank() -> MR.strings.no_results_found
+                else -> MR.strings.no_extensions_here
+            },
+        )
         updateExtTitle()
         updateExtUpdateAllButton()
     }

@@ -274,7 +274,9 @@ class InkGooView(context: Context) : View(context) {
                 neck(piece, y0, n, xTop, xBottom, m, foot)
                 shape.op(piece, Path.Op.UNION)
                 opening = xBottom - foot to xBottom + foot
-            } else {
+            } else if (!onSurface) {
+                // On a sheet the pill simply lets go: two drops left on the sheet's edge read as
+                // stray outline under the pill.
                 val t = bond * 2f
                 val len = gap * 0.5f * t
                 val footD = foot * sqrt(t)

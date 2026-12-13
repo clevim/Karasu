@@ -62,6 +62,11 @@ abstract class SettingsLegacyController : PreferenceController(), SettingsContro
         )
     }
 
+    /** Sumi groups rows on cards; the stock edge-to-edge line between sections only cuts across them. */
+    override fun setDivider(divider: android.graphics.drawable.Drawable?) {
+        super.setDivider(if (activity?.isInkStyle() == true) null else divider)
+    }
+
     /** Keys of rows that close their card in Sumi, for a screen of rows with no titles between them. */
     protected open val inkGroupEnds: Set<String> = emptySet()
 
