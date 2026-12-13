@@ -24,6 +24,10 @@ open class BaseToolbar @JvmOverloads constructor(context: Context, attrs: Attrib
 
     lateinit var toolbarTitle: TextView
         protected set
+
+    /** Whether [toolbarTitle] is set yet (its lateinit check is only visible in this class). */
+    protected val hasToolbarTitle: Boolean get() = ::toolbarTitle.isInitialized
+
     private val defStyleRes = com.google.android.material.R.style.Widget_Material3_Toolbar
 
     protected val titleTextAppearance: Int

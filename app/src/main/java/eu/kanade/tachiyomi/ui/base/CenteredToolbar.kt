@@ -44,7 +44,7 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
      */
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
-        if (!context.isInkStyle() || !onRoot || !::toolbarTitle.isInitialized || !toolbarTitle.isVisible) return
+        if (!context.isInkStyle() || !onRoot || !hasToolbarTitle || !toolbarTitle.isVisible) return
         val title = toolbarTitle
         val centre = width / 2
         var leftBound = paddingLeft
