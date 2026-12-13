@@ -9,6 +9,7 @@ object PreferenceKeys {
     const val lightTheme = "light_theme"
     const val darkTheme = "dark_theme"
     const val themeDarkAmoled = "pref_theme_dark_amoled_key"
+    const val inkLook = "karasu_ink_look"
 
     const val startingTab = "starting_tab"
 

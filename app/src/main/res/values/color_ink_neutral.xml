@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Neutral ink for the new look on the colour themes that set no hairline or secondary text
+  ~ colour of their own (every theme but Washi/Sumi). Black at a set strength, so it reads on
+  ~ any light paper: secondary text stays above 4.5:1 on the raised card of every light theme.
+-->
+<resources>
+    <color name="ink_neutral_outline">#61000000</color>
+    <color name="ink_neutral_outline_variant">#1F000000</color>
+    <color name="ink_neutral_on_surface_variant">#B3000000</color>
+</resources>

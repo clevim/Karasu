@@ -34,6 +34,38 @@ Não consegui reproduzir o caminho exato aqui (preciso do aparelho ou da valida�
 
 Para conferir: abrir o mangá pelo título no leitor, Mesclar, voltar com o gesto: deve voltar à página do mangá. Com o campo de busca aberto e o gesto voltar cancelado no meio, nada fica deslizado.
 
+## 4. Página do mangá, tema claro: autores e status ilegíveis sobre a capa
+
+Repetiu? Não, é a primeira vez.
+
+Causa: atrás do topo da página fica a capa borrada (alpha 0,72 no estilo novo) com um esmaecimento por cima (`gradient_shape`). Esse esmaecimento era transparente na metade de cima e só ficava opaco embaixo. A linha de autores e status (11sp, cor secundária) ficava na metade de cima, sobre a capa quase pura. No escuro passava, no claro não, dependendo da capa.
+
+Correção: `MangaHeaderHolder.applyInkLayout` põe no fundo da capa um esmaecimento novo (`InkHeroScrim`) que segue o texto: transparente no alto, chega a 90% da cor da página 140dp acima da linha de autores e fica assim dali para baixo. Ele mede a posição da linha a cada desenho e redesenha quando ela muda. Vale para os dois temas e para todos os temas de cor.
+
+Para conferir: tema claro, mangá com capa clara e colorida: autores e status legíveis; o alto da capa continua aparecendo.
+
+## 5. Aparência: todos os temas de cor no estilo novo, com chave entre aparência nova e antiga
+
+Pedido novo. Antes, o estilo novo vinha preso ao tema Washi/Sumi (`Theme.Tachiyomi.Sumi` levava `karasuInkStyle=true`, as fontes Mincho, os estilos de folhas, menus, pills e cartões). Os outros temas de cor só tinham a aparência antiga.
+
+O que mudou:
+- `Theme.Tachiyomi.Sumi` agora tem só as cores. Todo o resto virou uma camada separada, `ThemeOverlay.Karasu.Ink` (themes.xml), sem nenhuma cor própria: as cores que ela usa vêm do tema de baixo por `?attr` (o fundo das folhas é `?attr/colorPrimaryVariant`, snackbar é `?attr/colorOnBackground` sobre `?attr/background`, texto principal é a cor do texto do tema).
+- `ThemeOverlay.Karasu.Ink.Neutrals`: os temas antigos não definem linha fina nem texto secundário e cairiam no cinza violeta padrão do Material, que fica estranho em verde, vermelho ou laranja. No estilo novo eles recebem tinta neutra: preto (claro) ou branco (escuro) com força fixa (linha 38%, linha fina 12/14%, texto secundário 70%). O Washi/Sumi mantém os dele.
+- Preferência nova `karasu_ink_look` (padrão: ligada) e a chave "Aparência nova (tinta)" em Ajustes > Aparência, acima dos temas. Mudar a chave recria a tela.
+- `ThemeUtil.applyKarasuLook` põe a camada por cima do tema escolhido. É chamada no `setThemeByPref` e no começo de `getThemeWithExtras` (cada `getTheme()`), antes do preto absoluto, que escolhe a variante pela camada (com a camada, o preto absoluto mantém os cartões elevados). Não faz nada se a chave está desligada ou a camada já está. Um `setTheme()` posterior com um tema de cor (o tema da splash, por exemplo) zera `karasuInkStyle`, porque `Theme.Base` define false, e a chamada seguinte põe a camada de novo. A WebView com preto absoluto também usa a variante certa.
+
+Contraste conferido por script (cores dos XML, WCAG), no estilo novo, claro e escuro:
+- texto sobre o cartão elevado: 8,6 a 16 em todos;
+- texto secundário (neutro) sobre o cartão: 5,5 a 9,5 em todos (Washi 5,3, Sumi 6,4);
+- texto sobre a pill cheia (cor de destaque): 3,1 a 21, menos Padrão escuro (2,9), o mesmo par dos botões na aparência antiga;
+- cartão contra o fundo: Lima escuro tem as duas cores iguais, então o cartão aparece só pela linha fina (1,6); nos outros, 1,04 a 1,56 mais a linha fina, como o próprio Sumi (1,09).
+
+Limite que não mudei: o destaque de alguns temas claros fica abaixo de 3:1 sobre o fundo (Lima 2,7, Safira 2,5, Yotsuba 3,2, Morango 3,5). Isso vale para os títulos de seção e textos em cor de destaque nas duas aparências, porque é a cor do próprio tema; mudar o destaque mudaria a identidade desses temas.
+
+Atenção para a validação: o `SumiDarkScreens` (Robolectric) que monta as telas com `Theme_Tachiyomi_Sumi` vai perder o estilo novo, porque o tema agora só tem cores. Para manter as telas com tinta, aplicar `R.style.ThemeOverlay_Karasu_Ink` depois do `setTheme` (no Sumi não precisa do Neutrals). Para conferir outros temas, aplicar o tema de cor, depois `ThemeOverlay_Karasu_Ink` e `ThemeOverlay_Karasu_Ink_Neutrals`.
+
+Para conferir: Ajustes > Aparência, chave ligada, trocar entre vários temas (Padrão, Lima, Morango, Lavanda, Drácula, Tako) no claro e no escuro: folhas, menus, pills, barra de baixo, cartões e títulos em Mincho em todos. Chave desligada: aparência antiga, inclusive com as cores Washi/Sumi.
+
 ## Compilação
 
-Não compilo localmente (sem Android SDK). O commit só foi reportado depois do CI ("Build app" e "Build test APK") passar.
+Não compilo localmente (sem Android SDK). Cada commit desta rodada só foi reportado depois do CI ("Build app", "Build test APK", testes e prints) passar.

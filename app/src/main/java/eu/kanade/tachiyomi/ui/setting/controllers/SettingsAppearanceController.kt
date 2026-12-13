@@ -52,6 +52,19 @@ class SettingsAppearanceController : SettingsLegacyController() {
         preferenceCategory {
             titleRes = MR.strings.app_theme
 
+            // The new look (ink, design A) or the old Material look, on any colour theme below.
+            switchPreference {
+                bindTo(preferences.inkLook())
+                titleRes = MR.strings.ink_look
+                summaryRes = MR.strings.ink_look_summary
+
+                onChange {
+                    // The look is part of the activity's theme, so it takes a fresh activity.
+                    view?.post { activity?.recreate() }
+                    true
+                }
+            }
+
             themePreference = themePreference {
                 key = "theme_preference"
                 titleRes = MR.strings.app_theme

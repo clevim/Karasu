@@ -658,6 +658,17 @@ class MangaHeaderHolder(
         b.buttonLayout.gravity = Gravity.CENTER_VERTICAL
         b.buttonLayout.setPaddingRelative(0, 0, 0, 0)
         b.backdrop.setOnClickListener { b.mangaCover.performClick() }
+        // Round 17: the author and status line sat where the old fade was still clear (it only
+        // darkened the lower half of its 300dp), so small grey caps over a busy cover could not be
+        // read. The cover now fades into the page above the text, from wherever the author line
+        // is, so every line over the cover has the page's own colour behind it, in both themes.
+        val author = b.mangaAuthor
+        b.backdrop.foreground = InkHeroScrim(context.getResourceColor(R.attr.background)) {
+            (author.top - b.backdrop.top).toFloat()
+        }
+        author.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ ->
+            if (top != oldTop) b.backdrop.invalidate()
+        }
 
         b.mangaAuthor.isAllCaps = true
         b.mangaAuthor.letterSpacing = 0.14f
@@ -1195,5 +1206,48 @@ class MangaHeaderHolder(
     override fun onLongClick(view: View?): Boolean {
         super.onLongClick(view)
         return false
+    }
+}
+
+/**
+ * Sumi: the page's colour over the lower part of the cover, rising from clear [FADE] above the
+ * text to nearly solid at its first line ([textTop], from the top of the cover), and solid below.
+ * Read on every draw, so it follows the text when the title wraps to more or fewer lines.
+ */
+private class InkHeroScrim(private val color: Int, private val textTop: () -> Float) :
+    android.graphics.drawable.Drawable() {
+    private val paint = android.graphics.Paint()
+    private var shaderFor = Float.NaN
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        if (b.isEmpty) return
+        val at = textTop().coerceIn(0f, b.height().toFloat())
+        if (at != shaderFor) {
+            shaderFor = at
+            val fade = FADE.dpToPx.toFloat()
+            paint.shader = android.graphics.LinearGradient(
+                0f, b.top + at - fade, 0f, b.top + at,
+                ColorUtils.setAlphaComponent(color, 0),
+                ColorUtils.setAlphaComponent(color, 0xE6),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.top + at, paint)
+        // From the text down, the page's colour, nearly solid: the cover only tints it.
+        paint.shader = null
+        paint.color = ColorUtils.setAlphaComponent(color, 0xE6)
+        canvas.drawRect(b.left.toFloat(), b.top + at, b.right.toFloat(), b.bottom.toFloat(), paint)
+        shaderFor = Float.NaN
+    }
+
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+
+    companion object {
+        private const val FADE = 140
     }
 }

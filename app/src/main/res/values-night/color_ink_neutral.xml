@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Neutral ink for the new look on dark colour themes: white at a set strength, so it reads on
+  ~ any dark paper (see values/color_ink_neutral.xml).
+-->
+<resources>
+    <color name="ink_neutral_outline">#61FFFFFF</color>
+    <color name="ink_neutral_outline_variant">#24FFFFFF</color>
+    <color name="ink_neutral_on_surface_variant">#B3FFFFFF</color>
+</resources>

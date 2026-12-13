@@ -1232,6 +1232,8 @@
     <string name="auto_updates">Atualizações automáticas</string>
     <string name="hide_notification_content">Esconder os conteúdos das notificações</string>
     <string name="pure_black_dark_mode">Modo Escuro com preto absoluto</string>
+    <string name="ink_look">Aparência nova (tinta)</string>
+    <string name="ink_look_summary">Formas de tinta, animações de pincel e títulos em Mincho em qualquer tema de cor. Desligue para a aparência antiga</string>
     <string name="side_nav_icon_alignment">Alinhamento dos ícones da navegação lateral</string>
     <string name="split_double_pages">Dividir em página dupla</string>
     <string name="split_double_pages_portrait">Dividir página dupla em retrato</string>

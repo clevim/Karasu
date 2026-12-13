@@ -70,13 +70,18 @@ object ThemeUtil {
 }
 
 fun AppCompatActivity.setThemeByPref(preferences: PreferencesHelper) {
-    setTheme(getPrefTheme(preferences).styleRes)
+    val colorTheme = getPrefTheme(preferences)
+    setTheme(colorTheme.styleRes)
+    theme.applyKarasuLook(preferences) { colorTheme }
     val wic = WindowInsetsControllerCompat(window, window.decorView)
     wic.isAppearanceLightStatusBars = !isDarkMode(preferences)
     wic.isAppearanceLightNavigationBars = !isDarkMode(preferences)
 }
 
 fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: PreferencesHelper, oldTheme: Resources.Theme?): Resources.Theme {
+    // The look goes on first: a setTheme() since the last call may have reset it, and the pure
+    // black overlay below picks its variant from it.
+    theme.applyKarasuLook(preferences) { getPrefTheme(preferences) }
     val useAmoled = isDarkMode(preferences) && preferences.themeDarkAmoled().get()
     if (oldTheme != null && useAmoled) {
         val array = oldTheme.obtainStyledAttributes(intArrayOf(R.attr.background))
@@ -92,6 +97,27 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
         theme.applyStyle(if (ink) R.style.ThemeOverlay_Tachiyomi_Amoled_Sumi else R.style.ThemeOverlay_Tachiyomi_Amoled, true)
     }
     return theme
+}
+
+/**
+ * Puts the new look (ThemeOverlay.Karasu.Ink) on top of the colour theme while the preference
+ * [PreferencesHelper.inkLook] is on. The look holds no colours of its own, so it works on every
+ * colour theme; on the themes other than Washi/Sumi it also brings neutral hairlines and
+ * secondary text (ThemeOverlay.Karasu.Ink.Neutrals), as those themes set none.
+ *
+ * Safe to call on every getTheme(): it does nothing when the look is off or already on. A later
+ * setTheme() with a colour theme resets karasuInkStyle to false (Theme.Base sets it), and the
+ * next call puts the look back on top. [colorTheme] is only read when the look goes on, as
+ * getTheme() runs often.
+ */
+fun Resources.Theme.applyKarasuLook(preferences: PreferencesHelper, colorTheme: () -> Themes) {
+    if (!preferences.inkLook().get()) return
+    val alreadyInk = obtainStyledAttributes(intArrayOf(R.attr.karasuInkStyle)).run {
+        getBoolean(0, false).also { recycle() }
+    }
+    if (alreadyInk) return
+    applyStyle(R.style.ThemeOverlay_Karasu_Ink, true)
+    if (colorTheme() != Themes.SUMI) applyStyle(R.style.ThemeOverlay_Karasu_Ink_Neutrals, true)
 }
 
 fun Context.isDarkMode(preferences: PreferencesHelper) =

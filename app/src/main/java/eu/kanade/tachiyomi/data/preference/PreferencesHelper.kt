@@ -70,6 +70,9 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun themeDarkAmoled() = preferenceStore.getBoolean(Keys.themeDarkAmoled, false)
 
+    /** The new look (ink, design A) on top of the colour theme; off keeps the old Material look. */
+    fun inkLook() = preferenceStore.getBoolean(Keys.inkLook, true)
+
     fun lightTheme() = preferenceStore.getEnum(Keys.lightTheme, Themes.SUMI)
     fun darkTheme() = preferenceStore.getEnum(Keys.darkTheme, Themes.SUMI)
 

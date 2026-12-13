@@ -45,7 +45,8 @@ open class BaseWebViewActivity : BaseActivity<ViewBinding>() {
         val prefTheme = getPrefTheme(preferences)
         setTheme(prefTheme.styleRes)
         if (!lightMode && preferences.themeDarkAmoled().get()) {
-            setTheme(R.style.ThemeOverlay_Tachiyomi_Amoled)
+            // Under the new look the raised paper stays above the black page.
+            setTheme(if (preferences.inkLook().get()) R.style.ThemeOverlay_Tachiyomi_Amoled_Sumi else R.style.ThemeOverlay_Tachiyomi_Amoled)
         }
         val themeValue = TypedValue()
         theme.resolveAttribute(AR.attr.windowLightStatusBar, themeValue, true)
