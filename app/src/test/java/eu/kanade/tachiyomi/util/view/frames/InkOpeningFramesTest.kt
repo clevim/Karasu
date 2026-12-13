@@ -22,6 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -41,6 +42,9 @@ import kotlin.math.roundToInt
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+// The app ships conscrypt-android, whose native library only exists on Android: Robolectric tried to
+// install it as the JVM's security provider and failed with "no conscrypt_jni". These tests need none.
+@ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(sdk = [34], qualifiers = "w421dp-h937dp-440dpi", application = Application::class)
 class InkOpeningFramesTest {
 

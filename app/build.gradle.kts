@@ -147,6 +147,7 @@ android {
 tasks.withType<Test>().configureEach {
     systemProperty("robolectric.graphicsMode", "NATIVE")
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    systemProperty("robolectric.conscryptMode", "OFF")
     maxHeapSize = "2g"
 }
 
