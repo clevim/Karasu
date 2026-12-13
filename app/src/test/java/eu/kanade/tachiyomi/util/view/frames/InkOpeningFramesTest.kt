@@ -205,12 +205,29 @@ class InkOpeningFramesTest {
             for ((cx, cy) in corners) {
                 val c = bitmap.getPixel(cx, cy)
                 assertTrue(
-                    "$name f$frame: square corner at ($cx,$cy) of ink $minX,$minY..$maxX,$maxY, radius $cornerR",
+                    "$name f$frame: square corner at ($cx,$cy) of ink $minX,$minY..$maxX,$maxY, radius $cornerR," +
+                        " card $l,$t..$r,$b, row ${inkRun(bitmap, (minY + maxY) / 2)}," +
+                        " column ${inkRun(bitmap, (minX + maxX) / 2, across = false)}",
                     !near(c, inkColor) && !near(c, contentColor),
                 )
             }
         }
         return count
+    }
+
+    /** Where the ink starts and ends along one row (or, not [across], one column): for failure messages. */
+    private fun inkRun(bitmap: Bitmap, at: Int, across: Boolean = true): String {
+        val n = if (across) bitmap.width else bitmap.height
+        var first = -1
+        var last = -1
+        for (i in 0 until n) {
+            val c = if (across) bitmap.getPixel(i, at) else bitmap.getPixel(at, i)
+            if (near(c, inkColor) || near(c, contentColor)) {
+                if (first < 0) first = i
+                last = i
+            }
+        }
+        return "$first..$last"
     }
 
     private fun play(name: String, view: View, radius: Float, topOnly: Boolean = false, start: () -> Unit) {
