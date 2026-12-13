@@ -70,6 +70,7 @@ junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "jun
 junit-android = { module = "androidx.test.ext:junit", version = "1.2.1" }
 junit-vintage = { module = "org.junit.vintage:junit-vintage-engine", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
+junit4 = { module = "junit:junit", version = "4.13.2" }
 mockk = { module = "io.mockk:mockk", version = "1.14.2" }
 
 moko-resources = { module = "dev.icerock.moko:resources", version.ref = "moko" }

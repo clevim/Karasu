@@ -268,6 +268,7 @@ dependencies {
     testRuntimeOnly(libs.bundles.test.runtime)
     // The ink's screen tests: native graphics, JUnit4 runner on the JUnit platform.
     testImplementation(libs.robolectric)
+    testImplementation(libs.junit4)
     testRuntimeOnly(libs.junit.vintage)
     androidTestImplementation(libs.bundles.test.android)
     testImplementation(kotlinx.coroutines.test)

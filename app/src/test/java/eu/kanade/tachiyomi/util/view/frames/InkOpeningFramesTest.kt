@@ -44,9 +44,9 @@ import kotlin.math.roundToInt
 @Config(sdk = [34], qualifiers = "w421dp-h937dp-440dpi", application = Application::class)
 class InkOpeningFramesTest {
 
-    private val background = Color.rgb(16, 16, 18)
-    private val ink = Color.rgb(232, 224, 208)
-    private val content = Color.rgb(40, 90, 200)
+    private val bgColor = Color.rgb(16, 16, 18)
+    private val inkColor = Color.rgb(232, 224, 208)
+    private val contentColor = Color.rgb(40, 90, 200)
 
     private val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     private lateinit var activity: Activity
@@ -56,7 +56,7 @@ class InkOpeningFramesTest {
 
     private fun setUp() {
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        root = FrameLayout(activity).apply { setBackgroundColor(background) }
+        root = FrameLayout(activity).apply { setBackgroundColor(bgColor) }
         activity.setContentView(root)
         idle(0)
     }
@@ -67,8 +67,8 @@ class InkOpeningFramesTest {
 
     /** A card [w] x [h] dp at ([x], [y]) dp, filled with ink and holding a content block inset [pad] dp. */
     private fun card(x: Int, y: Int, w: Int, h: Int, pad: Int): Pair<FrameLayout, View> {
-        val card = FrameLayout(activity).apply { setBackgroundColor(ink) }
-        val block = View(activity).apply { setBackgroundColor(content) }
+        val card = FrameLayout(activity).apply { setBackgroundColor(inkColor) }
+        val block = View(activity).apply { setBackgroundColor(contentColor) }
         card.addView(
             block,
             FrameLayout.LayoutParams(MATCH, MATCH).apply {
@@ -131,8 +131,8 @@ class InkOpeningFramesTest {
         for (y in 0 until bitmap.height step 2) {
             for (x in 0 until bitmap.width step 2) {
                 val c = bitmap.getPixel(x, y)
-                if (near(c, background, 10)) continue
-                val isInk = near(c, ink) || near(c, content)
+                if (near(c, bgColor, 10)) continue
+                val isInk = near(c, inkColor) || near(c, contentColor)
                 if (!isInk) continue
                 // Nothing of the ink outside the final card (no shadow or square behind it).
                 assertTrue("$name f$frame: ink at ($x,$y) outside the card", x in l - 1..r && y in t - 1..b)
@@ -158,7 +158,7 @@ class InkOpeningFramesTest {
                 val c = bitmap.getPixel(cx, cy)
                 assertTrue(
                     "$name f$frame: square corner at ($cx,$cy) of ink $minX,$minY..$maxX,$maxY, radius $cornerR",
-                    !near(c, ink) && !near(c, content),
+                    !near(c, inkColor) && !near(c, contentColor),
                 )
             }
         }
@@ -235,9 +235,9 @@ class InkOpeningFramesTest {
         val w = (card.width * card.scaleX).roundToInt()
         val h = (card.height * card.scaleY).roundToInt()
         val corner = bitmap.getPixel(loc[0] + 2, loc[1] + 2)
-        assertTrue("square end on the pill", near(corner, background, 10))
+        assertTrue("square end on the pill", near(corner, bgColor, 10))
         val middle = bitmap.getPixel(loc[0] + w / 2, loc[1] + h / 2)
-        assertTrue("no pill drawn", near(middle, content))
+        assertTrue("no pill drawn", near(middle, contentColor))
     }
 
     @Test
