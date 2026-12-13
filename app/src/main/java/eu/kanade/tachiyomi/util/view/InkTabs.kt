@@ -1,16 +1,19 @@
 package eu.kanade.tachiyomi.util.view
 
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.annotation.ColorInt
-import androidx.core.view.children
 import com.google.android.material.tabs.TabLayout
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -42,29 +45,49 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
     )
     tabRippleColor = null
     val mincho = context.themeTypeface(R.attr.karasuDisplayFont)
+    val colors = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
+        intArrayOf(
+            context.getResourceColor(R.attr.colorOnBackground),
+            context.getResourceColor(R.attr.colorOnSurfaceVariant),
+        ),
+    )
+    val selectedSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 17f, resources.displayMetrics)
+    val restSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
     fun styleTabs() {
         for (i in 0 until tabs.tabCount) {
             val tab = tabs.getTabAt(i) ?: continue
             val selected = i == tabs.selectedTabPosition
-            (tab.view as ViewGroup).children.filterIsInstance<TextView>().forEach { text ->
-                val face = if (selected) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                val size = TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_SP,
-                    if (selected) 17f else 13f,
-                    resources.displayMetrics,
-                )
-                // Only touch what differs, so the layout pass below settles instead of looping.
-                if (text.isAllCaps) text.isAllCaps = false
-                if (text.typeface != face) text.typeface = face
-                if (text.textSize != size) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
-            }
+            // TabLayout resets the size of its own text view on every measure, so a size set on it
+            // never sticks and restyling it after each layout looped forever. A text view of our
+            // own (id text1, so TabLayout still fills in the label) keeps what we give it.
+            val text = (tab.customView as? TextView)?.takeIf { it.tag === INK_TAB_TAG }
+                ?: TextView(context).apply {
+                    id = android.R.id.text1
+                    tag = INK_TAB_TAG
+                    gravity = Gravity.CENTER
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.END
+                    setTextColor(colors)
+                }.also { tab.customView = it }
+            val face = if (selected) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            val size = if (selected) selectedSize else restSize
+            if (text.typeface != face) text.typeface = face
+            if (text.textSize != size) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
             if (tab.view.paddingBottom != 8.dpToPx) tab.view.setPadding(12.dpToPx, 0, 12.dpToPx, 8.dpToPx)
         }
     }
     styleTabs()
-    // A pager rebuilds its tabs (and their text views) after this runs, which left the first
-    // chosen tab in the plain face until another one was picked. Restyle after every layout.
-    viewTreeObserver.addOnGlobalLayoutListener { styleTabs() }
+    // A pager rebuilds its tabs after this runs. Style each new tab once it is added, rather than
+    // after every layout pass.
+    (getChildAt(0) as? ViewGroup)?.setOnHierarchyChangeListener(
+        object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                tabs.post { styleTabs() }
+            }
+            override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+        },
+    )
     addOnTabSelectedListener(
         object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) = styleTabs()
@@ -73,6 +96,8 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
         },
     )
 }
+
+private val INK_TAB_TAG = Any()
 
 /** The red dot under the chosen tab, centred whatever the width TabLayout gives it. */
 private class InkDotIndicator(@ColorInt color: Int, private val lift: Int) : Drawable() {

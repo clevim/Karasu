@@ -158,7 +158,9 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             return
         }
         val save = canvas.save()
-        canvas.clipRect(0f, 0f, width.toFloat(), top + 32.dpToPx)
+        // Nor above the ink while it rises: the reveal clips by outline, which some renderers
+        // skip, and then the whole sheet showed for a frame as a dark empty block over the cards.
+        canvas.clipRect(0f, max(0f, inkTop), width.toFloat(), top + 32.dpToPx)
         super.draw(canvas)
         canvas.restoreToCount(save)
     }

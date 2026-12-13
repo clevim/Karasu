@@ -13,6 +13,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import android.app.Activity
 import android.os.Bundle
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import karasu.presentation.component.ink.InkBrushLoading
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +84,13 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
 
         val gridState = rememberLazyGridState()
         KarasuGridScaffold(title = stringResource(MR.strings.saved_pages), gridState = gridState) { innerPadding ->
+        if (entries == null) {
+            // Still reading: the brush, so the screen is never blank.
+            Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                InkBrushLoading(size = 56.dp)
+            }
+            return@KarasuGridScaffold
+        }
         if (entries?.isEmpty() == true) {
             EmptyScreen(
                 image = Icons.Outlined.BookmarkBorder,
@@ -163,7 +175,19 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
 
     private suspend fun reload() {
         val mangaId = args.getLong(MANGA_ID, -1L)
-        entries = withIOContext {
+        // A failed read is an empty gallery, never a blank screen that waits forever.
+        entries = try {
+            load(mangaId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(e) { "Failed to read saved pages" }
+            emptyList()
+        }
+    }
+
+    private suspend fun load(mangaId: Long): List<Entry> =
+        withIOContext {
             val saved = if (mangaId == -1L) pageBookmarks.getAll() else pageBookmarks.getByManga(mangaId)
             val series = saved.map { it.mangaId }.distinct().associateWith { id ->
                 getManga.awaitById(id)?.let { manga ->
@@ -179,7 +203,6 @@ class PageBookmarksController(bundle: Bundle? = null) : BaseComposeController(bu
                 Entry(bookmark, manga, chapters.find { it.url == bookmark.chapterUrl })
             }
         }
-    }
 
     private fun open(entry: Entry) {
         val activity = activity ?: return

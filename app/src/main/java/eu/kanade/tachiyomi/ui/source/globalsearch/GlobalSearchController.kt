@@ -408,6 +408,12 @@ open class GlobalSearchController(
             }
         }
         adapter?.updateDataSet(searchResult)
+        // A search with no source to ask leaves nothing on screen: say why, with the crow.
+        if (searchResult.isEmpty() && presenter.query.isNotBlank()) {
+            binding.emptyView.show(Icons.Outlined.Search, MR.strings.no_sources_yet)
+        } else if (searchResult.isNotEmpty()) {
+            binding.emptyView.hide()
+        }
     }
 
     /**

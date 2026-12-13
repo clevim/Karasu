@@ -79,6 +79,7 @@
     <style name="TextAppearance.Karasu.Sumi.PreferenceCategory" parent="TextAppearance.AppCompat.Body2">
         <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
         <item name="fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="android:textSize">15sp</item>
     </style>
 
     <style name="Widget.Tachiyomi.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">

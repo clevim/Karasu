@@ -31,20 +31,17 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.PreMigrationControllerBinding
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.online.HttpSource
-import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationListController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationProcedureConfig
-import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.expand
-import eu.kanade.tachiyomi.util.view.liftAppbarWith
+import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import uy.kohesive.injekt.injectLazy
 
 class PreMigrationController(bundle: Bundle? = null) :
     BaseLegacyController<PreMigrationControllerBinding>(bundle),
     FlexibleAdapter.OnItemClickListener,
-    SmallToolbarInterface,
     StartMigrationListener {
     private val sourceManager: SourceManager by injectLazy()
     private val prefs: PreferencesHelper by injectLazy()
@@ -70,7 +67,6 @@ class PreMigrationController(bundle: Bundle? = null) :
 
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
-        liftAppbarWith(binding.recycler)
 
         val ourAdapter = adapter ?: MigrationSourceAdapter(
             getEnabledSources().map { MigrationSourceItem(it, isEnabled(it.id.toString())) },
@@ -94,22 +90,23 @@ class PreMigrationController(bundle: Bundle? = null) :
         dialog = null
         binding.fab.inkRoundFab()
         val fabBaseMarginBottom = binding.fab.marginBottom
-        binding.recycler.doOnApplyWindowInsetsCompat { v, insets, _ ->
-
+        // The large title like the other screens. The list's top room comes from the app bar;
+        // its bottom room and the button's margin from the insets, once they are in.
+        scrollViewWith(binding.recycler, afterInsets = { insets ->
             binding.fab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                 bottomMargin = fabBaseMarginBottom + insets.getInsets(systemBars()).bottom
             }
-            v.post {
+            binding.recycler.post {
                 // An inset pass while this screen is being replaced queues this after the view is
                 // gone, and `binding` is nulled in onDestroyView.
                 if (!isBindingInitialized) return@post
                 // offset the binding.recycler by the binding.fab's inset + some inset on top
-                v.updatePaddingRelative(
+                binding.recycler.updatePaddingRelative(
                     bottom = insets.getInsets(systemBars()).bottom + binding.fab.marginBottom +
                         (binding.fab.height),
                 )
             }
-        }
+        })
 
         binding.fab.setOnClickListener {
             if (dialog?.isShowing != true) {

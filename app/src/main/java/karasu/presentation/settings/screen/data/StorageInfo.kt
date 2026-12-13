@@ -69,7 +69,8 @@ private fun StorageInfo(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.small)
                 .fillMaxWidth(),
-            progress = { (1 - (available / total.toFloat())) },
+            // An unknown size reads as empty, never as NaN.
+            progress = { if (total > 0 && available >= 0) (1 - available / total.toFloat()).coerceIn(0f, 1f) else 0f },
         )
     }
 }

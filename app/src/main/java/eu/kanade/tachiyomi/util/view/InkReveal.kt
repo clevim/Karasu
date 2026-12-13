@@ -160,7 +160,13 @@ object InkReveal {
             // Never wider or taller than the card: past its edge the round corners would be cut square.
             val ww = min(w, seed + (w - seed) * spring(p))
             val hh = min(h, seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f)))
-            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+            // At full size the clip takes the paper's own corners: a rounder clip would cut the
+            // ends off the card's hairline and leave a bare vertical stroke beside the corner.
+            val r = if (ww >= w - 0.5f && hh >= h - 0.5f) {
+                radius
+            } else {
+                min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+            }
             val atRight = fromEnd != rtl
             val top = if (fromBottom) h - hh else 0f
             if (atRight) rect.set(w - ww, top, w, top + hh) else rect.set(0f, top, ww, top + hh)
@@ -265,8 +271,21 @@ object InkReveal {
 
     private fun ease(p: Float) = 1f - (1f - p.coerceIn(0f, 1f)).pow(3)
 
-    /** Arrives a touch past the mark and settles back, like a liquid finding its level. */
+    /**
+     * Arrives a touch past the mark and settles back, like a liquid finding its level, and never
+     * falls short of the mark once it got there. The plain wave dips below 1 after its overshoot;
+     * a card already at full size then shrank by a few percent and, for a few frames, showed what
+     * was behind its edge (the "y" of the row under the categories menu).
+     */
     private fun spring(p: Float): Float {
+        if (p >= REACHED) return max(1f, wave(p))
+        return wave(p)
+    }
+
+    /** Where the wave first reaches the mark: cos(9.5p) = 0. */
+    private const val REACHED = 0.16534698f
+
+    private fun wave(p: Float): Float {
         if (p <= 0f) return 0f
         if (p >= 1f) return 1f
         return 1f - exp(-5.2f * p) * cos(9.5f * p)

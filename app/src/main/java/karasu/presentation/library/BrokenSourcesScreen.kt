@@ -1,6 +1,8 @@
 package karasu.presentation.library
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import eu.kanade.tachiyomi.util.isTablet
+import karasu.presentation.component.EmptyScreen
 import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -16,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Card
@@ -54,6 +57,16 @@ fun BrokenSourcesScreen(
 ) {
     val listState = rememberLazyListState()
     KarasuListScaffold(title = stringResource(MR.strings.broken_sources), listState = listState) { innerPadding ->
+    if (sources.isEmpty()) {
+        // The crow with its line, the same empty state as every other list.
+        EmptyScreen(
+            image = Icons.Outlined.CheckCircle,
+            message = stringResource(MR.strings.broken_sources_none),
+            isTablet = isTablet(),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+        )
+        return@KarasuListScaffold
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -65,13 +78,7 @@ fun BrokenSourcesScreen(
         item {
             Column {
                 Text(
-                    text = stringResource(
-                        if (sources.isEmpty()) {
-                            MR.strings.broken_sources_none
-                        } else {
-                            MR.strings.broken_sources_explainer
-                        },
-                    ),
+                    text = stringResource(MR.strings.broken_sources_explainer),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

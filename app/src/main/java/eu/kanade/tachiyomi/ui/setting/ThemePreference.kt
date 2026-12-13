@@ -245,6 +245,10 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                         binding.checkbox.alpha = 1f
                         binding.checkbox.imageTintList =
                             ColorStateList.valueOf(context.getResourceColor(R.attr.colorSecondary))
+                        // The ring and the tick are the disc behind the icon, tinted onSecondary:
+                        // that is near black on the paper themes (Washi), white on the dark ones.
+                        // The seal is always red with a white ring and tick, as in onboarding.
+                        binding.checkbox.backgroundTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
                     } else {
                         binding.themeSelected.alpha = if (themeMatchesApp) 1f else 0.5f
                         binding.checkbox.alpha = if (themeMatchesApp) 1f else 0.5f

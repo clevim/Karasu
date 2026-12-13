@@ -903,6 +903,19 @@ open class LibraryController(
             }
         }
         inkGoo = goo
+        binding.categoryHopperFrame.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.viewTreeObserver.addOnPreDrawListener(hopperPreDraw)
+                }
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.viewTreeObserver.removeOnPreDrawListener(hopperPreDraw)
+                }
+            },
+        )
+        if (binding.categoryHopperFrame.isAttachedToWindow) {
+            binding.categoryHopperFrame.viewTreeObserver.addOnPreDrawListener(hopperPreDraw)
+        }
         // Above the filter sheet, so the pill and its neck lie on the sheet's ink when it is out,
         // and just below the hopper, which keeps its buttons on top.
         val hopperFrame = binding.categoryHopperFrame
@@ -1078,6 +1091,9 @@ open class LibraryController(
         } else {
             base
         }
+        hopperSheetOut = ink && !sheetIn
+        if (!hopperSheetOut) hopperShownWhileSheetIn = binding.categoryHopperFrame.y
+        clampHopperWhileSheetOut()
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {
             binding.jumperCategoryText.translationY =
                 -(binding.categoryHopperFrame.y - (view.height - insetBottom)) +
@@ -1085,6 +1101,27 @@ open class LibraryController(
         } else {
             binding.jumperCategoryText.translationY = binding.libraryGridRecycler.recycler.translationY
         }
+    }
+
+    /**
+     * Sumi: the pill only ever rises while the filter sheet is out. Holding its rest value in
+     * [updateHopperY] was not enough: on the sheet's first frame it still showed about 10dp lower
+     * and came back on the next. So the rule is kept on what is drawn: before every frame, while
+     * the sheet is out, the pill is never lower than where it stood when the sheet started out,
+     * whatever moved it.
+     */
+    private var hopperSheetOut = false
+    private var hopperShownWhileSheetIn = Float.NaN
+
+    private fun clampHopperWhileSheetOut() {
+        if (!hopperSheetOut || hopperShownWhileSheetIn.isNaN()) return
+        val frame = binding.categoryHopperFrame
+        if (frame.y > hopperShownWhileSheetIn + 0.5f) frame.y = hopperShownWhileSheetIn
+    }
+
+    private val hopperPreDraw = ViewTreeObserver.OnPreDrawListener {
+        if (isBindingInitialized) clampHopperWhileSheetOut()
+        true
     }
 
     fun resetHopperY() {

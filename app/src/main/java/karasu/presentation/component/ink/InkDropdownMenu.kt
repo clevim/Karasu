@@ -144,5 +144,8 @@ private fun ease(p: Float) = 1f - (1f - p.coerceIn(0f, 1f)).pow(3)
 private fun spring(p: Float): Float {
     if (p <= 0f) return 0f
     if (p >= 1f) return 1f
-    return 1f - exp(-5.2f * p) * cos(9.5f * p)
+    val wave = 1f - exp(-5.2f * p) * cos(9.5f * p)
+    // Once at full size it never dips below it again, or the card would shrink for a few
+    // frames and show what is behind its edge.
+    return if (p >= 0.16534698f) max(1f, wave) else wave
 }

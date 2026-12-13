@@ -21,6 +21,10 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
         return ViewHolder(v)
     }
 
+    companion object {
+        private val BREAK_AFTER = Regex("([./_\$])(?=\\S)")
+    }
+
     class ViewHolder(view: View) : FastAdapter.ViewHolder<DebugInfoItem>(view) {
 
         val binding = DebugInfoItemBinding.bind(view)
@@ -31,7 +35,9 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
             if (item.header) {
                 binding.debugTitle.text = item.text
             } else {
-                binding.debugSummary.text = item.text
+                // Class names and paths have no spaces, so a line used to break wherever it ran
+                // out ("ExtensionUpdateJo/b"). Let it break after a dot, slash or underscore.
+                binding.debugSummary.text = item.text.replace(BREAK_AFTER, "$1\u200B")
             }
         }
 

@@ -59,7 +59,8 @@ object DiskUtil {
     }
 
     fun File.isMounted(): Boolean {
-        val state = EnvironmentCompat.getStorageState(this)
+        // Some devices (and test runners) have no state for a path, or throw asking for one.
+        val state = runCatching { EnvironmentCompat.getStorageState(this) }.getOrNull()
         return state == Environment.MEDIA_MOUNTED || state == Environment.MEDIA_MOUNTED_READ_ONLY
     }
 
@@ -67,7 +68,8 @@ object DiskUtil {
      * Returns the folders of all the available external storages.
      */
     fun getExternalStorages(context: Context, root: Boolean = true): List<File> {
-        return context.getExternalFilesDirs(null)
+        val dirs = runCatching { context.getExternalFilesDirs(null) }.getOrNull() ?: return emptyList()
+        return dirs
             .filterNotNull()
             .mapNotNull {
                 val file = File(it.absolutePath.substringBefore("/Android/"))

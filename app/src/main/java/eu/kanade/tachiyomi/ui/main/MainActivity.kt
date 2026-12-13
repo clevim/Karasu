@@ -38,6 +38,7 @@ import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.ActionMenuView
 import androidx.appcompat.widget.Toolbar
 import androidx.core.animation.doOnEnd
+import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
@@ -1333,6 +1334,19 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             .setIcon(R.drawable.ic_calendar_text_outline_24dp)
         menu.add(groupId, R.id.nav_browse, 0, browseTitle)
             .setIcon(R.drawable.ic_browse_selector_24dp)
+        // The animated selectors morph filled into outline. If a morph is cut short (a quick
+        // switch, a paused animator) the tab that was left keeps its filled icon. Under Sumi only
+        // the chosen tab is filled, so plain selectors, which always show their state.
+        listOf(
+            Triple(R.id.nav_library, R.drawable.ic_libary_filled_24dp, R.drawable.ic_library_outline_24dp),
+            Triple(R.id.nav_recents, R.drawable.ic_recents_filled_24dp, R.drawable.ic_recents_outline_24dp),
+            Triple(R.id.nav_browse, R.drawable.ic_browse_24dp, R.drawable.ic_browse_outline_24dp),
+        ).forEach { (id, filled, outline) ->
+            menu.findItem(id)?.icon = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_checked), ContextCompat.getDrawable(this@MainActivity, filled))
+                addState(intArrayOf(), ContextCompat.getDrawable(this@MainActivity, outline))
+            }
+        }
     }
 
     private fun setRoot(controller: Controller, id: Int) {

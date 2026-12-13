@@ -26,11 +26,13 @@ fun PreferenceGroupHeader(title: String) {
         Text(
             text = title,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.padding(horizontal = if (ink) 20.dp else PrefsHorizontalPadding),
+            // Under Sumi in line with the text inside the cards (16dp card margin + 16dp inset), as
+            // the other settings screens have it.
+            modifier = Modifier.padding(horizontal = if (ink) 32.dp else PrefsHorizontalPadding),
             // The theme's title face (Mincho under Sumi); the same sans as before otherwise.
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFamily = MaterialTheme.typography.headlineSmall.fontFamily,
-                fontSize = if (ink) 16.sp else MaterialTheme.typography.bodyMedium.fontSize,
+                fontSize = if (ink) 15.sp else MaterialTheme.typography.bodyMedium.fontSize,
             ),
         )
     }

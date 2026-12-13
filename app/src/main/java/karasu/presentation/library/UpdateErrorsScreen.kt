@@ -1,6 +1,10 @@
 package karasu.presentation.library
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import eu.kanade.tachiyomi.util.isTablet
+import karasu.presentation.component.EmptyScreen
 import karasu.presentation.theme.LocalInkStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +46,16 @@ fun UpdateErrorsScreen(
 ) {
     val listState = rememberLazyListState()
     KarasuListScaffold(title = stringResource(MR.strings.update_errors), listState = listState) { innerPadding ->
+    if (errors.isEmpty()) {
+        // The crow with its line, the same empty state as every other list.
+        EmptyScreen(
+            image = Icons.Outlined.CheckCircle,
+            message = stringResource(MR.strings.update_errors_none),
+            isTablet = isTablet(),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+        )
+        return@KarasuListScaffold
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -50,19 +64,6 @@ fun UpdateErrorsScreen(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Column {
-                if (errors.isEmpty()) {
-                    Text(
-                        text = stringResource(MR.strings.update_errors_none),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-
         items(errors, key = { it.mangaId }) { error ->
             Card(
                 modifier = Modifier
