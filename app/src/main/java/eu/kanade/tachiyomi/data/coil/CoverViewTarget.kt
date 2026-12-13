@@ -8,6 +8,8 @@ import coil3.Image
 import coil3.target.ImageViewTarget
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.InkCoverPlaceholder
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.R as AR
 
 class CoverViewTarget(
@@ -20,6 +22,12 @@ class CoverViewTarget(
         //val drawable = error?.asDrawable(view.context.resources)
 
         progress?.isVisible = false
+        if (view.context.isInkStyle()) {
+            view.scaleType = scaleType
+            view.setImageDrawable(null)
+            InkCoverPlaceholder.set(view, true)
+            return
+        }
         view.scaleType = ImageView.ScaleType.CENTER
         val vector = VectorDrawableCompat.create(
             view.context.resources,
@@ -34,6 +42,7 @@ class CoverViewTarget(
         //val drawable = placeholder?.asDrawable(view.context.resources)
 
         progress?.isVisible = true
+        InkCoverPlaceholder.set(view, false)
         view.scaleType = scaleType
         super.onStart(placeholder)
     }
@@ -42,6 +51,7 @@ class CoverViewTarget(
         //val drawable = result?.asDrawable(view.context.resources)
 
         progress?.isVisible = false
+        InkCoverPlaceholder.set(view, false)
         view.scaleType = scaleType
         super.onSuccess(result)
     }

@@ -3,12 +3,13 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Shrunk to the icon safe zone, so notification circles show the whole wingspan. -->
+    <!-- Shrunk well inside the notification circle (it masks the corners of the square), so
+         the wing tips and tail show whole. -->
     <group
         android:pivotX="12"
         android:pivotY="12"
-        android:scaleX="0.8"
-        android:scaleY="0.8">
+        android:scaleX="0.64"
+        android:scaleY="0.64">
     <group
         android:translateY="24"
         android:scaleX="0.00150000"

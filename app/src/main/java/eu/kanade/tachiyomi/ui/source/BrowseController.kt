@@ -457,7 +457,8 @@ class BrowseController :
         sheet.sheetLayout.background = null
         sheet.sheetLayout.backgroundTintList = null
         // Word tabs with the red dot, as everywhere else; no grey track or underline.
-        sheet.tabs.applyInkWordTabs(scrollable = false)
+        // The dot sits inside the pill, under its word, not below the pill's edge.
+        sheet.tabs.applyInkWordTabs(scrollable = false, dotLift = 11.dpToPx)
         // Mincho runs wide: at the old size "Migração de fonte" was cut between the icons.
         sheet.toolbarTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
 
@@ -470,7 +471,8 @@ class BrowseController :
                 getLocationOnScreen(inkGooLoc)
                 val x = (inkLoc[0] - inkGooLoc[0]).toFloat()
                 val y = (inkLoc[1] - inkGooLoc[1]).toFloat()
-                inkCard.apply { set(x, y + 4.dpToPx, x + tabs.width, y + tabs.height - 4.dpToPx) }
+                // Held a little higher off the bar, so the ink between them reads as a neck.
+                inkCard.apply { set(x, y + 2.dpToPx, x + tabs.width, y + tabs.height - 8.dpToPx) }
             }
             presence = { if (isBindingInitialized) 1f - inkProgress.coerceIn(0f, 1f) else 0f }
             content = listOf(sheet.tabs)

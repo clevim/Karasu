@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.updateCoverLastModified
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.view.InkCoverPlaceholder
 import uy.kohesive.injekt.injectLazy
 
 class LibraryMangaImageTarget(
@@ -18,8 +19,19 @@ class LibraryMangaImageTarget(
 
     private val coverCache: CoverCache by injectLazy()
 
+    override fun onStart(placeholder: Image?) {
+        InkCoverPlaceholder.set(view, false)
+        super.onStart(placeholder)
+    }
+
+    override fun onSuccess(result: Image) {
+        InkCoverPlaceholder.set(view, false)
+        super.onSuccess(result)
+    }
+
     override fun onError(error: Image?) {
         super.onError(error)
+        InkCoverPlaceholder.set(view, true)
         if (libraryManga.favorite) {
             launchIO {
                 val file = coverCache.getCoverFile(libraryManga.thumbnail_url, false)

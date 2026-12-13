@@ -37,6 +37,12 @@ class InkGooView(context: Context) : View(context) {
     /** How much of the whole thing shows, 0..1 (the floating view's own fade, a sheet opening). */
     var presence: () -> Float = { 1f }
 
+    /**
+     * A surface the pill sits on instead of the bottom bar, in this view's coordinates (a sheet
+     * that came out of the bar), or null to use the bar. The neck then joins the pill to it.
+     */
+    var surface: (() -> RectF?)? = null
+
     /** Faded in as the pill rises. */
     var content: List<View> = emptyList()
 
@@ -152,6 +158,7 @@ class InkGooView(context: Context) : View(context) {
     private var xTop = 0f
     private var xBottom = 0f
     private var navLeaving = false
+    private var onSurface = false
 
     /** Works out this frame's shape and returns a signature of it, to redraw only on change. */
     private fun compute(): Float {
@@ -163,10 +170,19 @@ class InkGooView(context: Context) : View(context) {
             return -1f
         }
         getLocationOnScreen(loc)
-        val nav = navPill()
+        val s = surface?.invoke()?.takeIf { !it.isEmpty }
+        onSurface = s != null
+        val nav = if (s == null) navPill() else null
         // The bar sliding away (as the list scrolls) pulls the ink back up into the pill.
         navLeaving = nav != null && nav.first.translationY > 2.dpToPx
-        if (nav != null) {
+        if (s != null) {
+            // The bar's seam belongs to the sheet now.
+            releaseOpening()
+            navTop = s.top
+            navLeft = s.left
+            navRight = s.right
+            if (navRight - navLeft < (neckHalf + flare) * 4f) navTop = Float.NaN
+        } else if (nav != null) {
             val (navView, pill) = nav
             navView.getLocationOnScreen(navLoc)
             val pr = pill.pillRect(navView)
@@ -248,10 +264,13 @@ class InkGooView(context: Context) : View(context) {
             // Shorter gaps leave less room for the flares; longer ones stretch the neck thinner.
             val fl = min(flare, gap * 0.45f)
             val thin = (1f - max(0f, gap - 12.dpToPx) / (detachGap * 1.15f)).coerceIn(0.32f, 1f)
-            val foot = neckHalf * thin + fl
+            // A short gap gets a slim waist: at full width it read as a block with two dark
+            // slots beside it rather than as a neck.
+            val half = min(neckHalf, max(7.dpToPx.toFloat(), gap * 0.7f))
+            val foot = half * thin + fl
             if (bond >= 0.5f) {
-                val m = neckHalf * thin * ((bond - 0.5f) * 2f).coerceIn(0.04f, 1f)
-                neck(piece, y0, n, xTop, xBottom, m, foot, neckHalf * thin)
+                val m = half * thin * ((bond - 0.5f) * 2f).coerceIn(0.04f, 1f)
+                neck(piece, y0, n, xTop, xBottom, m, foot, half * thin)
                 shape.op(piece, Path.Op.UNION)
                 opening = xBottom - foot to xBottom + foot
             } else {
@@ -274,7 +293,7 @@ class InkGooView(context: Context) : View(context) {
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, line)
         canvas.restoreToCount(save)
 
-        val pill = navPill()?.second
+        val pill = if (onSurface) null else navPill()?.second
         if (pill != null && (opening != null || ownsOpening)) {
             val shift = (loc[0] - navLoc[0]).toFloat()
             pill.opening = opening?.let { (a, b) -> a + shift to b + shift }

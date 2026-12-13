@@ -604,23 +604,24 @@ class MangaHeaderHolder(
         set.connect(stats.root.id, start, parent, start, dp(20))
         set.connect(stats.root.id, end, parent, end, dp(20))
 
-        // Reading pill and round buttons share one row, both hung from the figures so the row
-        // stays level when either side is hidden.
+        // The reading pill has its own full row: beside five 50dp discs it was squeezed into a
+        // small, lopsided disc. The discs sit on the row below it, from the left edge.
         set.clear(b.startReadingButton.id)
         set.constrainWidth(b.startReadingButton.id, ConstraintSet.MATCH_CONSTRAINT)
         set.constrainHeight(b.startReadingButton.id, dp(50))
         set.connect(b.startReadingButton.id, top, stats.root.id, bottom, dp(18))
         set.connect(b.startReadingButton.id, start, parent, start, dp(20))
-        set.connect(b.startReadingButton.id, end, b.subButtonScroll.id, start, dp(10))
+        set.connect(b.startReadingButton.id, end, parent, end, dp(20))
 
         set.clear(b.subButtonScroll.id)
         set.constrainWidth(b.subButtonScroll.id, ConstraintSet.WRAP_CONTENT)
         set.constrainHeight(b.subButtonScroll.id, dp(50))
         set.constrainedWidth(b.subButtonScroll.id, true)
-        set.connect(b.subButtonScroll.id, top, stats.root.id, bottom, dp(18))
-        set.connect(b.subButtonScroll.id, start, b.startReadingButton.id, end)
+        set.connect(b.subButtonScroll.id, top, b.startReadingButton.id, bottom, dp(12))
+        set.setGoneMargin(b.subButtonScroll.id, top, dp(18))
+        set.connect(b.subButtonScroll.id, start, parent, start, dp(20))
         set.connect(b.subButtonScroll.id, end, parent, end, dp(20))
-        set.setHorizontalBias(b.subButtonScroll.id, 1f)
+        set.setHorizontalBias(b.subButtonScroll.id, 0f)
 
         set.connect(b.mangaSummaryLabel.id, top, b.subButtonScroll.id, bottom, dp(22))
         set.connect(b.mangaSummaryLabel.id, start, parent, start, dp(20))
@@ -918,6 +919,30 @@ class MangaHeaderHolder(
                 root.context.getResourceColor(AR.attr.textColorPrimaryInverse),
             )
             startReadingButton.setTextColor(ColorStateList(states, textColors))
+            if (isInk) {
+                // Sumi: with nothing left to read the pill goes quiet, a hairline ring with muted
+                // words, instead of a grey block.
+                val ctx = root.context
+                startReadingButton.backgroundTintList = ColorStateList(
+                    states,
+                    intArrayOf(Color.TRANSPARENT, accentColor),
+                )
+                startReadingButton.strokeWidth = 1.dpToPx
+                startReadingButton.strokeColor = ColorStateList(
+                    states,
+                    intArrayOf(ctx.getResourceColor(R.attr.colorOutlineVariant), accentColor),
+                )
+                startReadingButton.setTextColor(
+                    ColorStateList(
+                        states,
+                        intArrayOf(
+                            ctx.getResourceColor(R.attr.colorOnSurfaceVariant),
+                            ctx.getResourceColor(AR.attr.textColorPrimaryInverse),
+                        ),
+                    ),
+                )
+                startReadingButton.iconTint = startReadingButton.textColors
+            }
             trackButton.iconTint = ColorStateList.valueOf(accentColor)
             favoriteButton.iconTint = ColorStateList.valueOf(accentColor)
             if (updateAll) {

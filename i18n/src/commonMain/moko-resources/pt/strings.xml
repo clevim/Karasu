@@ -1083,4 +1083,9 @@
     <string name="untrusted_extension_message">Extensões maliciosas podem ler qualquer credencial de login armazenada ou executar código arbitrário.\n\nAo confiar nesta extensão, aceita esses riscos.</string>
     <string name="pref_hardware_bitmap_threshold">Limiar personalizado de bitmap em hardware</string>
     <string name="pref_hardware_bitmap_threshold_summary">Se o leitor carregar uma imagem em branco reduzir incrementalmente o limiar.\nEscolhido: %s</string>
+    <string name="category_layout_vertical">Categorias: lista vertical</string>
+    <string name="category_layout_horizontal">Categorias: separadores horizontais</string>
+    <string name="category_layout_title">Mostrar categorias como</string>
+    <string name="category_layout_tabs">Horizontal: separadores no topo</string>
+    <string name="category_layout_list">Vertical: uma lista só, a descer</string>
 </resources>

@@ -80,6 +80,22 @@ object ImageUtil {
         }
     }
 
+    /**
+     * HEIF and AVIF that Android can decode on its own. The bundled native decoder can abort
+     * the process on some of these files, so they must stay away from it.
+     */
+    fun isSystemDecodable(type: ImageType?): Boolean = when (type) {
+        ImageType.HEIF -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+        ImageType.AVIF -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        else -> false
+    }
+
+    fun isSystemDecodable(source: BufferedSource): Boolean = try {
+        isSystemDecodable(source.peek().inputStream().use { findImageType(it) })
+    } catch (_: Exception) {
+        false
+    }
+
     fun isAnimatedAndSupported(source: BufferedSource): Boolean {
         return try {
             val type = getImageType(source.peek().inputStream()) ?: return false

@@ -21,8 +21,9 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
  * a small red dot under it; the others stay small and muted. No track, no underline.
  *
  * [scrollable] lines the words up from the start; otherwise they keep sharing the width.
+ * [dotLift] raises the dot, for tabs drawn on a pill shorter than the tab row.
  */
-fun TabLayout.applyInkWordTabs(scrollable: Boolean) {
+fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
     val tabs = this
     background = null
     if (scrollable) {
@@ -31,7 +32,7 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean) {
         setPadding(0, 0, 0, 0)
     }
     val accent = context.getResourceColor(R.attr.colorPrimary)
-    setSelectedTabIndicator(InkDotIndicator(accent))
+    setSelectedTabIndicator(InkDotIndicator(accent, dotLift))
     setSelectedTabIndicatorColor(accent)
     setSelectedTabIndicatorGravity(TabLayout.INDICATOR_GRAVITY_BOTTOM)
     setTabIndicatorFullWidth(false)
@@ -64,13 +65,13 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean) {
 }
 
 /** The red dot under the chosen tab, centred whatever the width TabLayout gives it. */
-private class InkDotIndicator(@ColorInt color: Int) : Drawable() {
+private class InkDotIndicator(@ColorInt color: Int, private val lift: Int) : Drawable() {
     private val size = 5.dpToPx
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
     override fun draw(canvas: Canvas) {
         val r = size / 2f
-        canvas.drawCircle(bounds.exactCenterX(), bounds.bottom - r, r, paint)
+        canvas.drawCircle(bounds.exactCenterX(), bounds.bottom - lift - r, r, paint)
     }
 
     override fun getIntrinsicHeight() = size

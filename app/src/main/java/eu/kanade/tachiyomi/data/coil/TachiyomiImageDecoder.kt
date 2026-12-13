@@ -13,7 +13,6 @@ import coil3.request.Options
 import coil3.request.bitmapConfig
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
-import okio.BufferedSource
 import tachiyomi.decoder.ImageDecoder
 
 /**
@@ -68,14 +67,18 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
     class Factory : Decoder.Factory {
 
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
-            if (isApplicable(result.source.source()) || options.customDecoder) return TachiyomiImageDecoder(result.source, options)
+            val type = result.source.source().peek().inputStream().use {
+                ImageUtil.findImageType(it)
+            }
+            // The bundled native decoder aborts the whole process on some HEIF/AVIF files
+            // (an uncaught heif::Error), which no try/catch can stop. Android decodes these
+            // itself, so hand them to the system decoder whenever it can.
+            if (ImageUtil.isSystemDecodable(type)) return null
+            if (isApplicable(type) || options.customDecoder) return TachiyomiImageDecoder(result.source, options)
             return null
         }
 
-        private fun isApplicable(source: BufferedSource): Boolean {
-            val type = source.peek().inputStream().use {
-                ImageUtil.findImageType(it)
-            }
+        private fun isApplicable(type: ImageUtil.ImageType?): Boolean {
             return when (type) {
                 ImageUtil.ImageType.AVIF, ImageUtil.ImageType.JXL, ImageUtil.ImageType.HEIF -> true
                 else -> false

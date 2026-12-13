@@ -54,6 +54,8 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
         if (inkStyle) {
             binding.overflowCardView.strokeColor = activity.getResourceColor(R.attr.colorOutlineVariant)
             binding.overflowCardView.strokeWidth = 1.dpToPx
+            // The paper keeps the ink's corners, so they never change when the ink settles.
+            binding.overflowCardView.radius = 20.dpToPx.toFloat()
             window?.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
         }
         binding.touchOutside.setOnClickListener {

@@ -1743,4 +1743,9 @@
     <string name="ink_recents_subtitle">What you read and what arrived</string>
     <string name="ink_titles_and_more">%1$s and %2$d more</string>
     <string name="ink_extension_updates">Extensions with updates</string>
+    <string name="category_layout_vertical">Categories: vertical list</string>
+    <string name="category_layout_horizontal">Categories: horizontal tabs</string>
+    <string name="category_layout_title">Show categories as</string>
+    <string name="category_layout_tabs">Horizontal: tabs across the top</string>
+    <string name="category_layout_list">Vertical: one list down the page</string>
 </resources>

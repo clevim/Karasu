@@ -54,12 +54,35 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
             invalidateSelf()
         }
 
+    private val radius = 32.dpToPx.toFloat()
+
+    /**
+     * How far a sheet that comes out of the bar is joined to it, 0..1. Joined, the pill's top
+     * corners go square and its top hairline opens, so the sheet and the bar read as one piece
+     * of ink.
+     */
+    var join: Float = 0f
+        set(value) {
+            val v = value.coerceIn(0f, 1f)
+            if (field == v) return
+            field = v
+            val top = radius * (1f - v)
+            pill.cornerRadii = floatArrayOf(top, top, top, top, radius, radius, radius, radius)
+            invalidateSelf()
+        }
+
     override fun onBoundsChange(bounds: Rect) {
         pill.setBounds(bounds.left + sides, bounds.top + top, bounds.right - sides, bounds.bottom - systemBottomInset - bottom)
     }
 
     override fun draw(canvas: Canvas) {
         pill.draw(canvas)
+        if (join > 0f) {
+            val b = pill.bounds
+            val inset = radius * (1f - join) + stroke
+            val y = b.top.toFloat()
+            canvas.drawRect(b.left + inset, y - 0.5f, b.right - inset, y + stroke * 1.5f, seam)
+        }
         val (from, to) = opening ?: return
         val y = pill.bounds.top.toFloat()
         canvas.drawRect(from, y - 0.5f, to, y + stroke * 1.5f, seam)

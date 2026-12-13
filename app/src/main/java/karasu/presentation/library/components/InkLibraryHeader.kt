@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -196,14 +200,26 @@ private fun ContinueCard(
                     )
                 }
             }
-            Button(
+            // Design A: a quiet outlined pill, the red only in its ring and play mark, so the
+            // card does not shout over the covers below it.
+            OutlinedButton(
                 onClick = { onContinue(item.manga) },
-                colors = ButtonDefaults.buttonColors(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                contentPadding = PaddingValues(start = 12.dp, end = 16.dp),
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .height(34.dp),
             ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(stringResource(MR.strings.continue_reading), style = MaterialTheme.typography.labelLarge)
             }
         }

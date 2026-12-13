@@ -885,17 +885,24 @@ open class LibraryController(
                 }
             }
             content = listOf(hopper.categoryHopperLayout)
+            surface = surface@{
+                if (!isBindingInitialized) return@surface null
+                binding.filterBottomSheet.filterBottomSheet.inkSurface()
+            }
         }
         inkGoo = goo
-        // Just below the hopper, above the list.
+        // Above the filter sheet, so the pill and its neck lie on the sheet's ink when it is out,
+        // and just below the hopper, which keeps its buttons on top.
+        val hopperFrame = binding.categoryHopperFrame
+        binding.libraryLayout.removeView(hopperFrame)
         binding.libraryLayout.addView(
             goo,
-            binding.libraryLayout.indexOfChild(binding.categoryHopperFrame),
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
+        binding.libraryLayout.addView(hopperFrame)
     }
 
     @SuppressLint("RtlHardcoded", "ClickableViewAccessibility")
@@ -1026,10 +1033,17 @@ open class LibraryController(
             val insetKey = insets.getInsets(ime() or systemBars()).bottom
             listOfYs.add(view.height - (insetKey).toFloat())
         }
-        binding.categoryHopperFrame.y = -binding.categoryHopperFrame.height +
-            (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
-            hopperOffset +
-            binding.libraryGridRecycler.recycler.translationY
+        // Sumi: with the sheet out of the bar, the category pill rides on its ink, whole, a
+        // little above it, so its neck joins it to the sheet.
+        val inkSurface = binding.filterBottomSheet.filterBottomSheet.inkSurface()
+        binding.categoryHopperFrame.y = if (inkSurface != null) {
+            inkSurface.top - binding.categoryHopperFrame.height - 12.dpToPx
+        } else {
+            -binding.categoryHopperFrame.height +
+                (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
+                hopperOffset +
+                binding.libraryGridRecycler.recycler.translationY
+        }
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {
             binding.jumperCategoryText.translationY =
                 -(binding.categoryHopperFrame.y - (view.height - insetBottom)) +

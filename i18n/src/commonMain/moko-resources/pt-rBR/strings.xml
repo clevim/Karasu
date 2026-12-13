@@ -1647,4 +1647,9 @@
     <string name="ink_recents_subtitle">O que você leu e o que chegou</string>
     <string name="ink_titles_and_more">%1$s e mais %2$d</string>
     <string name="ink_extension_updates">Extensões com atualização</string>
+    <string name="category_layout_vertical">Categorias: lista vertical</string>
+    <string name="category_layout_horizontal">Categorias: abas horizontais</string>
+    <string name="category_layout_title">Mostrar categorias como</string>
+    <string name="category_layout_tabs">Horizontal: abas no topo</string>
+    <string name="category_layout_list">Vertical: uma lista só, descendo</string>
 </resources>

@@ -32,17 +32,38 @@ object InkReveal {
     private const val OPEN_MS = 640L
     private const val CLOSE_MS = 380L
 
-    /** A bottom sheet rising out of the bottom edge, its middle leading like a liquid. */
-    fun sheet(sheet: View, content: View, window: Window?, opening: Boolean, onEnd: () -> Unit = {}) {
+    /**
+     * A bottom sheet rising out of the bottom edge, its middle leading like a liquid.
+     *
+     * [base], when given, is where the ink starts, in the sheet's coordinates (the top of the
+     * bottom bar, for a sheet that comes out of the bar); below it the sheet is behind the bar.
+     * [onInkTop] hears where the ink's top edge is on each frame, so things riding on the sheet
+     * can follow it.
+     */
+    fun sheet(
+        sheet: View,
+        content: View,
+        window: Window?,
+        opening: Boolean,
+        onEnd: () -> Unit = {},
+        base: (() -> Float?)? = null,
+        onInkTop: ((Float) -> Unit)? = null,
+    ) {
         val radius = 28.dpToPx.toFloat()
         val lead = 44.dpToPx.toFloat()
-        animate(sheet, content, window, opening, onEnd) { w, h, p, path, rect ->
+        animate(sheet, content, window, opening, {
+            onInkTop?.invoke(0f)
+            onEnd()
+        }) { w, h, p, path, rect ->
             val grow = if (opening) spring(p) else ease(p)
             val width = w * (0.58f + 0.42f * ease(p))
-            val height = (h + radius) * grow
-            val top = h - height
+            val b = base?.invoke()?.coerceIn(0f, h) ?: h
+            // The spring may overshoot; the ink never leaves the sheet, or its corners go square.
+            val height = min(b, (b + radius) * grow)
+            val top = b - height
+            onInkTop?.invoke(top)
             // The middle leads the sides while the ink is moving, then the edge goes flat.
-            val bulge = min(lead, h * 0.3f) * sin(PI * min(1f, p * 1.15f)).toFloat()
+            val bulge = min(lead, b * 0.3f) * sin(PI * min(1f, p * 1.15f)).toFloat()
             val left = (w - width) / 2f
             val right = left + width
             rect.set(left, max(0f, top), right, h)
@@ -51,7 +72,7 @@ object InkReveal {
             val r = min(radius, min(width, height) / 2f)
             fun edge(x: Float): Float {
                 val u = (x - w / 2f) / (width / 2f)
-                return top + bulge * u * u
+                return min(b, top + bulge * u * u)
             }
             path.moveTo(left, h)
             path.lineTo(left, edge(left) + r)
@@ -91,10 +112,11 @@ object InkReveal {
             // Sideways it spreads with the spring; downward it trails a little, so it pours.
             val side = if (opening) spring(p) else ease(p)
             val down = if (opening) spring(max(0f, p * 1.15f - 0.15f)) else ease(p)
-            val left = (ox - seed / 2f) * (1f - side)
-            val right = (ox + seed / 2f) + (w - ox - seed / 2f) * side
-            val top = oy * (1f - side)
-            val bottom = (oy + seed) + (h - oy - seed) * down
+            // Kept inside the sheet: an overshoot past its edge would cut the round corners flat.
+            val left = max(0f, (ox - seed / 2f) * (1f - side))
+            val right = min(w, (ox + seed / 2f) + (w - ox - seed / 2f) * side)
+            val top = max(0f, oy * (1f - side))
+            val bottom = min(h, (oy + seed) + (h - oy - seed) * down)
             rect.set(left, top, right, bottom)
             path.reset()
             val ww = right - left
@@ -113,8 +135,8 @@ object InkReveal {
         animate(decor, content, window, true, {}) { w, h, p, path, rect ->
             val grow = spring(p)
             // The height trails the width a little, so the blot stretches as it spreads.
-            val ww = seed + (w - seed) * grow
-            val hh = seed + (h - seed) * spring(max(0f, p * 1.08f - 0.08f))
+            val ww = min(w, seed + (w - seed) * grow)
+            val hh = min(h, seed + (h - seed) * spring(max(0f, p * 1.08f - 0.08f)))
             val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
             rect.set((w - ww) / 2f, (h - hh) / 2f, (w + ww) / 2f, (h + hh) / 2f)
             path.reset()
@@ -129,13 +151,15 @@ object InkReveal {
      * a menu that opened above its button.
      */
     fun menu(card: View, content: View?, fromEnd: Boolean = true, fromBottom: Boolean = false) {
-        val radius = 24.dpToPx.toFloat()
+        // The same corners as the menu's paper, so nothing changes when the clip comes off.
+        val radius = 20.dpToPx.toFloat()
         val seed = 40.dpToPx.toFloat()
         val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
         animate(card, content, null, true, {}) { w, h, p, path, rect ->
             // The width leads and the height follows, so the ink runs down from the corner.
-            val ww = seed + (w - seed) * spring(p)
-            val hh = seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f))
+            // Never wider or taller than the card: past its edge the round corners would be cut square.
+            val ww = min(w, seed + (w - seed) * spring(p))
+            val hh = min(h, seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f)))
             val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
             val atRight = fromEnd != rtl
             val top = if (fromBottom) h - hh else 0f

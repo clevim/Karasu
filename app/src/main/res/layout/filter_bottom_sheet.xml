@@ -146,6 +146,20 @@
                     app:iconTint="?attr/colorOnBackground" />
 
             </LinearLayout>
+
+            <!-- Sumi: categories either as tabs across the top or as one list down the page. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/category_layout"
+                style="@style/Theme.Widget.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:maxLines="2"
+                android:text="@string/category_layout_vertical"
+                android:textColor="?attr/colorOnBackground"
+                android:visibility="gone"
+                app:icon="@drawable/ic_swap_vert_24dp"
+                app:iconTint="?attr/colorOnBackground" />
         </LinearLayout>
 
         <ImageView
