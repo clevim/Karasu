@@ -159,3 +159,14 @@ pequenos f2b q01–03, f1 q01–02, f5 q02–03.
 
 - Fling para recolher a pílula: pode ser o mesmo toque do item 2; vale repetir.
 - `inkTop=-222` no quadro 0 do d-sheet: invisível; não mexi.
+
+## Adendo: CI do 7fff963
+
+O app compila. Dos 6 testes de abertura, 5 passam (diálogo, gaveta e gaveta por botão
+passaram a valer depois da troca do coreógrafo e da fixture). O do menu falhou no quadro 0:
+a tinta tinha 94px em vez dos 110px da semente de 40dp, cortada à direita e embaixo, e o canto
+de baixo à direita leu como quadrado. O quadro 0 era capturado logo depois do `start()`, antes
+de qualquer quadro ser desenhado com o coreógrafo pausado. Agora o primeiro quadro checado é o
+primeiro vsync (16ms). Se o menu ainda falhar, os PNGs ficam em `app/build/ink-frames/menu`:
+vale olhar o f00 e o f01 para ver o que corta a semente. Na validação 8 os menus já abriam
+redondos desde o q00 no app, então a suspeita é o teste, não o app.

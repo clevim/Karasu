@@ -215,6 +215,10 @@ class InkOpeningFramesTest {
 
     private fun play(name: String, view: View, radius: Float, topOnly: Boolean = false, start: () -> Unit) {
         start()
+        // The first frame on screen is the first vsync after the start: with the choreographer
+        // paused, nothing is drawn until the clock moves, and a capture taken right after start()
+        // read a render the opening had not reached yet.
+        idle(16)
         var frame = 0
         var last = 0
         val total = ((InkReveal.OPEN_S * 1000f) / 16f).toInt() + 4
