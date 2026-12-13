@@ -11,6 +11,7 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.Window
 import android.widget.FrameLayout
 import eu.kanade.tachiyomi.util.view.InkReveal
 import eu.kanade.tachiyomi.util.view.InkShapes
@@ -59,9 +60,13 @@ class InkOpeningFramesTest {
     private fun dp(v: Int) = (v * activity.resources.displayMetrics.density).roundToInt()
 
     private fun setUp() {
-        activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        // No title bar: only our views on the screen, nothing else in the colors the checks look for.
+        val controller = Robolectric.buildActivity(Activity::class.java).create()
+        activity = controller.get()
+        activity.requestWindowFeature(Window.FEATURE_NO_TITLE)
         root = FrameLayout(activity).apply { setBackgroundColor(bgColor) }
         activity.setContentView(root)
+        controller.start().resume().visible()
         idle(0)
     }
 
@@ -89,7 +94,10 @@ class InkOpeningFramesTest {
     }
 
     private fun capture(): Bitmap {
-        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        // The whole window, at its own size: PixelCopy scales the window into the bitmap, so a
+        // bitmap of another size shifts every pixel away from where the views are.
+        val decor = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
         var result = -1
         PixelCopy.request(activity.window, bitmap, { result = it }, Handler(Looper.getMainLooper()))
         idle(0)
@@ -132,14 +140,22 @@ class InkOpeningFramesTest {
         var maxX = -1
         var maxY = -1
         var count = 0
-        for (y in 0 until bitmap.height step 2) {
-            for (x in 0 until bitmap.width step 2) {
+        // Only inside our own root view: system bars, if any, are not ours.
+        val rootLoc = IntArray(2)
+        root.getLocationInWindow(rootLoc)
+        val yEnd = min(bitmap.height, rootLoc[1] + root.height)
+        val xEnd = min(bitmap.width, rootLoc[0] + root.width)
+        for (y in rootLoc[1] until yEnd step 2) {
+            for (x in rootLoc[0] until xEnd step 2) {
                 val c = bitmap.getPixel(x, y)
                 if (near(c, bgColor, 10)) continue
                 val isInk = near(c, inkColor) || near(c, contentColor)
                 if (!isInk) continue
                 // Nothing of the ink outside the final card (no shadow or square behind it).
-                assertTrue("$name f$frame: ink at ($x,$y) outside the card", x in l - 1..r && y in t - 1..b)
+                assertTrue(
+                    "$name f$frame: ink ${Integer.toHexString(c)} at ($x,$y) outside the card $l,$t..$r,$b",
+                    x in l - 1..r && y in t - 1..b,
+                )
                 count++
                 minX = min(minX, x)
                 minY = min(minY, y)
@@ -239,9 +255,9 @@ class InkOpeningFramesTest {
         val w = (card.width * card.scaleX).roundToInt()
         val h = (card.height * card.scaleY).roundToInt()
         val corner = bitmap.getPixel(loc[0] + 2, loc[1] + 2)
-        assertTrue("square end on the pill", near(corner, bgColor, 10))
+        assertTrue("square end on the pill: ${Integer.toHexString(corner)}", near(corner, bgColor, 10))
         val middle = bitmap.getPixel(loc[0] + w / 2, loc[1] + h / 2)
-        assertTrue("no pill drawn", near(middle, contentColor))
+        assertTrue("no pill drawn: ${Integer.toHexString(middle)} at ${loc.toList()}", near(middle, contentColor))
     }
 
     @Test
