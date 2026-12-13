@@ -204,4 +204,73 @@ class InkGeometryTest {
         assertTrue(ys.max() < base.y)
         assertTrue(abs(ys.min() - drop(dp(80f)).top) < 0.5f)
     }
+
+    /** The pill's fold, at the size it has on the phone: a 16ms frame of the 560ms open and 420ms close. */
+    private fun foldFrames(folding: Boolean): List<InkFoldFrame> {
+        val w0 = dp(316f)
+        val h0 = dp(48f)
+        val ms = if (folding) 420f else 560f
+        val n = (ms / 16f).toInt()
+        return (0..n).map { i ->
+            val run = i / n.toFloat()
+            val fold = if (folding) run else 1f - run
+            InkFold.frame(fold, folding, w0, h0, dp(34f), dp(24f) + h0 / 2f, dp(8f), InkFoldFrame())
+        }
+    }
+
+    @Test
+    fun `the folding pill is never a blade and never jumps`() {
+        for (folding in listOf(true, false)) {
+            val frames = foldFrames(folding)
+            for ((i, f) in frames.withIndex()) {
+                // Never narrower than tall, and never thinner than the drop.
+                assertTrue(f.w >= f.h - 0.01f, "frame $i narrower than tall (folding=$folding)")
+                assertTrue(f.h >= dp(34f) - 0.01f, "frame $i thinner than the drop (folding=$folding)")
+                assertEquals(min(f.w, f.h) / 2f, f.radius, 0.001f)
+                if (i == 0) continue
+                val p = frames[i - 1]
+                // No frame turns the pill's colour or size over at once.
+                assertTrue(abs(f.accent - p.accent) <= 0.12f, "accent jumps at frame $i (folding=$folding)")
+                assertTrue(abs(f.w - p.w) <= dp(60f), "width jumps at frame $i (folding=$folding)")
+                assertTrue(abs(f.h - p.h) <= dp(8f), "height jumps at frame $i (folding=$folding)")
+            }
+            // The ends are the pill and the drop.
+            val open = if (folding) frames.first() else frames.last()
+            val closed = if (folding) frames.last() else frames.first()
+            assertEquals(dp(316f), open.w, 0.01f)
+            assertEquals(1f, open.shown, 0.001f)
+            assertEquals(0f, open.accent, 0.001f)
+            assertEquals(dp(34f), closed.w, 0.01f)
+            assertEquals(0f, closed.shown, 0.001f)
+            assertEquals(1f, closed.accent, 0.001f)
+        }
+    }
+
+    @Test
+    fun `the arrows only show once the ink reaches them`() {
+        for (folding in listOf(true, false)) {
+            for (f in foldFrames(folding)) {
+                // The arrows stand at the pill's ends and are clipped to the ink's own shape, so they
+                // show only while the ink reaches well past the middle (more than 60% of the pill).
+                if (f.shown > 0f) assertTrue(f.w > dp(316f) * 0.6f, "arrows outside the ink (folding=$folding)")
+            }
+        }
+    }
+
+    @Test
+    fun `a body sinking through the bar melts into it`() {
+        val h = dp(34f)
+        var last = 2f
+        for (i in 0..40) {
+            val top = base.y - h + i * h / 40f
+            val body = InkRect().set(dp(100f), top, dp(100f) + h, top + h, h / 2f)
+            val fade = InkBlend.sinkFade(body, base.y)
+            assertTrue(fade <= last + 1e-6f, "fade grows as it sinks")
+            last = fade
+            if (top >= base.y - h / 2f + 0.01f) assertTrue(fade < 1f)
+            if (top >= base.y - 0.01f) assertEquals(0f, fade, 0.001f)
+        }
+        val above = InkRect().set(0f, base.y - 3 * h, h, base.y - 2 * h, h / 2f)
+        assertEquals(1f, InkBlend.sinkFade(above, base.y), 0.001f)
+    }
 }

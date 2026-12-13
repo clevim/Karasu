@@ -23,7 +23,7 @@
         app:layout_constrainedWidth="true"
         app:strokeWidth="0dp"
         android:layout_marginStart="24dp"
-        android:layout_marginEnd="14dp"
+        android:layout_marginEnd="12dp"
         android:background="?colorBackgroundFloating"
         app:cardBackgroundColor="?colorBackgroundFloating"
         app:cardCornerRadius="12dp"

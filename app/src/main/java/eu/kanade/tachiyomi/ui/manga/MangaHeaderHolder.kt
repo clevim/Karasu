@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.widget.LinearLayout
 import androidx.appcompat.widget.TooltipCompat
+import eu.kanade.tachiyomi.util.view.InkCoverPlaceholder
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.ViewGroup
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -1118,6 +1119,10 @@ class MangaHeaderHolder(
 
     fun updateCover(manga: Manga) {
         binding ?: return
+        // Sumi: the cover is the page's header. With none to show (no cover, or it fails to load)
+        // the header was an empty black band 160dp tall; it shows the paper and the crow instead,
+        // as a cover-less card in the library does.
+        if (isInk) showInkHeroPlaceholder(manga.thumbnail_url.isNullOrBlank())
         if (!manga.initialized) return
         val drawable = adapter.controller.binding.mangaCoverFull.drawable
         binding.mangaCover.loadManga(manga) {
@@ -1132,7 +1137,9 @@ class MangaHeaderHolder(
             if (manga.favorite) networkCachePolicy(CachePolicy.READ_ONLY)
             diskCachePolicy(CachePolicy.READ_ONLY)
             target(
+                onError = { if (isInk) showInkHeroPlaceholder(true) },
                 onSuccess = {
+                    if (isInk) showInkHeroPlaceholder(false)
                     val result = it.asDrawable(itemView.resources)
                     val bitmap = (result as? BitmapDrawable)?.bitmap
                     if (bitmap == null) {
@@ -1148,6 +1155,15 @@ class MangaHeaderHolder(
                     applyBlur()
                 },
             )
+        }
+    }
+
+    private fun showInkHeroPlaceholder(show: Boolean) {
+        val backdrop = binding?.backdrop ?: return
+        InkCoverPlaceholder.set(backdrop, show)
+        if (show) {
+            backdrop.setImageDrawable(null)
+            applyBlur()
         }
     }
 

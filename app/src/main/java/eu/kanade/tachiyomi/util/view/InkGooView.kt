@@ -294,7 +294,10 @@ class InkGooView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!visible || body.isEmpty) return
-        val p = presence().coerceIn(0f, 1f)
+        // Let go of the base and sinking through it (the list scrolled it down past the bar), it
+        // melts into the bar: cut at the base, its last pixels read as a blade lying on the bar.
+        val sinking = if (parted && base.isSet) InkBlend.sinkFade(body, base.y) else 1f
+        val p = presence().coerceIn(0f, 1f) * sinking
         val a = accent().coerceIn(0f, 1f)
         fill.color = ColorUtils.blendARGB(paperColor, accentColor, a)
         fill.alpha = (fillAlpha * p).toInt()

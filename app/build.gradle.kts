@@ -142,6 +142,14 @@ android {
     namespace = "eu.kanade.tachiyomi"
 }
 
+// The ink's screen tests (InkOpeningFramesTest) draw with Robolectric's native graphics and
+// hardware rendering, so outline clipping and shadows show as they do on the phone.
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.graphicsMode", "NATIVE")
+    systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    maxHeapSize = "2g"
+}
+
 dependencies {
     implementation(projects.core.archive)
     implementation(projects.core.main)
@@ -258,6 +266,9 @@ dependencies {
     // JVM SQLite, so the .sq queries can be run against an in-memory schema in unit tests.
     testImplementation(libs.sqldelight.sqlite.driver)
     testRuntimeOnly(libs.bundles.test.runtime)
+    // The ink's screen tests: native graphics, JUnit4 runner on the JUnit platform.
+    testImplementation(libs.robolectric)
+    testRuntimeOnly(libs.junit.vintage)
     androidTestImplementation(libs.bundles.test.android)
     testImplementation(kotlinx.coroutines.test)
 

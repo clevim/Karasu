@@ -65,6 +65,14 @@ jobs:
           detailed_summary: true
           report_paths: '**/build/test-results/test*/TEST-*.xml'
 
+      - name: Upload ink opening frames
+        uses: actions/upload-artifact@v7
+        if: success() || failure()
+        with:
+          name: ink-frames-${{ github.sha }}
+          path: app/build/ink-frames
+          if-no-files-found: ignore
+
       - name: Upload R8 APK to artifact
         uses: actions/upload-artifact@v7
         with:

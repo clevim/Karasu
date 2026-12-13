@@ -27,6 +27,7 @@
     <TextView
         android:id="@+id/text_label"
         style="?textAppearanceLabelMedium"
+        android:breakStrategy="balanced"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="16dp"

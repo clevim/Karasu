@@ -108,8 +108,11 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
                 label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
                 // In from the cards' edge as far as the settings' group titles are (32dp from the
                 // screen's edge); at the cards' edge it stood 22px left of every other screen's.
+                // A title inside a section card already stands its 3dp margin and 12dp padding in,
+                // so it takes only the rest: with the full 19dp it stood 15dp in from the others.
+                val inCard = label.parent === mangaStatsStatusLayout || label.parent === mangaStatsScoreLayout
                 (label.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
-                    lp.marginStart = 19.dpToPx
+                    lp.marginStart = if (inCard) (19 - 3 - 12).dpToPx else 19.dpToPx
                     label.layoutParams = lp
                 }
             }

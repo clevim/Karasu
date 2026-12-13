@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -237,7 +238,8 @@ private fun EmptyScreenImpl(
                         .padding(vertical = 16.dp),
                     text = message,
                     color = MaterialTheme.colorScheme.textHint,
-                    style = MaterialTheme.typography.labelMedium,
+                    // Balanced lines: a greedy break left one word ("here.") alone on the last line.
+                    style = MaterialTheme.typography.labelMedium.copy(lineBreak = LineBreak.Paragraph),
                     textAlign = TextAlign.Center,
                 )
                 actions()

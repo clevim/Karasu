@@ -216,6 +216,90 @@ object InkReveals {
     }
 }
 
+/**
+ * The library's category pill folding into its drop on the bar, and back. One frame of it, as
+ * the size and place of the ink (a stadium: its radius is always half its shorter side), from the
+ * pill's laid-out size [w0] x [h0] and the drop's size [drop].
+ *
+ * Opening is the pill's own rise: the drop wells up to the pill's height, then spreads into it.
+ * Closing is not that run back (which stood still for a fifth of a second): it draws in sideways
+ * at once, and only then settles into the drop. Either way the ink is never narrower than it is
+ * tall, so no frame is a blade.
+ */
+class InkFoldFrame {
+    /** The ink's width and height. */
+    var w = 0f
+    var h = 0f
+
+    /** The ink's centre, across, in the pill's own coordinates. */
+    var cx = 0f
+
+    /** How far the ink's top stands below the open pill's top. */
+    var drop = 0f
+
+    /** 1 while it is the red drop, 0 once it is the paper pill. */
+    var accent = 0f
+
+    /** How much of the arrows and label show: they come in only once the ink is mostly out. */
+    var shown = 0f
+
+    val radius get() = min(w, h) / 2f
+}
+
+object InkFold {
+    /**
+     * The frame at [fold] (0 the open pill, 1 the drop), [folding] when it is closing. [dropX] is
+     * where the drop stands across the pill; [extraSink] how much deeper the drop sits in the bar.
+     */
+    fun frame(
+        fold: Float,
+        folding: Boolean,
+        w0: Float,
+        h0: Float,
+        drop: Float,
+        dropX: Float,
+        extraSink: Float,
+        out: InkFoldFrame,
+    ): InkFoldFrame {
+        val f = fold.coerceIn(0f, 1f)
+        val d = min(drop, h0)
+        val up: Float
+        val spread: Float
+        if (folding) {
+            spread = 1f - easeOutCubic((f / 0.6f).coerceIn(0f, 1f))
+            up = 1f - easeInOutCubic(((f - 0.35f) / 0.65f).coerceIn(0f, 1f))
+        } else {
+            val t = 1f - f
+            up = easeOutCubic((t / 0.55f).coerceIn(0f, 1f))
+            spread = easeInOutCubic(((t - 0.3f) / 0.7f).coerceIn(0f, 1f))
+        }
+        out.h = d + (h0 - d) * up
+        // The drop's width follows its height, so the ink is never narrower than tall.
+        out.w = out.h + (w0 - out.h) * spread
+        out.cx = dropX + (w0 / 2f - dropX) * spread
+        out.drop = h0 - out.h + extraSink * (1f - up)
+        out.shown = ((spread - 0.6f) / 0.4f).coerceIn(0f, 1f)
+        // The colour runs on its own gentle curve over most of the run: read off the width (which
+        // falls steeply in the first frames of closing) or on a steep ease, the pill turned from
+        // paper to red in a frame or two.
+        out.accent = if (folding) smooth((f - 0.1f) / 0.8f) else 1f - smooth((1f - f - 0.25f) / 0.75f)
+        return out
+    }
+
+    fun easeOutCubic(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+
+    private fun smooth(x: Float): Float {
+        val t = x.coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+
+    fun easeInOutCubic(x: Float): Float {
+        if (x < 0.5f) return 4f * x * x * x
+        val y = -2f * x + 2f
+        return 1f - y * y * y / 2f
+    }
+}
+
 /** The straight top of what ink joins: the bar, or a sheet that came out of it. */
 class InkBase(
     var y: Float = Float.NaN,
@@ -448,6 +532,19 @@ object InkBlend {
     fun drain(gap: Float, reach: Float): Float {
         if (reach <= 0f) return 1f
         val t = (gap / reach).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+
+    /**
+     * How much of a body that has let go of the base still shows as it sinks through it (the
+     * list scrolled the pill down past the bar): all of it while at least half of it stands above
+     * the base, none once it is under. Cut at the base and drawn whole, the last few pixels above
+     * it read as a thin blade of ink lying on the bar.
+     */
+    fun sinkFade(body: InkRect, base: Float): Float {
+        if (body.isEmpty || base.isNaN()) return 1f
+        val above = ((base - body.top) / body.height).coerceIn(0f, 1f)
+        val t = (above / 0.5f).coerceIn(0f, 1f)
         return t * t * (3f - 2f * t)
     }
 

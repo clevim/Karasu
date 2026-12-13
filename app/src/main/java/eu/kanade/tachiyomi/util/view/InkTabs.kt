@@ -32,7 +32,10 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
     if (scrollable) {
         tabMode = TabLayout.MODE_SCROLLABLE
         tabGravity = TabLayout.GRAVITY_START
-        setPadding(0, 0, 0, 0)
+        // Each word sits 12dp inside its tab; 4dp more puts the first and last words on the
+        // screen's 16dp margin, like the rows under them (at 0 they stood 4dp outside it).
+        setPaddingRelative(INK_TAB_EDGE_DP.dpToPx, 0, INK_TAB_EDGE_DP.dpToPx, 0)
+        clipToPadding = false
     }
     val accent = context.getResourceColor(R.attr.colorPrimary)
     setSelectedTabIndicator(InkDotIndicator(accent, dotLift))
@@ -123,3 +126,6 @@ private class InkDotIndicator(@ColorInt color: Int, private val lift: Int) : Dra
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** With the tab's own 12dp, the scrollable words line up on the 16dp screen margin. */
+private const val INK_TAB_EDGE_DP = 4

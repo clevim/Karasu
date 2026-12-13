@@ -109,6 +109,8 @@ import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.InkGooView
 import eu.kanade.tachiyomi.util.view.InkNavPill
+import eu.kanade.tachiyomi.util.view.ink.InkFold
+import eu.kanade.tachiyomi.util.view.ink.InkFoldFrame
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import karasu.domain.chapter.interactor.GetChapter
@@ -1050,72 +1052,64 @@ open class LibraryController(
             2 -> max(w0 / 2f, w0 - h0 / 2f - inset)
             else -> w0 / 2f
         }
-        val t = 1f - hopperFold
-        val up: Float
-        val out: Float
-        if (hopperFolding) {
-            val s = hopperFold
-            // Narrows from the first frame, then sinks into the drop over the second half.
-            out = 1f - easeOutCubic((s / 0.6f).coerceIn(0f, 1f))
-            up = 1f - easeInOutCubic(((s - 0.35f) / 0.65f).coerceIn(0f, 1f))
-        } else {
-            up = easeOutCubic((t / 0.55f).coerceIn(0f, 1f))
-            out = easeInOutCubic(((t - 0.3f) / 0.7f).coerceIn(0f, 1f))
-        }
-        // The arrows and the label come in only once the ink is most of the way out, after the
-        // drop's own label has gone (it fades by out 0.5, in InkGooView): shown from 0.4 of the
-        // run by time, the two labels were drawn at once and the arrows stood outside the ink.
-        val shown = ((out - 0.6f) / 0.4f).coerceIn(0f, 1f)
-        // Folding, the width drops steeply in the first frames: an accent read straight off it
-        // turned the pill from paper to red in one frame. It reddens over the middle of the run.
-        hopperAccent = if (hopperFolding) {
-            easeInOutCubic(((hopperFold - 0.15f) / 0.6f).coerceIn(0f, 1f))
-        } else {
-            1f - out
-        }
-        val h = drop + (h0 - drop) * up
-        val dropW = drop + (h0 - drop) * up
-        val w = dropW + (w0 - dropW) * out
-        val cx = dropX + (w0 / 2f - dropX) * out
+        val f = InkFold.frame(
+            hopperFold,
+            hopperFolding,
+            w0,
+            h0,
+            drop,
+            dropX,
+            HOPPER_DROP_EXTRA_SINK_DP.dpToPx.toFloat(),
+            foldFrame,
+        )
+        hopperAccent = f.accent
         card.pivotX = 0f
         card.pivotY = 0f
-        card.scaleX = w / w0
-        card.scaleY = h / h0
-        card.translationX = cx - w / 2f
+        card.scaleX = f.w / w0
+        card.scaleY = f.h / h0
+        card.translationX = f.cx - f.w / 2f
         // The bottom stays put, sunk in the bar, so the drop stands in it and never leaves it.
-        // The drop sinks further in, so less of it stands over the last row of cards (it hid
-        // the end of a title there); it comes up to the pill's own line as it grows.
-        card.translationY = h0 - h + HOPPER_DROP_EXTRA_SINK_DP.dpToPx * (1f - up)
-        // Held at their own size: the card's outline clips them, so the spreading ink uncovers
-        // them from the middle out, with nothing squeezed or sliding.
-        content.alpha = shown
+        card.translationY = f.drop
+        // Held at their own size: scaled back by the card's own scale, so they are neither
+        // squeezed nor sliding, and uncovered from the middle out by the spreading ink.
+        content.alpha = f.shown
         content.pivotX = content.width / 2f
         content.pivotY = content.height / 2f
         content.scaleX = 1f / card.scaleX
         content.scaleY = 1f / card.scaleY
-        // Cut to the card's own bounds: the card does not clip its children, so the arrows, kept
-        // at their own size, were drawn past the narrow ink.
+        // Clipped by the ink's own shape: the stadium InkGooView draws, in the content's own
+        // coordinates (its net scale is 1, so the radius carries over as it is). A rectangle
+        // here showed the arrows' square cut on the round ink.
         val px = content.pivotX
         val py = content.pivotY
-        content.clipBounds = if (hopperFold <= 0f) {
-            null
-        } else {
-            android.graphics.Rect(
-                (px - (px + content.left) * card.scaleX).toInt(),
-                (py - (py + content.top) * card.scaleY).toInt(),
-                (px + (w0 - content.left - px) * card.scaleX).toInt() + 1,
-                (py + (h0 - content.top - py) * card.scaleY).toInt() + 1,
-            )
-        }
+        foldClip.set(
+            px - (px + content.left) * card.scaleX,
+            py - (py + content.top) * card.scaleY,
+            px + (w0 - content.left - px) * card.scaleX,
+            py + (h0 - content.top - py) * card.scaleY,
+        )
+        foldClipRadius = f.radius
+        if (content.outlineProvider !== foldOutline) content.outlineProvider = foldOutline
+        content.clipToOutline = hopperFold > 0f
+        content.clipBounds = null
+        content.invalidateOutline()
         inkGoo?.invalidate()
     }
 
-    private fun easeOutCubic(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
-
-    private fun easeInOutCubic(x: Float): Float {
-        if (x < 0.5f) return 4f * x * x * x
-        val y = -2f * x + 2f
-        return 1f - y * y * y / 2f
+    private val foldFrame = InkFoldFrame()
+    private val foldClip = android.graphics.RectF()
+    private var foldClipRadius = 0f
+    private val foldOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            // setRoundRect clips on every Android version (a path only from 13 on).
+            outline.setRoundRect(
+                foldClip.left.roundToInt(),
+                foldClip.top.roundToInt(),
+                foldClip.right.roundToInt(),
+                foldClip.bottom.roundToInt(),
+                foldClipRadius,
+            )
+        }
     }
 
     /**
