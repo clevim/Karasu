@@ -1,7 +1,7 @@
 # Rodada 10 de validação: dois erros do teste manual do APK a5cb42a e Navegar do design A
 
 Branch `feat/New-Design`. Clevs testou na mão o APK de teste (commit `a5cb42a`) e achou dois
-erros novos e pediu Navegar igual ao design decidido. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
+erros novos, pediu Navegar igual ao design decidido e mandou dois pontos do leitor. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
 falhar. As pistas são pontos de partida, não certeza. Vale a animação montada; um quadro isolado
 que ninguém percebe não reprova. Se o resultado da 9ª validação chegar, os itens dela entram
 aqui também.
@@ -120,6 +120,43 @@ a tinta líquida (confirmado por Clevs).
 presa em outra tela: `MainActivity.setFloatingToolbar` e `onTitleChanged` (`countText =
 searchCount`). Legenda cortada em tela estreita: `LangHolder.legend()`.
 
+## 4. Leitor: número da página cortado na barra de baixo
+
+**Causa.** A pílula de baixo (`ReaderNavView`, um ConstraintLayout) centra a coluna "página N de
+M" + trilho e centra as setas. Como o rótulo fica em cima do trilho, o trilho ficava abaixo das
+setas. A correção da 2ª validação (`94370b4`) subia a coluna inteira (`translationY`) até o meio
+do trilho encontrar o meio das setas. Isso empurra a coluna metade da altura do rótulo para
+cima: com o número em Mincho 18sp (mais alto que o resto em 13sp), a coluna sobe uns 12dp e o
+topo do rótulo passa uns 6dp da borda interna da pílula, que corta o desenho. Daí o "1" cortado
+e o texto colado no topo.
+
+**O que mudou** (`ReaderInkMenu.styleBottomPill`). A coluna não se move mais. Quem desce são as
+setas e os pincéis de carregamento que ficam no lugar delas, até o meio do trilho. O rótulo fica
+inteiro dentro da pílula e o trilho continua alinhado com as setas.
+
+**Onde suspeitar.** Se o rótulo ainda tocar a borda: a altura da pílula vem da coluna (rótulo +
+24dp do trilho) mais 6dp de padding em cima e embaixo; ver se algo volta a mexer em
+`readerSeekbar.translationY`.
+
+## 5. Leitor: ícone dos ajustes de leitura no lugar de "Aa"
+
+"Aa" lê como tamanho de texto, e esse botão abre modo de leitura, layout, cores e escala. Escolhi
+o ícone de ajustes (`ic_tune_24dp`, os controles deslizantes), 18dp no mesmo chip redondo de
+"Auto" e "Traduzir". É o mesmo desenho que o app usa para ajustes e filtros, então encaixa no
+design. A descrição para leitor de tela segue "Ajustes de leitura".
+
+## 6. Aviso do LeakCanary com o leitor aberto
+
+"Found 1 retained objects" quer dizer que um objeto que o LeakCanary vigia (uma Activity, uma
+view raiz de diálogo ou menu, um ViewModel) ainda estava na memória 5s depois de ser
+descartado. Com o app aberto, ele só analisa a memória quando junta 5; um só ainda não prova
+vazamento: pode ser algo que solta logo depois, ou um vazamento conhecido do Android ou do
+fabricante. Revisei o leitor e a tinta atrás de referências que durem mais que a tela: nenhum
+objeto global (`InkReveal`, `InkPopupMenu`, `InkShapes`, `SourceStatusChecker`) guarda view ou
+Activity; o `ReaderInkMenu` só põe ouvintes nas views da própria janela, que morrem com ela. Não
+achei causa no código. Para saber de verdade: tocar na notificação, o LeakCanary analisa a
+memória e mostra o caminho do objeto retido; um print desse caminho mostra onde está.
+
 ## O que validar
 
 1. Mangá sem rastreio, um serviço logado: abrir "Monitoramento". O disco do logo inteiro dentro
@@ -135,7 +172,10 @@ searchCount`). Legenda cortada em tela estreita: `LangHolder.legend()`.
    toque longo tira.
 8. Navegar: seção "Suas fontes" com a legenda; fixadas primeiro; pontos aparecem aos poucos,
    verde, âmbar ou cinza, e fonte local sem ponto.
-9. Com extensão para atualizar: card com contagem e nomes; "Atualizar" abre a lista e começa os
+9. Leitor: abrir o menu; "página N de M" inteiro dentro da pílula, número sem corte, setas na
+   altura do trilho. Trocar de capítulo (os pincéis no lugar das setas) e ver o mesmo.
+10. Leitor: o chip de ajustes mostra o ícone de controles deslizantes e abre os ajustes.
+11. Com extensão para atualizar: card com contagem e nomes; "Atualizar" abre a lista e começa os
    downloads; tocar no card só abre a lista.
 
 ## Ainda aberto da rodada 9

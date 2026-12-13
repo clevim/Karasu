@@ -114,9 +114,12 @@ class ReaderInkMenu(
         }
     }
 
-    private val settingsChip = chip("Aa").apply {
-        typeface = mincho
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+    // Reading settings: the slider icon (tune), as the rest of the app's adjustments use. "Aa"
+    // read as text size, and these settings are the reading mode, layout, colours and scale.
+    private val settingsChip = chip("").apply {
+        setCompoundDrawablesRelative(icon(R.drawable.ic_tune_24dp, ink, 18), null, null, null)
+        compoundDrawablePadding = 0
+        setPadding(13.dpToPx, 0, 13.dpToPx, 0)
         contentDescription = context.getString(MR.strings.ink_reader_settings)
         setOnClickListener { actions.openReadingSettings() }
     }
@@ -301,14 +304,19 @@ class ReaderInkMenu(
             it.imageTintList = ColorStateList.valueOf(ink)
         }
         // The page label stacks above the track, so a centred column leaves the track below
-        // the chevrons. Lift the column until the track's middle meets the chevrons' middle.
+        // the chevrons. The chevrons (and the spinners that stand in for them) move down to the
+        // track's middle. The column stays put: lifting it instead, as before, pushed the label
+        // half its height above the pill's inner edge, and the pill cut the top of the number.
         nav.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             val column = nav.readerSeekbar
+            if (column.translationY != 0f) column.translationY = 0f
             // The chevrons sit centred in the pill (gravity center), even while one is hidden.
             val arrowMid = (nav.root.paddingTop + nav.root.height - nav.root.paddingBottom) / 2f
             val trackMid = column.top + nav.pageSeekbar.top + nav.pageSeekbar.height / 2f
-            val lift = arrowMid - trackMid
-            if (kotlin.math.abs(column.translationY - lift) > 0.5f) column.translationY = lift
+            val drop = trackMid - arrowMid
+            listOf(nav.leftChapter, nav.rightChapter, nav.leftProgress, nav.rightProgress).forEach {
+                if (kotlin.math.abs(it.translationY - drop) > 0.5f) it.translationY = drop
+            }
         }
     }
 
