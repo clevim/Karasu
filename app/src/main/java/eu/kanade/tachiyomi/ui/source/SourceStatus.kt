@@ -4,6 +4,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.source.browse.NoResultsException
 import java.net.ConnectException
@@ -28,6 +29,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 /** Sumi browse (design A): whether a source's site answers, as the dot on its tile. */
 enum class SourceStatus(val color: Int, val label: StringResource) {
@@ -131,6 +133,12 @@ object SourceStatusRules {
  * so it read "up" while opening it failed. Only the list comes back: titles and cover addresses,
  * no cover is downloaded.
  *
+ * Round 16: a source that builds its list from a request has that list downloaded once per check,
+ * at its own address, and read by its own parse; before, the address was asked for a challenge and
+ * then the source's call downloaded the same list again (three requests a source, the list twice).
+ * Now it is two: the site's address and the list. The source's call is made only for a source with
+ * no request (an API of its own, a KeiSource) or one whose parse could not be made.
+ *
  * The app's Cloudflare solver opens a hidden WebView, which a check must not do. So the site's
  * address, and the list's own address where the source builds one, are asked first through the
  * source's client without that solver; a challenge on either reads as up (or slow) without asking
@@ -198,7 +206,10 @@ object SourceStatusChecker {
         if (site.challenge) return site.status
         // The list's own address too, where the source builds it from a request (most sources):
         // an API on another host can be behind a challenge that the site's address is not.
-        listRequest(source)?.let { ask(source, it) }?.takeIf { it.challenge }?.let { return it.status }
+        // Round 16: that one download is also the list. Before, it was asked here and then the
+        // source's call downloaded it again; now the same answer is parsed by the source's own
+        // parse, and its call is made only where there is no request, or the parse failed.
+        listRequest(source)?.let { askList(source, it) }?.let { return it }
         val start = System.nanoTime()
         // Round 15: the call runs apart and is waited on with the time limit. A source that makes
         // its call with a blocking execute() (the Rx path of most sources) never reaches a point
@@ -246,6 +257,43 @@ object SourceStatusChecker {
     private val popularRequest by lazy {
         HttpSource::class.java.getDeclaredMethod("popularMangaRequest", Int::class.javaPrimitiveType)
             .apply { isAccessible = true }
+    }
+
+    private val popularParse by lazy {
+        HttpSource::class.java.getDeclaredMethod("popularMangaParse", Response::class.java)
+            .apply { isAccessible = true }
+    }
+
+    /**
+     * The list's own address, downloaded once, through the source's client without the Cloudflare
+     * solver: a challenge (read as up or slow, as for the site), an error, or the titles the
+     * source's own parse finds in it. Null when the parse could not be made (a source that builds
+     * its list some other way despite having a request): the source's own call decides then.
+     */
+    private fun askList(source: HttpSource, request: Request): SourceStatus? {
+        val start = System.nanoTime()
+        fun elapsed() = (System.nanoTime() - start) / 1_000_000
+        return try {
+            clientFor(source).newCall(request).execute().use { response ->
+                val header: (String) -> String? = { response.header(it) }
+                if (SourceStatusRules.isChallenge(response.code, header)) {
+                    return SourceStatusRules.classify(response.code, elapsed(), header = header)
+                }
+                if (!response.isSuccessful) {
+                    return SourceStatusRules.fromProbe(null, HttpException(response.code), elapsed())
+                }
+                val listed = try {
+                    (popularParse.invoke(source, response) as MangasPage).mangas.size
+                } catch (e: Throwable) {
+                    return null
+                }
+                SourceStatusRules.fromProbe(listed, null, elapsed())
+            }
+        } catch (e: Exception) {
+            // No connection, no answer in time, or the source's own client refusing (a login it
+            // lacks, "Sessão expirada"): the list did not come.
+            SourceStatusRules.fromProbe(null, e, elapsed())
+        }
     }
 
     /** One address, through the source's client without the Cloudflare solver. */

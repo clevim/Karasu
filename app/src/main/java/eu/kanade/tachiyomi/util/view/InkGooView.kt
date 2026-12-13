@@ -183,10 +183,13 @@ class InkGooView(context: Context) : View(context) {
         if (inputs() != lastInputs) postInvalidateOnAnimation()
     }
 
-    /** A sum of everything the ink is drawn from, cheap to compare between two looks. */
+    /** A sum of everything the ink is drawn from, its own animations included, cheap to compare. */
     private fun inputs(): Float {
         val c = card?.invoke()?.takeIf { !it.isEmpty } ?: return -1f
         var sum = c.left * 3f + c.top * 5f + c.right * 7f + c.bottom * 11f + presence() * 13f
+        // The ink's own animations change the shape with no view moving: a frame drawn without a
+        // pre-draw pass (an animator that only invalidates) must still see that it changed.
+        sum += riseT * 47f + bridge * 53f + tips * 59f
         surface?.invoke()?.let { sum += it.left * 17f + it.top * 19f + it.right * 23f }
         navPill()?.first?.let {
             it.getLocationOnScreen(inLoc)
