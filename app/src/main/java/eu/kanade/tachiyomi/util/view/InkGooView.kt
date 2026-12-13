@@ -108,10 +108,20 @@ class InkGooView(context: Context) : View(context) {
     private var riseAnimator: ValueAnimator? = null
 
     /**
-     * The neck has pinched off and the ink is two bodies. It joins again only once the body
-     * comes back within half the distance it parted at, so it never flickers at the threshold.
+     * The neck has pinched off and the ink is two bodies. Moving, it joins again only once the body
+     * comes back within half its reach, so it never flickers at the threshold. At rest it joins
+     * again anywhere inside its reach, short of the gap it drained through ([drainedAt]): a pill
+     * whose resting gap is over half its reach (the Browse tabs pill, held off the bar so the ink
+     * reads as a neck) would otherwise never join again once a sheet or a scroll had parted it.
      */
     private var parted = false
+
+    /** The gap the neck last drained through, or [Float.MAX_VALUE] when it was pulled apart. */
+    private var drainedAt = Float.MAX_VALUE
+
+    /** Last frame's body bottom and base, to tell a pill at rest from one on the move. */
+    private var lastBottom = Float.NaN
+    private var lastBaseY = Float.NaN
 
     /** 0..1 how much of the neck is back after rejoining; the rest of it is still drained. */
     private var bridge = 1f
@@ -145,6 +155,7 @@ class InkGooView(context: Context) : View(context) {
     fun rise() {
         riseAnimator?.cancel()
         parted = false
+        drainedAt = Float.MAX_VALUE
         bridge = 1f
         riseT = 0f
         riseAnimator = timeAnimator(RISE_S) {
@@ -261,8 +272,19 @@ class InkGooView(context: Context) : View(context) {
         val gap = if (base.isSet) base.y - body.bottom else Float.MAX_VALUE
         val reach = REACH * min(body.width, body.height)
         val over = base.isSet && body.centerX in base.straightLeft..base.straightRight
-        if (!parted && (leaving || !over)) part(gap)
-        if (parted && over && !leaving && gap <= reach * 0.5f && riseT >= RISE_S) rejoin()
+        // Same body on the same base as last frame: the pill has come to rest.
+        val still = body.bottom == lastBottom && (base.y == lastBaseY || (base.y.isNaN() && lastBaseY.isNaN()))
+        lastBottom = body.bottom
+        lastBaseY = base.y
+        if (!parted && (leaving || !over)) {
+            drainedAt = Float.MAX_VALUE
+            part(gap)
+        }
+        if (parted && over && !leaving && riseT >= RISE_S &&
+            InkBlend.rejoins(gap, reach, still, drainedAt, REJOIN_MARGIN)
+        ) {
+            rejoin()
+        }
         return body.left * 3f + body.top * 5f + body.right * 7f + body.bottom * 11f +
             base.y * 13f + bridge * 17f + riseT * 19f + p * 23f + tips * 29f
     }
@@ -330,7 +352,10 @@ class InkGooView(context: Context) : View(context) {
         }
         InkBlend.outline(body, lineTo, fillet, false, 0f, lineSink, join, drain)
         // Drained through: the neck has pinched (not while it is still filling back in).
-        if (joinTo != null && !joined && gap > 0f && bridge >= 1f) part(gap)
+        if (joinTo != null && !joined && gap > 0f && bridge >= 1f) {
+            drainedAt = gap
+            part(gap)
+        }
 
         var opening: Pair<Float, Float>? = if (joined) join.footLeft to join.footRight else null
         tipPath.rewind()
@@ -395,5 +420,8 @@ class InkGooView(context: Context) : View(context) {
 
         /** How far the ink stretches before it parts, as a share of the body's smaller side. */
         const val REACH = 0.75f
+
+        /** At rest, it joins again only this much closer than the gap it last drained through. */
+        val REJOIN_MARGIN = 2.dpToPx.toFloat()
     }
 }

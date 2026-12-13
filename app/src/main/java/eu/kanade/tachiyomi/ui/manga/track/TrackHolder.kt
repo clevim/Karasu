@@ -159,11 +159,16 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         binding.logoContainer.updateLayoutParams<ConstraintLayout.LayoutParams> {
             width = 44.dpToPx
             height = 44.dpToPx
-            // Untracked rows are one line tall: the disc centres on them. Tracked rows grow
-            // downward, so the disc stays level with the title line (16dp padding, about 52dp).
-            bottomToBottom = if (tracking) ConstraintLayout.LayoutParams.UNSET else R.id.status_container
+            // Untracked rows hold only the "add tracking" button: the title block (status_container)
+            // is in track_group and GONE there, and a GONE view collapses to a point at the parent's
+            // top, so anchoring the disc to it centred the disc on y = 0, half above the card.
+            // Untracked rows centre the disc on the row itself, with room above and below.
+            // Tracked rows grow downward, so the disc stays level with the title line.
+            bottomToBottom =
+                if (tracking) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
             marginStart = 12.dpToPx
-            topMargin = if (tracking) 4.dpToPx else 0
+            topMargin = if (tracking) 4.dpToPx else 8.dpToPx
+            bottomMargin = if (tracking) 0 else 8.dpToPx
         }
     }
 

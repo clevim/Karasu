@@ -303,4 +303,61 @@ class InkGeometryTest {
         val above = InkRect().set(0f, base.y - 3 * h, h, base.y - 2 * h, h / 2f)
         assertEquals(1f, InkBlend.sinkFade(above, base.y), 0.001f)
     }
+
+    /**
+     * Rodada 10: the Browse tabs pill rests further off the bar than half its reach, so after the
+     * sheet opened and closed the neck never joined again (the rule only knew "within half the
+     * reach"). Opening, it drains through and parts; closing, it must join again once at rest.
+     */
+    @Test
+    fun `a pill resting past half its reach joins the bar again after parting`() {
+        val w = 1159f - 2 * dp(72f)
+        val h = dp(38f)
+        val left = dp(72f)
+        fun pill(gap: Float) = InkRect().set(left, base.y - gap - h, left + w, base.y - gap, h / 2f)
+        val reach = 0.75f * min(w, h)
+        val join = InkJoin()
+        // Where this pill's neck pinches by itself.
+        var pinch = 0f
+        while (pinch < dp(80f)) {
+            draw(pill(pinch), join)
+            if (!join.joined) break
+            pinch += 0.5f
+        }
+        val margin = dp(2f)
+        val rest = (reach * 0.5f + pinch - margin) / 2f
+        assertTrue(rest > reach * 0.5f, "pinches at $pinch, not past half the reach ${reach * 0.5f}")
+        draw(pill(rest), join)
+        assertTrue(join.joined, "not joined at rest gap $rest")
+
+        // Opening: the pill rises with the sheet, a few pixels a frame, and drains through.
+        var drainedAt = Float.MAX_VALUE
+        var parted = false
+        var gap = rest
+        while (gap < dp(200f)) {
+            gap += dp(8f)
+            draw(pill(gap), join)
+            if (!join.joined && !parted) {
+                parted = true
+                drainedAt = gap
+            }
+        }
+        assertTrue(parted, "never parted on the way up")
+        // Closing: on the move it stays parted (no flicker at the threshold)...
+        var lastGap = gap
+        while (gap > rest) {
+            gap = maxOf(rest, gap - dp(8f))
+            val still = gap == lastGap
+            lastGap = gap
+            if (gap > rest) {
+                assertFalse(InkBlend.rejoins(gap, reach, still, drainedAt, margin), "joined mid-flight at $gap")
+            }
+        }
+        // ...and once it has come to rest it joins again, and the joined outline holds there.
+        assertTrue(InkBlend.rejoins(rest, reach, true, drainedAt, margin), "stayed parted at rest gap $rest")
+        draw(pill(rest), join)
+        assertTrue(join.joined)
+        // Resting right where it drained through, it does not join only to part again.
+        assertFalse(InkBlend.rejoins(drainedAt, reach, true, drainedAt, margin))
+    }
 }

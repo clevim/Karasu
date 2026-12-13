@@ -547,6 +547,20 @@ object InkBlend {
     }
 
     /**
+     * Whether a neck that has parted joins the base again, [gap] above it. On the move it waits
+     * until the body is back within half its [reach], so it never flickers at the threshold. At
+     * rest ([still]) it joins anywhere inside the reach, short by [margin] of the gap it last
+     * drained through ([drainedAt]; [Float.MAX_VALUE] when it was pulled apart instead), so a
+     * body whose resting gap is over half its reach does not stay parted for good, and one that
+     * rests where it drained through does not part and join on every frame.
+     */
+    fun rejoins(gap: Float, reach: Float, still: Boolean, drainedAt: Float, margin: Float): Boolean =
+        gap <= reach * 0.5f || (still && gap < min(reach * REJOIN_AT_REST, drainedAt - margin))
+
+    /** At rest, a parted neck joins again within this share of its reach. */
+    const val REJOIN_AT_REST = 0.95f
+
+    /**
      * How much of a body that has let go of the base still shows as it sinks through it (the
      * list scrolled the pill down past the bar): all of it while at least half of it stands above
      * the base, none once it is under. Cut at the base and drawn whole, the last few pixels above
