@@ -7,6 +7,7 @@ import android.view.MotionEvent
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.updateLayoutParams
 import eu.kanade.tachiyomi.util.view.hide
+import eu.kanade.tachiyomi.util.view.isHidden
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
