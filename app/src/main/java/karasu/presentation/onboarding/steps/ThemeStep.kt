@@ -18,36 +18,37 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import com.google.android.material.color.DynamicColors
-import eu.kanade.tachiyomi.R
-import karasu.i18n.MR
-import karasu.util.lang.getString
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
-import uy.kohesive.injekt.injectLazy
+import karasu.i18n.MR
 import karasu.presentation.component.THEME_ITEM_DEFAULT_WIDTH
 import karasu.presentation.component.ThemeItem
 import karasu.presentation.theme.Size
+import karasu.presentation.theme.karasuSwitchColors
+import karasu.util.lang.getString
 import kotlin.math.abs
+import uy.kohesive.injekt.injectLazy
 
 /**
  * The two padded columns around the step: the screen's and the step's own. The theme rows scroll
@@ -172,8 +173,8 @@ internal class ThemeStep : OnboardingStep {
                 Text(text = stringResource(MR.strings.follow_system_theme))
                 Switch(
                     checked = nightMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                    colors = karasuSwitchColors(
+                        SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary),
                     ),
                     onCheckedChange = {
                         when (it) {

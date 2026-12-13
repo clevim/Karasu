@@ -339,6 +339,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
 
             override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                cancelBackSettle()
                 controllerHandlesBackPress = false
                 val controller by lazy { router.backstack.lastOrNull()?.controller }
                 if (!(
@@ -794,6 +795,23 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
     }
 
+    /** The pending look after a back gesture (see [putBackIfStayed]), so a new gesture can drop it. */
+    private var backSettle: Runnable? = null
+
+    private fun cancelBackSettle() {
+        backSettle?.let { binding.root.removeCallbacks(it) }
+        backSettle = null
+    }
+
+    private fun postBackSettle(delay: Long, block: () -> Unit) {
+        val runnable = Runnable {
+            backSettle = null
+            if (!isFinishing && !isDestroyed) block()
+        }
+        backSettle = runnable
+        binding.root.postDelayed(runnable, delay)
+    }
+
     /**
      * Round 17. The back gesture slides the page aside and fades the one under it in while the
      * finger moves, before anything knows what letting go will do. Letting go does not always
@@ -802,52 +820,54 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
      * source from a series page: back closed the merge search's field and the pages froze
      * mid-way). So if, a moment after letting go, the same page is still on top and still slid,
      * it slides back into place and the page under it fades out again.
+     *
+     * Round 19: this only watches when letting go did not pop the page itself. When the gesture's
+     * own pop ran (the page is already gone right after [backCallback]), the change handler
+     * places both pages and nothing here acts, so a quick second gesture is never pulled back.
+     * A new gesture also drops whatever is still pending ([cancelBackSettle]).
      */
     private fun putBackIfStayed(slid: Controller) {
-        binding.root.postDelayed(
-            {
-                if (isFinishing || isDestroyed) return@postDelayed
-                val view = slid.view ?: return@postDelayed
-                if (router.backstack.lastOrNull()?.controller !== slid) {
-                    // The slid page left, but by another road than the gesture's own pop (the
-                    // search field closing first, then a second back). Its own close animation
-                    // may still be running, so look again once it has surely ended.
-                    settleTopLater()
-                    return@postDelayed
-                }
-                if (view.x == 0f && view.alpha == 1f) return@postDelayed
-                val under = router.backstack.getOrNull(router.backstackSize - 2)?.controller?.view
-                under?.animate()?.alpha(0f)?.setDuration(150)?.start()
-                binding.backShadow.animate().alpha(0f).setDuration(150).start()
-                view.animate().x(0f).alpha(1f).setDuration(150)
-                    .withEndAction { (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled() }
-                    .start()
-            },
-            100,
-        )
+        cancelBackSettle()
+        if (router.backstack.lastOrNull()?.controller !== slid) return
+        val under = router.backstack.getOrNull(router.backstackSize - 2)?.controller
+        postBackSettle(100) {
+            val top = router.backstack.lastOrNull()?.controller
+            if (top !== slid) {
+                // The slid page left after letting go, by another road than the gesture's pop
+                // (the search field closing first, then a second back). The page that was under
+                // it is now on top, still slid left and faded by the gesture.
+                if (top != null && top === under) settleTopLater(under)
+                return@postBackSettle
+            }
+            val view = slid.view ?: return@postBackSettle
+            if (view.x == 0f && view.alpha == 1f) return@postBackSettle
+            under?.view?.animate()?.alpha(0f)?.setDuration(150)?.start()
+            binding.backShadow.animate().alpha(0f).setDuration(150).start()
+            view.animate().x(0f).alpha(1f).setDuration(150)
+                .withEndAction { (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled() }
+                .start()
+        }
     }
 
     /**
-     * Round 18: after a back gesture whose page did leave, the page now on top must sit in place
-     * and be fully visible. The gesture slid it left and faded it while it was the page beneath;
-     * if the leave took a path that never ran the gesture's pop, nothing put it back.
+     * Round 18/19: the page that was under the slid one became the top without the gesture's pop.
+     * Once that pop's own animation has surely ended, it goes back in place and fully visible.
+     * Only for that page: after a push or a tab change in between, the top is another page and
+     * this does nothing.
      */
-    private fun settleTopLater() {
-        binding.root.postDelayed(
-            {
-                if (isFinishing || isDestroyed) return@postDelayed
-                val top = router.backstack.lastOrNull()?.controller?.view ?: return@postDelayed
-                if (top.x == 0f && top.alpha == 1f) return@postDelayed
-                binding.backShadow.animate().alpha(0f).setDuration(150)
-                    .withEndAction {
-                        binding.backShadow.isVisible = false
-                        binding.backShadow.alpha = 0.25f
-                    }
-                    .start()
-                top.animate().x(0f).alpha(1f).setDuration(150).start()
-            },
-            500,
-        )
+    private fun settleTopLater(page: Controller) {
+        postBackSettle(500) {
+            if (router.backstack.lastOrNull()?.controller !== page) return@postBackSettle
+            val top = page.view ?: return@postBackSettle
+            if (top.x == 0f && top.alpha == 1f) return@postBackSettle
+            binding.backShadow.animate().alpha(0f).setDuration(150)
+                .withEndAction {
+                    binding.backShadow.isVisible = false
+                    binding.backShadow.alpha = 0.25f
+                }
+                .start()
+            top.animate().x(0f).alpha(1f).setDuration(150).start()
+        }
     }
 
     fun reEnableBackPressedCallBack() {

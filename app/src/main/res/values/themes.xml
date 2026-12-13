@@ -280,6 +280,7 @@
         <!-- Washi/Sumi outlines are hairlines; a switch that is off needs a stronger ring, in
              the old look too (round 18). -->
         <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
+        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="colorPrimary">@color/sumi_primary</item>
         <item name="colorPrimaryInverse">@color/sumi_primary_inverse</item>
         <item name="colorPrimaryVariant">@color/sumi_primary_variant</item>
@@ -317,6 +318,7 @@
          Settings > Appearance > New look is on; with it off the app keeps the old Material look. -->
     <style name="ThemeOverlay.Karasu.Ink" parent="">
         <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
+        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="textAppearanceDisplayLarge">@style/TextAppearance.Karasu.Sumi.DisplayLarge</item>
         <item name="textAppearanceDisplayMedium">@style/TextAppearance.Karasu.Sumi.DisplayMedium</item>
         <item name="textAppearanceDisplaySmall">@style/TextAppearance.Karasu.Sumi.DisplaySmall</item>
@@ -403,6 +405,6 @@
         <item name="materialThemeOverlay">@style/ThemeOverlay.Karasu.SwitchOutline</item>
     </style>
     <style name="ThemeOverlay.Karasu.SwitchOutline" parent="">
-        <item name="colorOutline">@color/ink_switch_outline</item>
+        <item name="colorOutline">?attr/karasuSwitchOutline</item>
     </style>
 </resources>

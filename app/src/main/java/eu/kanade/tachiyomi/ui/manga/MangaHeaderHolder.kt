@@ -669,8 +669,22 @@ class MangaHeaderHolder(
         // under the foreground, so the opaque placeholder, when shown, still covers it.
         val author = b.mangaAuthor
         val backdrop = b.backdrop
-        val scrim = InkHeroScrim(context.getResourceColor(R.attr.background)) {
-            (author.top - backdrop.top).toFloat()
+        // Round 19: the scroll parallax moves the backdrop down (translationY) while the author
+        // line stays put, and the overlay moves with the backdrop. So the text's place in the
+        // overlay's own coordinates takes the translation off, and the fade is redrawn whenever
+        // the translation changes.
+        val scrim = InkHeroScrim(
+            context.getResourceColor(R.attr.background),
+            textTop = { (author.top - backdrop.top).toFloat() },
+            shift = { backdrop.translationY },
+        )
+        var drawnFor = backdrop.translationY
+        backdrop.viewTreeObserver.addOnPreDrawListener {
+            if (backdrop.translationY != drawnFor) {
+                drawnFor = backdrop.translationY
+                scrim.invalidateSelf()
+            }
+            true
         }
         backdrop.overlay.add(scrim)
         scrim.setBounds(0, 0, backdrop.width, backdrop.height)
@@ -1225,7 +1239,12 @@ class MangaHeaderHolder(
  * text to nearly solid at its first line ([textTop], from the top of the cover), and solid below.
  * Read on every draw, so it follows the text when the title wraps to more or fewer lines.
  */
-private class InkHeroScrim(private val color: Int, private val textTop: () -> Float) :
+private class InkHeroScrim(
+    private val color: Int,
+    private val textTop: () -> Float,
+    // How far the backdrop (and so this overlay) has been moved down; the text has not moved.
+    private val shift: () -> Float = { 0f },
+) :
     android.graphics.drawable.Drawable() {
     // Two paints, so the gradient is only rebuilt when the text moves, not on every frame.
     private val fadePaint = android.graphics.Paint()
@@ -1250,9 +1269,16 @@ private class InkHeroScrim(private val color: Int, private val textTop: () -> Fl
                 Shader.TileMode.CLAMP,
             )
         }
+        // The gradient stays built for the text's place; the parallax only shifts the canvas
+        // back up by the backdrop's translation, so scrolling never rebuilds it.
+        val up = shift()
+        val save = canvas.save()
+        canvas.clipRect(b)
+        canvas.translate(0f, -up)
         canvas.drawRect(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.top + at, fadePaint)
         // From the text down, the page's colour, nearly solid: the cover only tints it.
-        canvas.drawRect(b.left.toFloat(), b.top + at, b.right.toFloat(), b.bottom.toFloat(), solidPaint)
+        canvas.drawRect(b.left.toFloat(), b.top + at, b.right.toFloat(), b.bottom + up, solidPaint)
+        canvas.restoreToCount(save)
     }
 
     override fun setAlpha(alpha: Int) {}

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   ~ Outline of a switch that is off (its ring and its small thumb). The theme's own outline
-  ~ is a hairline colour, too faint for a control: 1.5:1 to 2.8:1. Black at 55 % reads at
-  ~ 4.4:1 or more on every light paper, Washi included, and stays neutral on any colour theme.
+  ~ is a hairline colour, too faint for a control: 1.5:1 to 2.8:1.
+  ~ Round 19: opaque. A translucent value is applied twice to the ring (the track decoration
+  ~ drawable's stroke is already ?attr/colorOutline, then trackDecorationTint tints it with the
+  ~ same colour in SRC_IN, so the alphas multiply: 55 % x 55 % = 30 %). Neutral grey that reads
+  ~ at 3.6:1 or more on every light paper and on the off track (#E6E0E9), Washi included.
 -->
 <resources>
-    <color name="ink_switch_outline">#8C000000</color>
+    <color name="ink_switch_outline">#FF737373</color>
 </resources>

@@ -3,9 +3,11 @@ package karasu.presentation.theme
 import android.content.Context
 import androidx.annotation.AttrRes
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,8 +44,9 @@ fun KarasuTheme(content: @Composable () -> Unit) {
     val shapes = remember(context) { context.karasuShapes() }
 
     val ink = remember(context) { context.isInkTheme() }
+    val switchOutline = remember(context) { context.switchOutline() }
 
-    CompositionLocalProvider(LocalInkStyle provides ink) {
+    CompositionLocalProvider(LocalInkStyle provides ink, LocalSwitchOutline provides switchOutline) {
         MaterialTheme(
             colorScheme = colourScheme,
             typography = typography,
@@ -55,6 +58,29 @@ fun KarasuTheme(content: @Composable () -> Unit) {
 
 /** True under the ink (Sumi) theme, for the pieces of design A that are more than colours. */
 val LocalInkStyle = staticCompositionLocalOf { false }
+
+/** The theme's [R.attr.karasuSwitchOutline], or null when it sets none. */
+val LocalSwitchOutline = staticCompositionLocalOf<Color?> { null }
+
+/**
+ * Switch colours with the readable "off" outline of the new look and of Washi/Sumi (round 19),
+ * the same colour the XML MaterialSwitch gets through Widget.Karasu.MaterialSwitch. Without that
+ * theme attribute it is the plain Material switch.
+ */
+@Composable
+fun karasuSwitchColors(base: SwitchColors = SwitchDefaults.colors()): SwitchColors {
+    val outline = LocalSwitchOutline.current ?: return base
+    return base.copy(uncheckedThumbColor = outline, uncheckedBorderColor = outline)
+}
+
+private fun Context.switchOutline(): Color? {
+    val array = obtainStyledAttributes(intArrayOf(R.attr.karasuSwitchOutline))
+    return try {
+        if (array.hasValue(0)) Color(array.getColor(0, 0)) else null
+    } finally {
+        array.recycle()
+    }
+}
 
 /**
  * Material type scale, with the display and headline roles switched to the theme's

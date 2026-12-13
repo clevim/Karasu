@@ -570,12 +570,16 @@ private class SansEllipsisText(context: android.content.Context, private val cha
     private fun cut(end: Int, titleEnd: Int): CharSequence {
         var e = end
         // No ellipsis after a space or the "·" between the title and the chapter.
+        // Never split an emoji or other character made of two chars.
+        if (e in 1 until full.length && Character.isHighSurrogate(full[e - 1])) e--
         while (e > 0 && (full[e - 1].isWhitespace() || full[e - 1] == '·')) e--
         val out = android.text.SpannableStringBuilder(full, 0, e)
         val at = out.length
         out.append('…')
         out.setSpan(TypefaceCompatSpan(Typeface.DEFAULT), at, at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        if (end > titleEnd) {
+        // The colour follows where the text actually stops (after trimming), so a cut that
+        // falls on the " · " keeps the title's colour.
+        if (e > titleEnd) {
             out.setSpan(android.text.style.ForegroundColorSpan(chapterColor), at, at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         return out

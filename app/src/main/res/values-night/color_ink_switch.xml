@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark side of values/color_ink_switch.xml: white at 55 %, 4:1 or more on every dark paper. -->
+<!-- Dark side of values/color_ink_switch.xml: opaque light grey, 3.3:1 or more on every dark
+     paper and raised surface, Dracula's included. -->
 <resources>
-    <color name="ink_switch_outline">#8CFFFFFF</color>
+    <color name="ink_switch_outline">#FF9E9E9E</color>
 </resources>

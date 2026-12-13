@@ -1,6 +1,5 @@
 package karasu.presentation.category
 
-import karasu.presentation.component.ink.InkDropdownMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -56,19 +58,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import karasu.domain.category.models.CategoryTransition
 import karasu.domain.category.models.RuleCondition
 import karasu.domain.category.models.RuleField
 import karasu.domain.category.models.RuleOperator
 import karasu.i18n.MR
-import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
-import karasu.presentation.KarasuScaffold
 import karasu.presentation.AppBarType
-import eu.kanade.tachiyomi.util.compose.LocalBackPress
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.foundation.lazy.rememberLazyListState
+import karasu.presentation.KarasuScaffold
+import karasu.presentation.component.ink.InkDropdownMenu
+import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
+import karasu.presentation.theme.karasuSwitchColors
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.outlined.Delete
 
 /** How much a switched-off rule fades, while staying legible and editable. */
 private const val DISABLED_ALPHA = 0.4f
@@ -324,6 +325,7 @@ private fun RuleHeader(
         Switch(
             checked = enabled,
             onCheckedChange = onToggle,
+            colors = karasuSwitchColors(),
             modifier = Modifier
                 .padding(end = 4.dp)
                 .semantics { contentDescription = toggleDescription },

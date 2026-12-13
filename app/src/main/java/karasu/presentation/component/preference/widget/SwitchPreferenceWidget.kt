@@ -5,6 +5,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import karasu.presentation.theme.karasuSwitchColors
 
 @Composable
 fun SwitchPreferenceWidget(
@@ -24,6 +25,7 @@ fun SwitchPreferenceWidget(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                colors = karasuSwitchColors(),
                 modifier = Modifier.padding(start = TrailingWidgetBuffer),
             )
         },
