@@ -29,6 +29,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -49,12 +50,12 @@ internal fun BasePreferenceWidget(
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
     // Design A: the rows match the View settings' rows on the same cards: titles in the medium
-    // weight, set 2dp higher in the row (measured 6px lower than the View rows on the prints).
+    // weight, in rows of the same 54dp height.
     val ink = LocalInkStyle.current
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
-            .sizeIn(minHeight = minHeight)
+            .sizeIn(minHeight = if (ink) InkPrefsMinHeight else minHeight)
             .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -68,7 +69,7 @@ internal fun BasePreferenceWidget(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = if (ink) PrefsVerticalPadding - 2.dp else PrefsVerticalPadding),
+                .padding(vertical = if (ink) InkPrefsVerticalPadding else PrefsVerticalPadding),
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
@@ -79,6 +80,7 @@ internal fun BasePreferenceWidget(
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = TitleFontSize,
                     fontWeight = if (ink) FontWeight.Medium else null,
+                    lineHeight = if (ink) InkTitleLineHeight else TextUnit.Unspecified,
                 )
             }
             subcomponent?.invoke(this)
@@ -128,4 +130,10 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
 internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
 internal val PrefsVerticalPadding = 16.dp
+
+// Design A: a one line row is 54dp tall, like the View rows on the same cards (15 + 24 + 15). The stock
+// titleLarge line height (28sp) with a 16sp title made the Compose rows 57dp.
+private val InkPrefsVerticalPadding = 15.dp
+private val InkPrefsMinHeight = 54.dp
+private val InkTitleLineHeight = 24.sp
 internal val TitleFontSize = 16.sp

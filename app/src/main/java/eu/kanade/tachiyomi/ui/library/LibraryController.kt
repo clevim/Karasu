@@ -166,9 +166,16 @@ import android.R as AR
 private const val INK_HOPPER_SINK_DP = 4
 private const val HOPPER_DROP_DP = 34
 
+// Sumi: how much deeper than the pill the folded drop sinks into the bar.
+private const val HOPPER_DROP_EXTRA_SINK_DP = 8
+
 // Sumi: how far in from the pill's own end the drop stands, so it sits on the bar's straight top
 // and not on its rounded corner, and is under the bar for its neck when it is stretched.
 private const val HOPPER_DROP_INSET_DP = 24
+
+// Sumi: the pill's side margin, so its ends and their feet stand on the bar's straight top (bar
+// sides 16dp + its 32dp corner) and not over its rounded corners.
+private const val INK_HOPPER_SIDE_DP = 48
 private const val HOPPER_UNFOLD_MS = 560L
 private const val HOPPER_FOLD_MS = 420L
 
@@ -531,7 +538,7 @@ open class LibraryController(
             val chapter = inkNextChapter(last)
             withUIContext {
                 header.continueReading = chapter?.let {
-                    val pages = it.last_page_read + it.pages_left + 1
+                    val pages = it.last_page_read + it.pages_left
                     InkContinue(
                         manga = last,
                         chapterNumber = it.chapter_number.toInkNumber(),
@@ -950,6 +957,12 @@ open class LibraryController(
             if (r - l != or - ol || b - t != ob - ot) applyHopperFold(hopperFold)
         }
         hopper.root.setOnClickListener { if (hopperFolded) unfoldInkHopper() }
+        // Kept in from the bar's ends: at the stock 20dp the open pill's end stood over the bar's
+        // rounded corner, so its foot ran past the bar's edge into the cards.
+        hopper.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = INK_HOPPER_SIDE_DP.dpToPx
+            marginEnd = INK_HOPPER_SIDE_DP.dpToPx
+        }
         inkFoldEnabled = true
         applyHopperFold(1f)
     }
@@ -1028,7 +1041,8 @@ open class LibraryController(
         val h0 = card.height.toFloat()
         if (w0 <= 0f || h0 <= 0f) return
         val drop = min(HOPPER_DROP_DP.dpToPx.toFloat(), h0)
-        val inset = HOPPER_DROP_INSET_DP.dpToPx.toFloat()
+        // Counted from the stock 20dp margin, so the drop keeps its place on the bar.
+        val inset = (HOPPER_DROP_INSET_DP - (INK_HOPPER_SIDE_DP - 20)).dpToPx.toFloat()
         // The drop stands toward the pill's own end, under its first arrow at the left, its last
         // at the right, in the middle when the pill is centred.
         val dropX = when (hopperGravity) {
@@ -1039,19 +1053,26 @@ open class LibraryController(
         val t = 1f - hopperFold
         val up: Float
         val out: Float
-        val shown: Float
         if (hopperFolding) {
             val s = hopperFold
             // Narrows from the first frame, then sinks into the drop over the second half.
             out = 1f - easeOutCubic((s / 0.6f).coerceIn(0f, 1f))
             up = 1f - easeInOutCubic(((s - 0.35f) / 0.65f).coerceIn(0f, 1f))
-            shown = 1f - (s / 0.25f).coerceIn(0f, 1f)
         } else {
             up = easeOutCubic((t / 0.55f).coerceIn(0f, 1f))
             out = easeInOutCubic(((t - 0.3f) / 0.7f).coerceIn(0f, 1f))
-            shown = ((t - 0.4f) / 0.3f).coerceIn(0f, 1f)
         }
-        hopperAccent = 1f - out
+        // The arrows and the label come in only once the ink is most of the way out, after the
+        // drop's own label has gone (it fades by out 0.5, in InkGooView): shown from 0.4 of the
+        // run by time, the two labels were drawn at once and the arrows stood outside the ink.
+        val shown = ((out - 0.6f) / 0.4f).coerceIn(0f, 1f)
+        // Folding, the width drops steeply in the first frames: an accent read straight off it
+        // turned the pill from paper to red in one frame. It reddens over the middle of the run.
+        hopperAccent = if (hopperFolding) {
+            easeInOutCubic(((hopperFold - 0.15f) / 0.6f).coerceIn(0f, 1f))
+        } else {
+            1f - out
+        }
         val h = drop + (h0 - drop) * up
         val dropW = drop + (h0 - drop) * up
         val w = dropW + (w0 - dropW) * out
@@ -1062,7 +1083,9 @@ open class LibraryController(
         card.scaleY = h / h0
         card.translationX = cx - w / 2f
         // The bottom stays put, sunk in the bar, so the drop stands in it and never leaves it.
-        card.translationY = h0 - h
+        // The drop sinks further in, so less of it stands over the last row of cards (it hid
+        // the end of a title there); it comes up to the pill's own line as it grows.
+        card.translationY = h0 - h + HOPPER_DROP_EXTRA_SINK_DP.dpToPx * (1f - up)
         // Held at their own size: the card's outline clips them, so the spreading ink uncovers
         // them from the middle out, with nothing squeezed or sliding.
         content.alpha = shown
@@ -1070,6 +1093,20 @@ open class LibraryController(
         content.pivotY = content.height / 2f
         content.scaleX = 1f / card.scaleX
         content.scaleY = 1f / card.scaleY
+        // Cut to the card's own bounds: the card does not clip its children, so the arrows, kept
+        // at their own size, were drawn past the narrow ink.
+        val px = content.pivotX
+        val py = content.pivotY
+        content.clipBounds = if (hopperFold <= 0f) {
+            null
+        } else {
+            android.graphics.Rect(
+                (px - (px + content.left) * card.scaleX).toInt(),
+                (py - (py + content.top) * card.scaleY).toInt(),
+                (px + (w0 - content.left - px) * card.scaleX).toInt() + 1,
+                (py + (h0 - content.top - py) * card.scaleY).toInt() + 1,
+            )
+        }
         inkGoo?.invalidate()
     }
 

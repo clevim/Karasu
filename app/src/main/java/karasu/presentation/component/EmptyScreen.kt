@@ -26,11 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -205,8 +204,10 @@ private fun EmptyScreenImpl(
         val ink = LocalContext.current.isInkStyle()
         val rootView = LocalView.current.rootView
         var room by remember { mutableStateOf(Rect.Zero) }
-        var inner by remember { mutableStateOf(IntSize.Zero) }
-        val crowCentre = with(LocalDensity.current) { (16.dp + 52.dp).toPx() }
+        // Where the crow's box stands before the nudge, read off the layout itself: worked out
+        // from the room (centred box) it was off by 71dp on the Duplicates and Saved pages.
+        var naturalTop by remember { mutableStateOf(Float.NaN) }
+        val crowCentre = with(LocalDensity.current) { 52.dp.toPx() }
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -218,12 +219,14 @@ private fun EmptyScreenImpl(
         ) {
             Column(
                 modifier = Modifier
-                    .onSizeChanged { inner = it }
+                    // Before the offset in the chain, so it reports the box's own place.
+                    .onGloballyPositioned { naturalTop = it.positionInWindow().y }
                     .offset {
-                        if (!ink || room.height <= 0f || inner.height <= 0) return@offset IntOffset.Zero
-                        val slack = ((room.height - inner.height) / 2f - 16.dp.toPx()).coerceAtLeast(0f)
-                        val natural = room.top + room.height / 2f - inner.height / 2f + crowCentre - 16.dp.toPx()
-                        val dy = (rootView.height * INK_EMPTY_CROW_Y - natural).coerceIn(-slack, slack)
+                        if (!ink || room.height <= 0f || naturalTop.isNaN()) return@offset IntOffset.Zero
+                        val natural = naturalTop + crowCentre
+                        // Kept inside the room, as far as the room allows.
+                        val up = (natural - crowCentre - room.top).coerceAtLeast(0f)
+                        val dy = (rootView.height * INK_EMPTY_CROW_Y - natural).coerceAtLeast(-up)
                         IntOffset(0, dy.roundToInt())
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,

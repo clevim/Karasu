@@ -27,7 +27,7 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
     private val stroke = 1.dpToPx
     private val pill = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = 32.dpToPx.toFloat()
+        cornerRadius = InkShapes.BAR
         setColor(fillColor)
         setStroke(stroke, context.getResourceColor(R.attr.colorOutlineVariant))
     }
@@ -65,7 +65,8 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
             invalidateSelf()
         }
 
-    private val radius = 32.dpToPx.toFloat()
+    /** The pill's corner radius ([InkShapes.BAR]); its straight top runs between two of them. */
+    val radius = InkShapes.BAR
 
     /**
      * How far a sheet that comes out of the bar is joined to it, 0..1. Joined, the pill's top
@@ -101,7 +102,7 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
     }
 
     override fun getOutline(outline: Outline) {
-        outline.setRoundRect(pill.bounds, 32.dpToPx.toFloat())
+        outline.setRoundRect(pill.bounds, radius)
     }
 
     override fun setAlpha(alpha: Int) {

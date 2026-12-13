@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import androidx.core.view.doOnPreDraw
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.InkReveal
+import eu.kanade.tachiyomi.util.view.InkShapes
 import uy.kohesive.injekt.injectLazy
 import androidx.core.view.isVisible
 import karasu.domain.library.decodeUpdateErrors
@@ -57,7 +58,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             binding.overflowCardView.strokeColor = activity.getResourceColor(R.attr.colorOutlineVariant)
             binding.overflowCardView.strokeWidth = 1.dpToPx
             // The paper keeps the ink's corners, so they never change when the ink settles.
-            binding.overflowCardView.radius = 20.dpToPx.toFloat()
+            binding.overflowCardView.radius = InkShapes.MENU
             window?.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
         }
         binding.touchOutside.setOnClickListener {

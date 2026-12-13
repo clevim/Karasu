@@ -96,7 +96,7 @@ class ContinueReadingGlanceWidget : KarasuGlanceWidget<ContinueReadingGlanceWidg
 
         val manga = picked.manga
         val mangaId = manga.id!!
-        val total = chapter.last_page_read + chapter.pages_left + 1
+        val total = chapter.last_page_read + chapter.pages_left
         val hero = Hero(
             mangaId = mangaId,
             title = manga.title,

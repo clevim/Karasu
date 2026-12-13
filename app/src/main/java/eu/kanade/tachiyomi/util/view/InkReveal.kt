@@ -4,9 +4,7 @@ import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.Window
@@ -14,36 +12,44 @@ import android.view.animation.LinearInterpolator
 import androidx.core.animation.doOnEnd
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.max
+import eu.kanade.tachiyomi.util.view.ink.InkBlend
+import eu.kanade.tachiyomi.util.view.ink.InkMotion
+import eu.kanade.tachiyomi.util.view.ink.InkPathSink
+import eu.kanade.tachiyomi.util.view.ink.InkRect
+import eu.kanade.tachiyomi.util.view.ink.InkReveals
 import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /**
- * Sumi: liquid ink that draws a sheet or a dialog in, with no drop before it.
+ * Sumi: liquid ink that draws a sheet, a dialog or a menu in.
  *
- * The window itself is clipped to an ink shape that grows from where it comes from (the bottom
- * edge for a sheet, the middle for a dialog), arrives with a short spring and settles; the
- * content shows only once the ink has settled. Closing runs the other way: the content goes
- * first and the ink flows back. The clip is removed at the end, so nothing changes at rest.
+ * Every frame's shape comes from [InkReveals] (plain geometry, tested on the JVM): the final
+ * card's own rounded rectangle, grown from where it comes from, with its own corner radius from
+ * the first frame. The view is clipped to it by its outline as a round rect, which also casts the
+ * shadow, so the clip, the shadow and the hairline are one shape. Closing runs the same frames
+ * back. The clip is removed at the end, so nothing changes at rest.
  */
 object InkReveal {
 
-    private val FOOT = 12.dpToPx.toFloat()
+    private val SHEET_RADIUS get() = InkShapes.SHEET
+    private val DIALOG_RADIUS get() = InkShapes.DIALOG
+    private val MENU_RADIUS get() = InkShapes.MENU
 
-    private const val OPEN_MS = 640L
-    private const val CLOSE_MS = 380L
+    /** How long an opening runs, in seconds: until its slowest edge has settled. */
+    val OPEN_S = InkMotion.duration(InkMotion.DEFAULT * 0.8f) + InkReveals.POUR_LAG
+
+    /** Closing runs the same frames back, a little quicker. */
+    private const val CLOSE_SPEED = 1.5f
 
     /**
-     * A bottom sheet rising out of the bottom edge, its middle leading like a liquid.
+     * A bottom sheet rising out of the bottom edge. Every frame is the sheet's own shape
+     * ([InkReveals.sheet]): full width, its round top corners, only its height grows.
      *
      * [base], when given, is where the ink starts, in the sheet's coordinates (the top of the
      * bottom bar, for a sheet that comes out of the bar); below it the sheet is behind the bar.
      * [onInkTop] hears where the ink's top edge is on each frame, so things riding on the sheet
-     * can follow it.
+     * can follow it. [onShape] gets the frame's outline (null at the end), for a view that clips
+     * its own drawing to it. [cornerRadius] is the sheet's own top corner.
      */
     fun sheet(
         sheet: View,
@@ -55,89 +61,36 @@ object InkReveal {
         onInkTop: ((Float) -> Unit)? = null,
         onShape: ((Path?) -> Unit)? = null,
         hairline: Boolean = false,
-        clipContent: Boolean = true,
+        cornerRadius: Float = SHEET_RADIUS,
     ) {
-        val radius = 28.dpToPx.toFloat()
-        val lead = 44.dpToPx.toFloat()
         var strokeBottom = Float.MAX_VALUE
-        animate(sheet, content, window, opening, {
+        val ended = {
             onInkTop?.invoke(0f)
             onShape?.invoke(null)
             onEnd()
-        }, strokeLimit = { strokeBottom }, hairline = hairline, clipToInk = clipContent) { w, h, p, path, rect ->
-            val grow = if (opening) spring(p) else ease(p)
-            val width = w * (0.58f + 0.42f * ease(p))
+        }
+        animate(
+            sheet, content, window, opening, ended,
+            strokeLimit = { strokeBottom }, hairline = hairline, onShape = onShape,
+        ) { t, w, h, out ->
             val rawBase = base?.invoke()
             if (h < 1f) {
-                // Still below the screen (the first call comes before the sheet has moved): no ink
-                // yet, and its top is where it will start, the bar's top. Reported as 0 it told
-                // the sheet its ink already stood at its top, and the category pill jumped up to
-                // it for a frame.
+                // Still below the screen (the first call comes before the sheet has moved): no
+                // ink yet, and its top is where it will start, the bar's top.
                 onInkTop?.invoke(rawBase ?: 0f)
-                path.reset()
-                rect.setEmpty()
-                onShape?.invoke(path)
-                return@animate radius
+                return@animate out.setEmpty()
             }
             val b = rawBase?.coerceIn(0f, h) ?: h
             strokeBottom = b
-            // The spring may overshoot; the ink never leaves the sheet, or its corners go square.
-            val height = min(b, (b + radius) * grow)
-            val top = b - height
-            onInkTop?.invoke(top)
-            // The middle leads the sides while the ink is moving, then the edge goes flat.
-            val bulge = min(lead, b * 0.3f) * sin(PI * min(1f, p * 1.15f)).toFloat()
-            val left = (w - width) / 2f
-            val right = left + width
-            // The ink's sides stand lower than its middle (the bulge): the rectangle is the one
-            // inside the ink, so the content clipped to it never shows above the ink's edge.
-            rect.set(left, max(0f, top + bulge), right, h)
-            path.reset()
-            if (height < 2f || width < 2f) {
-                onShape?.invoke(path)
-                return@animate radius
-            }
-            val r = min(radius, min(width, height) / 2f)
-            fun edge(x: Float): Float {
-                val u = (x - w / 2f) / (width / 2f)
-                return min(b, top + bulge * u * u)
-            }
-            // Where the ink stands on its base it spreads into two small concave feet, as the
-            // category pill's neck meets the bar, so it never stands on it with square corners.
-            val foot = if (base != null) min(FOOT, max(0f, b - (edge(left) + r))) else 0f
-            if (foot > 0f) {
-                path.moveTo(left - foot, h)
-                path.lineTo(left - foot, b)
-                path.quadTo(left, b, left, b - foot)
-            } else {
-                path.moveTo(left, h)
-            }
-            path.lineTo(left, edge(left) + r)
-            path.quadTo(left, edge(left), left + r, edge(left + r))
-            var x = left + r
-            val step = (width - 2 * r) / 12f
-            repeat(12) {
-                x += step
-                path.lineTo(x, edge(x))
-            }
-            path.quadTo(right, edge(right), right, edge(right) + r)
-            if (foot > 0f) {
-                path.lineTo(right, b - foot)
-                path.quadTo(right, b, right + foot, b)
-                path.lineTo(right + foot, h)
-            } else {
-                path.lineTo(right, h)
-            }
-            path.close()
-            onShape?.invoke(path)
-            radius
+            InkReveals.sheet(t, w, h, b, cornerRadius, out)
+            onInkTop?.invoke(if (out.isEmpty) b else out.top)
+            out
         }
     }
 
     /**
-     * A sheet opened from a button: the ink starts as a drop where the button is (at the sheet's
-     * top edge when the button sits above the sheet) and runs down and out until it fills the
-     * sheet. Closing gathers it back into that point.
+     * A sheet opened from a button: the ink starts as a drop where the button is and runs out
+     * and down until it fills the sheet ([InkReveals.sheetFrom]). Closing gathers it back.
      */
     fun sheetFrom(
         sheet: View,
@@ -147,79 +100,50 @@ object InkReveal {
         originY: Float,
         opening: Boolean,
         onEnd: () -> Unit = {},
+        cornerRadius: Float = SHEET_RADIUS,
     ) {
-        val radius = 28.dpToPx.toFloat()
         val seed = 36.dpToPx.toFloat()
-        animate(sheet, content, window, opening, onEnd) { w, h, p, path, rect ->
-            val ox = originX.coerceIn(seed / 2f, max(seed / 2f, w - seed / 2f))
-            val oy = originY.coerceIn(0f, max(0f, h - seed))
-            // Sideways it spreads with the spring; downward it trails a little, so it pours.
-            val side = if (opening) spring(p) else ease(p)
-            val down = if (opening) spring(max(0f, p * 1.15f - 0.15f)) else ease(p)
-            // Kept inside the sheet: an overshoot past its edge would cut the round corners flat.
-            val left = max(0f, (ox - seed / 2f) * (1f - side))
-            val right = min(w, (ox + seed / 2f) + (w - ox - seed / 2f) * side)
-            val top = max(0f, oy * (1f - side))
-            val bottom = min(h, (oy + seed) + (h - oy - seed) * down)
-            rect.set(left, top, right, bottom)
-            path.reset()
-            val ww = right - left
-            val hh = bottom - top
-            if (ww < 2f || hh < 2f) return@animate radius
-            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
-            path.addRoundRect(rect, r, r, Path.Direction.CW)
-            r
-        }
-    }
-
-    /** A dialog: a round blot opens in the middle and settles into the card. */
-    fun dialog(decor: View, content: View?, window: Window?) {
-        val radius = 28.dpToPx.toFloat()
-        val seed = 48.dpToPx.toFloat()
-        animate(decor, content, window, true, {}) { w, h, p, path, rect ->
-            val grow = spring(p)
-            // The height trails the width a little, so the blot stretches as it spreads.
-            val ww = min(w, seed + (w - seed) * grow)
-            val hh = min(h, seed + (h - seed) * spring(max(0f, p * 1.08f - 0.08f)))
-            val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
-            rect.set((w - ww) / 2f, (h - hh) / 2f, (w + ww) / 2f, (h + hh) / 2f)
-            path.reset()
-            if (ww >= 2f && hh >= 2f) path.addRoundRect(rect, r, r, Path.Direction.CW)
-            r
+        animate(sheet, content, window, opening, onEnd) { t, w, h, out ->
+            InkReveals.sheetFrom(t, w, h, originX, originY, seed, cornerRadius, out)
         }
     }
 
     /**
-     * A menu: a blot opens at the corner where its button is (top end by default) and spreads
-     * into the card. [fromEnd] false starts it at the start edge, [fromBottom] at the bottom, for
-     * a menu that opened above its button.
+     * A dialog: the card grows out of its middle in its own shape ([InkReveals.card]). The ink is
+     * kept to the card, not the whole window: the window is wider than the card by the
+     * background's insets, and a clip of the window's size squared the card's edges off and cast
+     * a rectangular shadow around it.
      */
-    fun menu(card: View, content: View?, fromEnd: Boolean = true, fromBottom: Boolean = false) {
-        // The same corners as the menu's paper, so nothing changes when the clip comes off.
-        val radius = 20.dpToPx.toFloat()
-        val seed = 40.dpToPx.toFloat()
-        val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        animate(card, content, null, true, {}, hairline = true) { w, h, p, path, rect ->
-            // The width leads and the height follows, so the ink runs down from the corner.
-            // Never wider or taller than the card: past its edge the round corners would be cut square.
-            val ww = min(w, seed + (w - seed) * spring(p))
-            val hh = min(h, seed + (h - seed) * spring(max(0f, p * 1.12f - 0.12f)))
-            // At full size the clip takes the paper's own corners: a rounder clip would cut the
-            // ends off the card's hairline and leave a bare vertical stroke beside the corner.
-            val r = if (ww >= w - 0.5f && hh >= h - 0.5f) {
-                radius
-            } else {
-                min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
-            }
-            val atRight = fromEnd != rtl
-            val top = if (fromBottom) h - hh else 0f
-            if (atRight) rect.set(w - ww, top, w, top + hh) else rect.set(0f, top, ww, top + hh)
-            path.reset()
-            if (ww >= 2f && hh >= 2f) path.addRoundRect(rect, r, r, Path.Direction.CW)
-            r
+    fun dialog(decor: View, content: View?, window: Window?) {
+        val seed = 56.dpToPx.toFloat()
+        val inset = android.graphics.Rect()
+        decor.background?.getPadding(inset)
+        val card = InkRect()
+        animate(decor, content, window, true, {}) { t, w, h, out ->
+            card.set(inset.left.toFloat(), inset.top.toFloat(), w - inset.right, h - inset.bottom, DIALOG_RADIUS)
+            InkReveals.card(t, card, seed, out)
         }
     }
 
+    /**
+     * A menu: a drop opens at the corner where its button is (top end by default) and runs into
+     * the card ([InkReveals.menu]), with the card's own corners on every frame. [fromEnd] false
+     * starts it at the start edge, [fromBottom] at the bottom, for a menu that opened above.
+     */
+    fun menu(card: View, content: View?, fromEnd: Boolean = true, fromBottom: Boolean = false) {
+        val seed = 40.dpToPx.toFloat()
+        val atRight = fromEnd != (card.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+        animate(card, content, null, true, {}, hairline = true) { t, w, h, out ->
+            InkReveals.menu(t, w, h, atRight, fromBottom, seed, MENU_RADIUS, out)
+        }
+    }
+
+    /**
+     * Runs an opening (or a closing, the same frames back) on [view]. [frame] gives the ink's
+     * shape at a time in seconds; the view's outline is that shape as a round rect, which clips
+     * the view and its children and casts its shadow on every API level (a path outline clips
+     * only from API 33). Nothing else clips: the content is a child, so the outline holds it.
+     */
     private fun animate(
         view: View,
         content: View?,
@@ -228,23 +152,31 @@ object InkReveal {
         onEnd: () -> Unit,
         strokeLimit: (() -> Float)? = null,
         hairline: Boolean = false,
-        clipToInk: Boolean = true,
-        shape: (w: Float, h: Float, p: Float, path: Path, rect: RectF) -> Float,
+        onShape: ((Path?) -> Unit)? = null,
+        frame: (t: Float, w: Float, h: Float, out: InkRect) -> InkRect,
     ) {
+        val ink = InkRect()
         val path = Path()
-        val rect = RectF()
-        // The hairline follows the ink's moving edge. The card's own hairline belongs to its
-        // final shape, so under the reveal only pieces of it showed (an arc, then a bottom line,
-        // then the sides) and the edge that moves had none. Drawn twice as wide inside a clip to
-        // the ink, the same 1dp shows whether or not the renderer applies the outline clip.
+        val sink = AndroidInkPath(path)
+        var t = if (opening) 0f else OPEN_S
+        // Grow from the visible bottom edge, not from a part of the sheet below the screen.
+        fun visibleHeight(v: View): Float {
+            val parentHeight = (v.parent as? View)?.height ?: 0
+            return if (parentHeight > 0) min(v.height, parentHeight - v.top).toFloat() else v.height.toFloat()
+        }
+        fun shape(): InkRect {
+            frame(t, view.width.toFloat(), visibleHeight(view), ink)
+            path.reset()
+            if (!ink.isEmpty) InkBlend.roundRect(ink, sink)
+            return ink
+        }
+        // The hairline follows the ink's moving edge; the card's own one traces the final card
+        // and showed in loose pieces under the reveal, so a copy without it stands in till the end.
         val edgeLine = if (hairline) HairlineOverlay(view, path, strokeLimit) else null
         edgeLine?.let {
             it.setBounds(0, 0, view.width, view.height)
             view.overlay.add(it)
         }
-        // While the ink grows the background's own hairline is hidden: it traces the final card,
-        // and the reveal showed loose pieces of it (an arc, a bottom line, one side). A copy
-        // without it stands in until the end, when the card's own drawable comes back.
         val ownBackground = view.background
         if (hairline && ownBackground is GradientDrawable) {
             (ownBackground.constantState?.newDrawable(view.resources)?.mutate() as? GradientDrawable)?.let {
@@ -252,70 +184,46 @@ object InkReveal {
                 view.background = it
             }
         }
-        var progress = if (opening) 0f else 1f
         val oldProvider = view.outlineProvider
         val oldClip = view.clipToOutline
         val dim = window?.attributes?.dimAmount ?: 0f
-        // Grow from the visible bottom edge, not from a part of the sheet below the screen.
-        fun visibleHeight(v: View): Float {
-            val parentHeight = (v.parent as? View)?.height ?: 0
-            return if (parentHeight > 0) min(v.height, parentHeight - v.top).toFloat() else v.height.toFloat()
-        }
-        // The content is clipped to the ink as well: where the outline clip is not applied
-        // (a software layer), a line of text could show beside the ink before it got there.
-        // A view that clips its own drawing to the ink's path (the library's filter sheet) passes
-        // clipToInk false: this rectangle, the one inside the round ink, cut its icons in half
-        // where the ink already covered them.
-        val clipContent = clipToInk && content != null && content.parent === view
-        val clipPath = Path()
-        val clipRect = RectF()
-        val clipBounds = android.graphics.Rect()
-        fun clipContentToInk() {
-            if (!clipContent || content == null) return
-            val r = shape(view.width.toFloat(), visibleHeight(view), progress, clipPath, clipRect)
-            // A clip can only be a rectangle, and the ink is round: keep to the rectangle that
-            // fits inside its round corners, or a letter in a corner would show beside the blot.
-            val corner = (r * 0.3f).coerceAtMost(min(clipRect.width(), clipRect.height()) / 2f)
-            clipBounds.set(
-                (clipRect.left + corner - content.left).toInt(),
-                (clipRect.top + corner - content.top).toInt(),
-                (clipRect.right - corner - content.left).toInt(),
-                (clipRect.bottom - corner - content.top).toInt(),
-            )
-            content.clipBounds = clipBounds
-        }
         view.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(v: View, outline: Outline) {
-                val w = v.width.toFloat()
-                val h = visibleHeight(v)
-                val r = shape(w, h, progress, path, rect)
-                if (rect.width() < 1f || rect.height() < 1f || w < 1f) {
+                val r = shape()
+                if (r.isEmpty) {
                     // Nothing of the ink yet: clip to a single point, never to nothing (no clip).
                     outline.setRect(0, 0, 1, 1)
                     outline.alpha = 0f
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !path.isEmpty) {
-                    outline.setPath(path)
                 } else {
                     outline.setRoundRect(
-                        rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt(), r,
+                        r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt(), r.radius,
                     )
+                    outline.alpha = 1f
                 }
             }
         }
         view.clipToOutline = true
-        content?.alpha = contentAlpha(progress)
-        clipContentToInk()
-        ValueAnimator.ofFloat(progress, if (opening) 1f else 0f).apply {
-            duration = if (opening) OPEN_MS else CLOSE_MS
+        fun step() {
+            val p = (t / OPEN_S).coerceIn(0f, 1f)
+            content?.alpha = contentAlpha(p, opening)
+            window?.setDimAmount(dim * min(1f, p * 1.4f))
+            view.invalidateOutline()
+            if (onShape != null) {
+                shape()
+                onShape(path)
+            }
+            edgeLine?.setBounds(0, 0, view.width, view.height)
+            edgeLine?.invalidateSelf()
+        }
+        step()
+        val seconds = if (opening) OPEN_S else OPEN_S / CLOSE_SPEED
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = (seconds * 1000f).toLong()
             interpolator = LinearInterpolator()
             addUpdateListener {
-                progress = it.animatedValue as Float
-                content?.alpha = contentAlpha(progress)
-                clipContentToInk()
-                window?.setDimAmount(dim * ease(min(1f, progress * 1.4f)))
-                view.invalidateOutline()
-                edgeLine?.setBounds(0, 0, view.width, view.height)
-                edgeLine?.invalidateSelf()
+                val f = it.animatedFraction
+                t = if (opening) f * OPEN_S else (1f - f) * OPEN_S
+                step()
             }
             doOnEnd {
                 edgeLine?.let { view.overlay.remove(it) }
@@ -324,7 +232,6 @@ object InkReveal {
                 view.clipToOutline = oldClip
                 view.invalidateOutline()
                 if (opening) content?.alpha = 1f
-                if (clipContent) content?.clipBounds = null
                 window?.setDimAmount(dim)
                 onEnd()
             }
@@ -333,35 +240,22 @@ object InkReveal {
     }
 
     /**
-     * The content comes in with the ink, starting on its second frame and fully in as the spring
-     * reaches its size (about 0.17 of the run), so the card is never empty paper.
-     * Closing runs it the other way: the content is gone before the ink pulls back.
+     * The content comes in with the ink, from its second frame, fully in once the ink is most of
+     * its size, so the card is never empty paper. Closing, it is gone before the ink pulls back.
      */
-    private fun contentAlpha(p: Float): Float {
-        val t = ((p - 0.05f) / 0.22f).coerceIn(0f, 1f)
-        return t * t * (3 - 2 * t)
+    private fun contentAlpha(p: Float, opening: Boolean): Float {
+        val t = if (opening) ((p - 0.04f) / 0.3f) else ((p - 0.55f) / 0.4f)
+        val c = t.coerceIn(0f, 1f)
+        return c * c * (3 - 2 * c)
     }
 
-    private fun ease(p: Float) = 1f - (1f - p.coerceIn(0f, 1f)).pow(3)
-
-    /**
-     * Arrives a touch past the mark and settles back, like a liquid finding its level, and never
-     * falls short of the mark once it got there. The plain wave dips below 1 after its overshoot;
-     * a card already at full size then shrank by a few percent and, for a few frames, showed what
-     * was behind its edge (the "y" of the row under the categories menu).
-     */
-    private fun spring(p: Float): Float {
-        if (p >= REACHED) return max(1f, wave(p))
-        return wave(p)
-    }
-
-    /** Where the wave first reaches the mark: cos(9.5p) = 0. */
-    private const val REACHED = 0.16534698f
-
-    private fun wave(p: Float): Float {
-        if (p <= 0f) return 0f
-        if (p >= 1f) return 1f
-        return 1f - exp(-5.2f * p) * cos(9.5f * p)
+    /** Writes an ink outline into an Android [Path]. */
+    class AndroidInkPath(val path: Path) : InkPathSink {
+        override fun moveTo(x: Float, y: Float) = path.moveTo(x, y)
+        override fun lineTo(x: Float, y: Float) = path.lineTo(x, y)
+        override fun cubicTo(x1: Float, y1: Float, x2: Float, y2: Float, x: Float, y: Float) =
+            path.cubicTo(x1, y1, x2, y2, x, y)
+        override fun close() = path.close()
     }
 
     /** The hairline along the ink's current edge, drawn over the view while it is revealed. */

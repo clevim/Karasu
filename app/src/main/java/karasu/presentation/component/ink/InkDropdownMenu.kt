@@ -27,7 +27,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
@@ -37,12 +36,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import eu.kanade.tachiyomi.util.view.InkReveal
+import eu.kanade.tachiyomi.util.view.InkShapes
+import eu.kanade.tachiyomi.util.view.ink.InkRect
+import eu.kanade.tachiyomi.util.view.ink.InkReveals
 import karasu.presentation.theme.LocalInkStyle
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
 
 /**
  * Sumi: a Compose menu on the same raised paper as the view menus, opened by ink that runs out of
@@ -80,17 +78,16 @@ fun InkDropdownMenu(
         val transition = rememberTransition(state, label = "ink menu")
         val progress = transition.animateFloat(
             transitionSpec = {
-                tween(if (targetState) 640 else 380, easing = LinearEasing)
+                tween((InkReveal.OPEN_S * if (targetState) 1000f else 667f).toInt(), easing = LinearEasing)
             },
             label = "ink",
         ) { open -> if (open) 1f else 0f }
-        val opening = state.targetState
-        val shape = RoundedCornerShape(20.dp)
+        val shape = RoundedCornerShape(with(density) { InkShapes.MENU.toDp() })
         Column(
             modifier
                 .padding(4.dp)
                 .graphicsLayer {
-                    this.shape = InkMenuShape(progress.value, opening, fromEnd)
+                    this.shape = InkMenuShape(progress.value, fromEnd)
                     clip = true
                 }
                 .width(IntrinsicSize.Max)
@@ -105,47 +102,31 @@ fun InkDropdownMenu(
     }
 }
 
-/** The ink blot: a seed at the button's corner that spreads into the card, width first. */
+/**
+ * The ink blot: a drop at the button's corner that runs across and down into the card
+ * ([InkReveals.menu], the same frames as a View menu), with the card's own corners on every
+ * frame. Closing runs the same frames back.
+ */
 private class InkMenuShape(
     private val p: Float,
-    private val opening: Boolean,
     private val fromEnd: Boolean,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val seed = with(density) { 40.dp.toPx() }
-        val radius = with(density) { 20.dp.toPx() }
-        val w = size.width
-        val h = size.height
-        val grow = if (opening) spring(p) else ease(p)
-        val growDown = if (opening) spring(max(0f, p * 1.12f - 0.12f)) else ease(p)
-        val ww = min(w, seed + (w - seed) * grow)
-        val hh = min(h, seed + (h - seed) * growDown)
-        if (ww < 1f || hh < 1f || p <= 0f) {
-            return Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, 0f, 0f))
-        }
-        val r = min(min(ww, hh) / 2f, radius + (min(ww, hh) / 2f - radius) * (1f - ease(p)))
+        val empty = Outline.Rectangle(androidx.compose.ui.geometry.Rect(0f, 0f, 0f, 0f))
+        if (p <= 0f) return empty
         val atRight = fromEnd != (layoutDirection == LayoutDirection.Rtl)
-        val left = if (atRight) w - ww else 0f
-        val path = Path().apply {
-            addRoundRect(RoundRect(left, 0f, left + ww, hh, CornerRadius(r, r)))
-        }
-        return Outline.Generic(path)
+        val seed = with(density) { 40.dp.toPx() }
+        val f = InkReveals.menu(
+            if (p >= 1f) 10f else p * InkReveal.OPEN_S,
+            size.width, size.height, atRight, false, seed, InkShapes.MENU, InkRect(),
+        )
+        if (f.isEmpty) return empty
+        return Outline.Rounded(RoundRect(f.left, f.top, f.right, f.bottom, CornerRadius(f.radius, f.radius)))
     }
 }
 
-/** The items show once the ink has settled, and go first when it closes. */
+/** The items show with the ink, and go first when it closes. */
 private fun contentAlpha(p: Float): Float {
-    val t = ((p - 0.14f) / 0.3f).coerceIn(0f, 1f)
+    val t = ((p - 0.04f) / 0.3f).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
-}
-
-private fun ease(p: Float) = 1f - (1f - p.coerceIn(0f, 1f)).pow(3)
-
-private fun spring(p: Float): Float {
-    if (p <= 0f) return 0f
-    if (p >= 1f) return 1f
-    val wave = 1f - exp(-5.2f * p) * cos(9.5f * p)
-    // Once at full size it never dips below it again, or the card would shrink for a few
-    // frames and show what is behind its edge.
-    return if (p >= 0.16534698f) max(1f, wave) else wave
 }

@@ -38,7 +38,10 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0) {
     setSelectedTabIndicator(InkDotIndicator(accent, dotLift))
     setSelectedTabIndicatorColor(accent)
     setSelectedTabIndicatorGravity(TabLayout.INDICATOR_GRAVITY_BOTTOM)
-    setTabIndicatorFullWidth(false)
+    // Full width, so the dot takes the tab's own centre, where its word is centred. Fitted to
+    // the content, it was centred on bounds that a count badge or a word restyled after the
+    // measure pulled aside (14px off under "Extensions").
+    setTabIndicatorFullWidth(true)
     setTabTextColors(
         context.getResourceColor(R.attr.colorOnSurfaceVariant),
         context.getResourceColor(R.attr.colorOnBackground),

@@ -29,7 +29,9 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
 
     companion object {
         private val BREAK_AFTER = Regex("([./_\$])(?=\\S)")
-        private val HANGING_PREFIX = Regex("^(\\s*-\\s+|[^:\\s][^:]{0,30}:\\s+)")
+        // " - ", "Key: ", or the indent of a nested line (with the protobuf label of a schema field).
+        private val HANGING_PREFIX =
+            Regex("^(\\s*-\\s+|[^:\\s][^:]{0,30}:\\s+|\\s+(?:(?:optional|repeated|required)\\s+)?)")
     }
 
     class ViewHolder(view: View) : FastAdapter.ViewHolder<DebugInfoItem>(view) {
@@ -53,7 +55,8 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
                 // Class names and paths have no spaces, so a line used to break wherever it ran
                 // out ("ExtensionUpdateJo/b"). Let it break after a dot, slash or underscore.
                 // A wrapped line hangs under the text after its " - " or "Key: ", so it reads as
-                // the same entry rather than a new one starting at the margin.
+                // the same entry rather than a new one starting at the margin. A nested line, like a
+                // field of the backup schema, hangs under its own text too, never at the margin.
                 val paint = binding.debugSummary.paint
                 val text = SpannableStringBuilder()
                 item.text.split('\n').forEachIndexed { i, line ->

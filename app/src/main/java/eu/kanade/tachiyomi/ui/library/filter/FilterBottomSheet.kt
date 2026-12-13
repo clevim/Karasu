@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.InkNavPill
 import eu.kanade.tachiyomi.util.view.InkReveal
+import eu.kanade.tachiyomi.util.view.InkShapes
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import androidx.core.view.updateLayoutParams
 import android.graphics.drawable.GradientDrawable
@@ -163,7 +164,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         // Down into the bar only as far as the bar's top corners are still round, so the sheet
         // covers them while they square off, and never the bar's icons.
         val join = barPill()?.second?.join ?: 1f
-        val into = max(2.dpToPx.toFloat(), 32.dpToPx * (1f - join))
+        val into = max(2.dpToPx.toFloat(), InkShapes.BAR * (1f - join))
         // Nor above the ink while it rises.
         canvas.clipRect(0f, max(0f, inkTop), width.toFloat(), top + into)
         // The reveal clips by outline, which some renderers skip: then the sheet showed for a
@@ -205,7 +206,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         val top = barTop()
         val hidden = sheetBehavior.isHidden() && sheetBehavior?.state != BottomSheetBehavior.STATE_SETTLING
         val above = if (top == null || !isShown || hidden) 0f else top - inkTop
-        bar?.second?.join = (above / 32.dpToPx).coerceIn(0f, 1f)
+        bar?.second?.join = (above / InkShapes.BAR).coerceIn(0f, 1f)
         invalidate()
         controller?.updateHopperY()
     }
@@ -216,6 +217,9 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
      */
     fun inkSurface(): android.graphics.RectF? {
         if (!inkStyle || !isShown || sheetBehavior.isHidden()) return null
+        // Before the ink has any shape, or while its top is still measured from a sheet that
+        // has not come on screen (above the sheet's own top), there is nothing to sit on.
+        if ((revealing && revealClip.isEmpty) || inkTop < 0f) return null
         val top = barTop() ?: return null
         if (top - inkTop < 40.dpToPx) return null
         return android.graphics.RectF(x, y + inkTop, x + width, y + top)
@@ -236,7 +240,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
 
     /** Sumi: a raised ink card with a hairline, as wide as the bottom pill, in place of the flat sheet. */
     private fun inkShape() {
-        val radius = 28.dpToPx.toFloat()
+        val radius = InkShapes.BAR_SHEET
         background = GradientDrawable().apply {
             cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
             setColor(context.getResourceColor(R.attr.colorPrimaryVariant))
@@ -303,8 +307,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                                 invalidate()
                             },
                             hairline = true,
-                            // Its draw clips to the ink's own path, which a rectangle can't follow.
-                            clipContent = false,
+                            cornerRadius = InkShapes.BAR_SHEET,
                         )
                     }
                     lastState = state

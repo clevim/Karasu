@@ -9,24 +9,28 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewTreeObserver
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
-import android.view.animation.OvershootInterpolator
 import androidx.core.graphics.ColorUtils
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.ink.InkBase
+import eu.kanade.tachiyomi.util.view.ink.InkBlend
+import eu.kanade.tachiyomi.util.view.ink.InkJoin
+import eu.kanade.tachiyomi.util.view.ink.InkMotion
+import eu.kanade.tachiyomi.util.view.ink.InkRect
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /**
  * Sumi: liquid ink between a floating pill and the bottom bar.
  *
- * It draws the pill itself (the floating view keeps only its content) and a neck that joins it
- * to the bottom bar's pill. The neck stretches thinner as the two drift apart, comes unstuck
- * past a distance and pulls back into two drops, and joins up again when they come close.
- * [rise] makes the pill well up out of the bar.
+ * It draws the pill and its join to the bar as one outline from [InkBlend] (plain geometry,
+ * tested on the JVM): the pill is an [InkRect], the bar's straight top an [InkBase], and the
+ * two meet through rolling-ball fillets, the shape of a drop sitting on a surface. As they part
+ * the neck drains and thins until it pinches by itself; the two tips it leaves draw back into
+ * their bodies. It joins again, from a thread, when the pill comes back close.
+ * [rise] makes the pill well up out of the bar as a drop that grows into it.
  *
  * Put it in the same parent as the floating view, just below it, filling the parent. It never
  * takes touches.
@@ -57,7 +61,9 @@ class InkGooView(context: Context) : View(context) {
     /** Drawn on the drop while it holds the accent, so the drop reads as the categories button. */
     var glyph: Drawable? = null
 
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getResourceColor(R.attr.colorPrimaryVariant) }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getResourceColor(R.attr.colorPrimaryVariant)
+    }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.dpToPx.toFloat()
@@ -68,27 +74,47 @@ class InkGooView(context: Context) : View(context) {
     private val fillAlpha = fill.alpha
     private val lineAlpha = line.alpha
 
-    private val neckHalf = 20.dpToPx.toFloat()
-    private val flare = 14.dpToPx.toFloat()
-    private val detachGap = 76.dpToPx.toFloat()
-    private val attachGap = 56.dpToPx.toFloat()
-    private val overlap = 6.dpToPx.toFloat()
+    /** The drop the pill wells up from. */
+    private val seed = 24.dpToPx.toFloat()
 
-    private val shape = Path()
-    private val piece = Path()
-    private val lowerDrop = Path()
-    private val drawn = RectF()
+    /** How far below the base the fill runs, under the base's own hairline. */
+    private val ext = 1.dpToPx * 1.5f
+
+    private val fillPath = Path()
+    private val linePath = Path()
+    private val tipPath = Path()
+    private val fillSink = InkReveal.AndroidInkPath(fillPath)
+    private val lineSink = InkReveal.AndroidInkPath(linePath)
+    private val tipSink = InkReveal.AndroidInkPath(tipPath)
+
+    private val body = InkRect()
+    private val start = InkRect()
+    private val risen = InkRect()
+    private val column = InkRect()
+    private val base = InkBase()
+    private val join = InkJoin()
     private val loc = IntArray(2)
     private val navLoc = IntArray(2)
 
-    private var attached = true
-
-    /** 1 joined, 0.5 pinched to a point, 0 pulled back into the two bodies. */
-    private var bond = 1f
-    private var bondAnimator: ValueAnimator? = null
-
-    private var rise = 1f
+    /** Seconds since the rise began, or past its end. */
+    private var riseT = RISE_S
     private var riseAnimator: ValueAnimator? = null
+
+    /**
+     * The neck has pinched off and the ink is two bodies. It joins again only once the body
+     * comes back within half the distance it parted at, so it never flickers at the threshold.
+     */
+    private var parted = false
+
+    /** 0..1 how much of the neck is back after rejoining; the rest of it is still drained. */
+    private var bridge = 1f
+    private var bridgeAnimator: ValueAnimator? = null
+
+    /** 1 just after the neck pinched: the two tips it left, drawing back into their bodies. */
+    private var tips = 0f
+    private var tipGap = 0f
+    private var tipX = 0f
+    private var tipsAnimator: ValueAnimator? = null
 
     private var lastSignature = 0f
     private var ownsOpening = false
@@ -111,28 +137,31 @@ class InkGooView(context: Context) : View(context) {
     /** Wells the pill up out of the bottom bar. */
     fun rise() {
         riseAnimator?.cancel()
-        attached = true
-        bond = 1f
-        bondAnimator?.cancel()
-        riseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 620
-            interpolator = LinearInterpolator()
-            addUpdateListener {
-                rise = it.animatedValue as Float
-                applyContentAlpha()
-                invalidate()
-            }
-            start()
+        parted = false
+        bridge = 1f
+        riseT = 0f
+        riseAnimator = timeAnimator(RISE_S) {
+            riseT = it
+            applyContentAlpha()
+            invalidate()
         }
-        rise = 0f
         applyContentAlpha()
         invalidate()
     }
 
     private fun applyContentAlpha() {
-        val a = ((rise - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        val a = ((riseT / RISE_S - 0.55f) / 0.45f).coerceIn(0f, 1f)
         content.forEach { it.alpha = a }
     }
+
+    /** Runs [onTime] with the seconds since the start, for [seconds]. */
+    private fun timeAnimator(seconds: Float, onTime: (Float) -> Unit) =
+        ValueAnimator.ofFloat(0f, seconds).apply {
+            duration = (seconds * 1000f).toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener { onTime(it.animatedValue as Float) }
+            start()
+        }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -142,7 +171,8 @@ class InkGooView(context: Context) : View(context) {
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(preDraw)
         riseAnimator?.cancel()
-        bondAnimator?.cancel()
+        bridgeAnimator?.cancel()
+        tipsAnimator?.cancel()
         releaseOpening()
         super.onDetachedFromWindow()
     }
@@ -163,22 +193,18 @@ class InkGooView(context: Context) : View(context) {
         }
     }
 
-    // Geometry of the last frame, in this view's coordinates.
-    private var top = 0f
-    private var navTop = Float.NaN
-    private var navLeft = 0f
-    private var navRight = 0f
-    private var xTop = 0f
-    private var xBottom = 0f
-    private var navLeaving = false
     private var onSurface = false
+    private var visible = false
 
-    /** Works out this frame's shape and returns a signature of it, to redraw only on change. */
+    /**
+     * Works out this frame's body and base and returns a signature of them, to redraw only on
+     * change. The body is the floating card, or while rising a drop on the base turning into it.
+     */
     private fun compute(): Float {
         val c = card?.invoke()
         val p = presence().coerceIn(0f, 1f)
-        if (c == null || c.isEmpty || p <= 0f || !isShown) {
-            drawn.setEmpty()
+        visible = c != null && !c.isEmpty && p > 0f && isShown
+        if (!visible || c == null) {
             releaseOpening()
             return -1f
         }
@@ -186,82 +212,88 @@ class InkGooView(context: Context) : View(context) {
         val s = surface?.invoke()?.takeIf { !it.isEmpty }
         onSurface = s != null
         val nav = if (s == null) navPill() else null
-        // The bar sliding away (as the list scrolls) pulls the ink back up into the pill.
-        navLeaving = nav != null && nav.first.translationY > 2.dpToPx
+        base.y = Float.NaN
+        var leaving = false
         if (s != null) {
             // The bar's seam belongs to the sheet now.
             releaseOpening()
-            navTop = s.top
-            navLeft = s.left
-            navRight = s.right
-            if (navRight - navLeft < (neckHalf + flare) * 4f) navTop = Float.NaN
+            base.y = s.top
+            base.straightLeft = s.left + InkShapes.BAR_SHEET
+            base.straightRight = s.right - InkShapes.BAR_SHEET
         } else if (nav != null) {
             val (navView, pill) = nav
             navView.getLocationOnScreen(navLoc)
             val pr = pill.pillRect(navView)
-            navTop = (navLoc[1] - loc[1] + pr.top).toFloat()
-            navLeft = (navLoc[0] - loc[0] + pr.left).toFloat()
-            navRight = (navLoc[0] - loc[0] + pr.right).toFloat()
-            // Not laid out yet, or too narrow to carry a neck: as if there were no bar.
-            if (navRight - navLeft < (neckHalf + flare) * 4f) navTop = Float.NaN
+            base.y = (navLoc[1] - loc[1] + pr.top).toFloat()
+            base.straightLeft = (navLoc[0] - loc[0] + pr.left) + pill.radius
+            base.straightRight = (navLoc[0] - loc[0] + pr.right) - pill.radius
+            // The bar sliding away (as the list scrolls) pulls the ink back into the pill.
+            leaving = navView.translationY > 2.dpToPx
+        }
+        val r = min(c.width(), c.height()) / 2f
+        risen.set(c.left, c.top, c.right, c.bottom, r)
+        if (riseT < RISE_S && base.isSet) {
+            // Rising: a drop on the base wells up to the pill's height (a spring, so it may
+            // overshoot a little in place), then spreads sideways into the pill. One rounded
+            // rectangle on every frame, morphed edge by edge.
+            val half = seed / 2f
+            val room = half + InkShapes.JOIN
+            val lo = base.straightLeft + room
+            val cx = c.centerX().coerceIn(lo, max(lo, base.straightRight - room))
+            start.set(cx - half, base.y - seed * 0.6f, cx + half, base.y + seed * 0.4f, half)
+            val up = InkMotion.spring(riseT, InkMotion.DEFAULT, 0.9f)
+            val out = InkMotion.settle(riseT - RISE_LAG, InkMotion.DEFAULT)
+            val h = c.height()
+            column.set(cx - h / 2f, c.top, cx + h / 2f, c.bottom, h / 2f)
+            body.lerp(start, column, up)
+            body.lerp(body, risen, out)
         } else {
-            navTop = Float.NaN
+            body.set(risen)
         }
 
-        // Rising: the bead on the bar is the start of the pill. It first wells up as a drop to the
-        // pill's height, then the same drop spreads sideways into the pill, with no break between.
-        if (rise < 1f && !navTop.isNaN()) {
-            val foot = neckHalf + flare
-            val cx = c.centerX().coerceIn(navLeft + foot, max(navLeft + foot, navRight - foot))
-            val up = easeOut((rise / 0.55f).coerceIn(0f, 1f))
-            val out = easeInOut(((rise - 0.3f) / 0.7f).coerceIn(0f, 1f))
-            val dropWidth = lerp(foot * 1.2f, min(c.height(), c.width()), up)
-            val width = lerp(dropWidth, c.width(), out)
-            val centerX = lerp(cx, c.centerX(), out)
-            drawn.set(
-                centerX - width / 2f,
-                lerp(navTop - 4.dpToPx, c.top, up),
-                centerX + width / 2f,
-                lerp(navTop, c.bottom, up),
-            )
-        } else {
-            drawn.set(c)
-        }
-
-        val gap = if (navTop.isNaN()) Float.MAX_VALUE else navTop - drawn.bottom
-        xTop = drawn.centerX()
-        val foot = neckHalf + flare
-        val over = !navTop.isNaN() && xTop in (navLeft + foot)..(navRight - foot)
-        if (rise >= 1f) {
-            // A pill sunk into the bar (gap at or under 0) is joined to it with no neck at all, so
-            // it stays attached: once it rises out of the bar its neck is there from the start.
-            if (attached && (!over || navLeaving || gap > detachGap)) setAttached(false)
-            if (!attached && over && !navLeaving && gap <= attachGap) setAttached(true)
-        }
-        xBottom = xTop.coerceIn(navLeft + foot, max(navLeft + foot, navRight - foot))
-        top = drawn.top
-        return drawn.left * 3f + drawn.top * 5f + drawn.right * 7f + drawn.bottom * 11f +
-            navTop * 13f + bond * 17f + rise * 19f + p * 23f
+        val gap = if (base.isSet) base.y - body.bottom else Float.MAX_VALUE
+        val reach = REACH * min(body.width, body.height)
+        val over = base.isSet && body.centerX in base.straightLeft..base.straightRight
+        if (!parted && (leaving || !over)) part(gap)
+        if (parted && over && !leaving && gap <= reach * 0.5f && riseT >= RISE_S) rejoin()
+        return body.left * 3f + body.top * 5f + body.right * 7f + body.bottom * 11f +
+            base.y * 13f + bridge * 17f + riseT * 19f + p * 23f + tips * 29f
     }
 
-    private fun setAttached(value: Boolean) {
-        if (attached == value) return
-        attached = value
-        bondAnimator?.cancel()
-        bondAnimator = ValueAnimator.ofFloat(bond, if (value) 1f else 0f).apply {
-            duration = if (value) 380 else 260
-            interpolator = if (value) OvershootInterpolator(0.6f) else DecelerateInterpolator()
-            addUpdateListener {
-                bond = (it.animatedValue as Float).coerceIn(0f, 1f)
-                invalidate()
-            }
-            start()
+    /** The neck has let go ([gap] above the base): the two bodies keep a tip each for a moment. */
+    private fun part(gap: Float) {
+        if (parted) return
+        parted = true
+        bridgeAnimator?.cancel()
+        tipsAnimator?.cancel()
+        if (!base.isSet || gap <= 0f || gap == Float.MAX_VALUE) {
+            tips = 0f
+            return
+        }
+        tipGap = gap
+        tipX = body.centerX.coerceIn(base.straightLeft, base.straightRight)
+        tipsAnimator = timeAnimator(InkMotion.duration(InkMotion.FAST)) {
+            tips = 1f - InkMotion.settle(it, InkMotion.FAST)
+            invalidate()
+        }
+    }
+
+    /** Back within reach: the neck fills in again from a thread. */
+    private fun rejoin() {
+        parted = false
+        tipsAnimator?.cancel()
+        tips = 0f
+        bridgeAnimator?.cancel()
+        bridge = 0f
+        bridgeAnimator = timeAnimator(InkMotion.duration(InkMotion.DEFAULT)) {
+            bridge = InkMotion.settle(it, InkMotion.DEFAULT)
+            invalidate()
         }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (drawn.isEmpty) return
+        if (!visible || body.isEmpty) return
         val p = presence().coerceIn(0f, 1f)
         val a = accent().coerceIn(0f, 1f)
         fill.color = ColorUtils.blendARGB(paperColor, accentColor, a)
@@ -269,147 +301,80 @@ class InkGooView(context: Context) : View(context) {
         // A red drop needs no hairline; the paper pill does, against the paper cards.
         line.alpha = (lineAlpha * p * (1f - a)).toInt()
 
-        val r = min(drawn.height(), drawn.width()) / 2f
-        shape.rewind()
-        shape.addRoundRect(drawn, r, r, Path.Direction.CW)
-        lowerDrop.rewind()
+        val n = base.y
+        val joinTo = if (parted || !base.isSet) null else base
+        val gap = if (base.isSet) n - body.bottom else 0f
+        val reach = REACH * min(body.width, body.height)
+        // Drained by the gap, and while it rejoins by however much of the neck is not back yet.
+        val drain = max(InkBlend.drain(gap, reach), 1f - bridge)
+        val fillet = InkBlend.stretch(InkShapes.JOIN, gap)
+        fillPath.rewind()
+        linePath.rewind()
+        InkBlend.outline(body, joinTo, fillet, true, ext, fillSink, join, drain)
+        val joined = join.joined
+        InkBlend.outline(body, joinTo, fillet, false, 0f, lineSink, join, drain)
+        // Drained through: the neck has pinched (not while it is still filling back in).
+        if (joinTo != null && !joined && gap > 0f && bridge >= 1f) part(gap)
 
-        var opening: Pair<Float, Float>? = null
-        var merged = false
-        val n = navTop
-        val y0 = drawn.bottom
-        val gap = n - y0
-        if (!n.isNaN() && gap <= 0f && drawn.top < n) {
-            // Sunk into the bar (the folded drop, the pill at rest): the body stands in the bar
-            // and rises out of it through two concave feet, as one piece of ink with it.
-            val cy = drawn.top + r
-            val half = if (n >= cy) {
-                drawn.width() / 2f
-            } else {
-                val d = cy - n
-                drawn.width() / 2f - r + sqrt(max(0f, r * r - d * d))
-            }
-            val fl = min(flare, max(3.dpToPx.toFloat(), (n - drawn.top) * 0.45f))
-            val xl = drawn.centerX() - half
-            val xr = drawn.centerX() + half
-            val ext = 3.dpToPx.toFloat()
-            piece.rewind()
-            piece.moveTo(xl - fl, n + ext)
-            piece.lineTo(xl - fl, n)
-            piece.quadTo(xl, n, xl + fl * 0.15f, n - fl)
-            piece.lineTo(xr - fl * 0.15f, n - fl)
-            piece.quadTo(xr, n, xr + fl, n)
-            piece.lineTo(xr + fl, n + ext)
-            piece.close()
-            shape.op(piece, Path.Op.UNION)
-            opening = xl - fl to xr + fl
-            merged = true
-        } else if (!n.isNaN() && gap > 0f && bond > 0f) {
-            // Shorter gaps leave less room for the flares; longer ones stretch the neck thinner.
-            val fl = min(flare, max(4.dpToPx.toFloat(), gap * 0.8f))
-            val thin = (1f - max(0f, gap - 12.dpToPx) / (detachGap * 1.15f)).coerceIn(0.32f, 1f)
-            // A short gap gets a slim waist and feet that flare well past it, so the neck reads
-            // as a liquid bridge with curved sides. A waist as wide as its feet read as a block
-            // (two square tabs) and hid what was behind it.
-            val half = min(neckHalf, max(3.dpToPx.toFloat(), gap * 0.45f))
-            val foot = half * thin + fl
-            if (bond >= 0.5f) {
-                val m = half * thin * ((bond - 0.5f) * 2f).coerceIn(0.04f, 1f)
-                neck(piece, y0, n, xTop, xBottom, m, foot)
-                shape.op(piece, Path.Op.UNION)
-                opening = xBottom - foot to xBottom + foot
-            } else if (!onSurface) {
-                // On a sheet the pill simply lets go: two drops left on the sheet's edge read as
-                // stray outline under the pill.
-                val t = bond * 2f
-                val len = gap * 0.5f * t
-                val footD = foot * sqrt(t)
-                drop(piece, y0, len, xTop, footD, down = true)
-                shape.op(piece, Path.Op.UNION)
-                drop(lowerDrop, n, len, xBottom, footD, down = false)
-                opening = xBottom - footD to xBottom + footD
-            }
+        var opening: Pair<Float, Float>? = if (joined) join.footLeft to join.footRight else null
+        tipPath.rewind()
+        if (base.isSet && body.bottom > n && !joined) {
+            // A body passing through the base unjoined: cut by it, the base in front.
+            val half = InkBlend.halfWidthAt(body, n)
+            opening = body.centerX - half to body.centerX + half
+        }
+        if (tips > 0f && base.isSet && !onSurface) {
+            // On a sheet the pill simply lets go: stray tips there read as loose outline.
+            val len = min(tipGap * 0.5f, 12.dpToPx.toFloat()) * tips
+            val foot = 5.dpToPx * tips
+            InkBlend.tip(body.centerX, body.bottom, len, foot, true, 2.dpToPx.toFloat(), tipSink)
+            InkBlend.tip(tipX, n, len, foot, false, 2.dpToPx.toFloat(), tipSink)
+            if (opening == null) opening = tipX - foot to tipX + foot
         }
 
-        val fillSave = canvas.save()
-        // Sunk into the bar or the sheet, the body below their edge is theirs: drawn, it would lie
-        // over the sheet's own content.
-        if (merged) canvas.clipRect(0f, 0f, width.toFloat(), n + 3.dpToPx / 2f)
-        canvas.drawPath(shape, fill)
-        canvas.restoreToCount(fillSave)
-        if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, fill)
-        // On a sheet, open the sheet's own top hairline under the neck, as the bar does: left
-        // closed, the neck's two sides read as loose stubs standing on a line. It goes before
-        // the neck's own outline, which meets the sheet's edge flat at the feet: drawn after, it
-        // cut the ends of those curves off and left two short stubs at the join.
-        if (onSurface && opening != null) {
-            val (a, b) = opening
-            canvas.drawRect(a, n - 0.5f.dpToPx, b, n + 1.5f.dpToPx, fill)
-        }
-        // The hairline stops where the ink meets the bar, whose own hairline is open there.
         val save = canvas.save()
-        // Down to the bottom of the opening cut in the line below, so the feet's curves run on
-        // until they meet that line: stopped at n + 0.5 they ended a dp short, as two stubs.
-        if (!n.isNaN()) canvas.clipRect(0f, 0f, width.toFloat(), n + 3.dpToPx / 2f)
-        canvas.drawPath(shape, line)
-        if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, line)
+        // Nothing below the base's hairline: under it the ink is the bar's or the sheet's.
+        if (base.isSet) canvas.clipRect(0f, 0f, width.toFloat(), n + ext)
+        canvas.drawPath(fillPath, fill)
+        if (!tipPath.isEmpty) canvas.drawPath(tipPath, fill)
+        // On a sheet, open the sheet's own top hairline under the neck, as the bar does.
+        if (onSurface && opening != null) {
+            val (l, r) = opening
+            canvas.drawRect(l, n - 0.5f.dpToPx, r, n + ext, fill)
+        }
+        // The ink's hairline stops at the base, whose own hairline is open between the feet.
+        if (base.isSet) canvas.clipRect(0f, 0f, width.toFloat(), n + 0.5f)
+        canvas.drawPath(linePath, line)
         canvas.restoreToCount(save)
 
         val g = glyph
-        val bottom = if (n.isNaN()) drawn.bottom else min(drawn.bottom, n)
+        val bottom = if (base.isSet) min(body.bottom, n) else body.bottom
         val size = 16.dpToPx
-        if (g != null && a > 0f && min(drawn.width(), bottom - drawn.top) >= size) {
-            val cx = drawn.centerX().toInt()
-            val cy = ((drawn.top + bottom) / 2f).toInt()
+        if (g != null && a > 0.5f && min(body.width, bottom - body.top) >= size) {
+            val cx = body.centerX.toInt()
+            val cy = ((body.top + bottom) / 2f).toInt()
             g.setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2)
-            g.alpha = (255 * p * a * a).toInt()
+            // Gone by the time the pill is half out: the pill's own label comes in after it.
+            g.alpha = (255 * p * ((a - 0.5f) / 0.5f).coerceIn(0f, 1f)).toInt()
             g.draw(canvas)
         }
 
         val pill = if (onSurface) null else navPill()?.second
         if (pill != null && (opening != null || ownsOpening)) {
             val shift = (loc[0] - navLoc[0]).toFloat()
-            pill.opening = opening?.let { (a, b) -> a + shift to b + shift }
+            pill.opening = opening?.let { (l, r) -> l + shift to r + shift }
             ownsOpening = opening != null
         }
     }
 
-    private fun neck(path: Path, y0: Float, n: Float, xt: Float, xb: Float, m: Float, foot: Float) {
-        val mid = (y0 + n) / 2f
-        val xm = (xt + xb) / 2f
-        val ext = 3.dpToPx.toFloat()
-        path.rewind()
-        path.moveTo(xb - foot, n + ext)
-        path.lineTo(xb - foot, n)
-        // Each side is two fillets: flat along the body it leaves, then turning into the waist,
-        // so the outline is concave all the way (no straight, square-looking walls).
-        path.cubicTo(xb - m - (foot - m) * 0.35f, n, xm - m, n - (n - mid) * 0.35f, xm - m, mid)
-        path.cubicTo(xm - m, mid - (mid - y0) * 0.65f, xt - m - (foot - m) * 0.35f, y0, xt - foot, y0)
-        path.lineTo(xt - foot, y0 - overlap)
-        path.lineTo(xt + foot, y0 - overlap)
-        path.lineTo(xt + foot, y0)
-        path.cubicTo(xt + m + (foot - m) * 0.35f, y0, xm + m, mid - (mid - y0) * 0.65f, xm + m, mid)
-        path.cubicTo(xm + m, n - (n - mid) * 0.35f, xb + m + (foot - m) * 0.35f, n, xb + foot, n)
-        path.lineTo(xb + foot, n + ext)
-        path.close()
+    private companion object {
+        /** How long the rise runs, in seconds. */
+        val RISE_S = InkMotion.duration(InkMotion.DEFAULT) + 0.06f
+
+        /** The spread trails the welling up by this long. */
+        const val RISE_LAG = 0.06f
+
+        /** How far the ink stretches before it parts, as a share of the body's smaller side. */
+        const val REACH = 0.75f
     }
-
-    /** A drop hanging from [y] ([down]) or standing on it, [len] long. */
-    private fun drop(path: Path, y: Float, len: Float, x: Float, foot: Float, down: Boolean) {
-        val s = if (down) 1f else -1f
-        val tip = y + s * len
-        path.rewind()
-        path.moveTo(x - foot, y - s * overlap)
-        path.lineTo(x - foot, y)
-        path.cubicTo(x - foot * 0.4f, y, x - foot * 0.25f, tip, x, tip)
-        path.cubicTo(x + foot * 0.25f, tip, x + foot * 0.4f, y, x + foot, y)
-        path.lineTo(x + foot, y - s * overlap)
-        path.close()
-    }
-
-    private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
-
-    private fun easeOut(t: Float) = 1f - (1f - t) * (1f - t) * (1f - t)
-
-    private fun easeInOut(t: Float) = t * t * (3f - 2f * t)
 }

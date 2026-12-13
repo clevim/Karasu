@@ -2,7 +2,6 @@ package karasu.domain.ui.settings
 
 import eu.kanade.tachiyomi.core.preference.Preference
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.core.preference.getEnum
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
@@ -65,5 +64,5 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
     /** "chapterId:pageIndex" of where a reader who fell asleep was last awake. */
     fun autoScrollSleptAt() = preferenceStore.getString(Preference.appStateKey("auto_scroll_slept_at"), "")
 
-    fun debugMode() = preferenceStore.getBoolean("pref_enable_reader_debug_mode", BuildConfig.DEBUG)
+    fun debugMode() = preferenceStore.getBoolean("pref_enable_reader_debug_mode", false)
 }

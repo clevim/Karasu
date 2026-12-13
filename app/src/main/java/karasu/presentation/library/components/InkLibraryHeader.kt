@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import karasu.i18n.MR
@@ -90,11 +91,11 @@ fun InkLibraryHeader(
     Column(modifier.fillMaxWidth().padding(horizontal = edge)) {
         Text(
             text = buildAnnotatedString {
-                append(stringResource(MR.strings.ink_library_series, seriesCount))
+                append(pluralStringResource(MR.plurals.release_calendar_series, seriesCount, seriesCount))
                 if (newChapters > 0) {
                     append(" · ")
                     withStyle(SpanStyle(color = accent)) {
-                        append(stringResource(MR.strings.ink_library_new_chapters, newChapters))
+                        append(pluralStringResource(MR.plurals.ink_library_new_chapters, newChapters, newChapters))
                     }
                 }
             },

@@ -44,7 +44,7 @@ fun InkRecentsDigest(
     modifier: Modifier = Modifier,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 10.dp)) {
+    Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
         Text(
             text = stringResource(MR.strings.ink_recents_subtitle),
             style = MaterialTheme.typography.bodyMedium,

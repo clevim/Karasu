@@ -23,8 +23,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import androidx.core.view.forEach
 import androidx.core.view.isVisible
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import androidx.core.view.get
 import eu.kanade.tachiyomi.R
 import karasu.i18n.MR
@@ -48,7 +48,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
 
     // Design A: a Mincho label over outlined pills, one per choice, instead of a dropdown row.
     private var inkTitle: TextView? = null
-    private var inkChips: ChipGroup? = null
+    private var inkChips: LinearLayout? = null
 
     var selectedPosition = 0
         private set
@@ -143,46 +143,72 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             setTextColor(context.getResourceColor(R.attr.colorOnBackground))
         }
-        val chips = ChipGroup(context).apply {
-            chipSpacingHorizontal = 6.dpToPx
-            chipSpacingVertical = 0
-        }
+        val grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         addView(
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(0, 10.dpToPx, 0, 4.dpToPx)
+                setPadding(0, 12.dpToPx, 0, 6.dpToPx)
                 addView(label)
-                val chipsParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-                chipsParams.topMargin = 4.dpToPx
-                addView(chips, chipsParams)
+                val gridParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                gridParams.topMargin = 10.dpToPx
+                addView(grid, gridParams)
             },
         )
         background = null
         inkTitle = label
-        inkChips = chips
+        inkChips = grid
         inkBuildChips()
     }
 
+    /**
+     * Design A: the choices sit in an even grid of rounded cells, every cell the same width and
+     * lined up with the ones above, so a mix of short and long names never wraps into a ragged
+     * row. Short names take three columns, longer ones two.
+     */
     private fun inkBuildChips() {
-        val group = inkChips ?: return
-        group.removeAllViews()
-        entries.forEachIndexed { index, entry ->
-            group.addView(
-                Chip(context).apply {
-                    text = entry
-                    isCheckable = false
-                    chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
-                    chipStrokeWidth = 1.dpToPx.toFloat()
-                    rippleColor = null
-                    setEnsureMinTouchTargetSize(false)
-                    setOnClickListener {
-                        val menu = popup?.menu
-                        if (menu == null || index >= menu.size()) {
-                            this@MaterialSpinnerView.performClick()
-                        } else {
-                            menu.performIdentifierAction(index, 0)
+        val grid = inkChips ?: return
+        grid.removeAllViews()
+        val columns = if (entries.all { it.length <= INK_SHORT_CHOICE }) 3 else 2
+        val gap = 8.dpToPx
+        entries.chunked(columns).forEachIndexed { rowIndex, row ->
+            val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            repeat(columns) { column ->
+                val index = rowIndex * columns + column
+                val entry = row.getOrNull(column)
+                val cell = if (entry == null) {
+                    android.widget.Space(context)
+                } else {
+                    TextView(context).apply {
+                        text = entry
+                        gravity = Gravity.CENTER
+                        minHeight = 40.dpToPx
+                        maxLines = 2
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setPadding(10.dpToPx, 6.dpToPx, 10.dpToPx, 6.dpToPx)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            val menu = popup?.menu
+                            if (menu == null || index >= menu.size()) {
+                                this@MaterialSpinnerView.performClick()
+                            } else {
+                                menu.performIdentifierAction(index, 0)
+                            }
                         }
                     }
+                }
+                line.addView(
+                    cell,
+                    LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                        if (column > 0) marginStart = gap
+                    },
+                )
+            }
+            grid.addView(
+                line,
+                LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                    if (rowIndex > 0) topMargin = gap
                 },
             )
         }
@@ -190,15 +216,24 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
     }
 
     private fun inkUpdateChips() {
-        val group = inkChips ?: return
+        val grid = inkChips ?: return
         val accent = context.getResourceColor(R.attr.colorPrimary)
         val hairline = context.getResourceColor(R.attr.colorOutlineVariant)
         val on = context.getResourceColor(R.attr.colorOnBackground)
         val muted = context.getResourceColor(R.attr.colorOnSurfaceVariant)
-        group.children.filterIsInstance<Chip>().forEachIndexed { index, chip ->
+        val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(on, 0x22))
+        val cells = grid.children.flatMap { (it as? LinearLayout)?.children.orEmpty() }.filterIsInstance<TextView>()
+        cells.forEachIndexed { index, cell ->
             val selected = index == selectedPosition
-            chip.chipStrokeColor = ColorStateList.valueOf(if (selected) accent else hairline)
-            chip.setTextColor(if (selected) on else muted)
+            val shape = GradientDrawable().apply {
+                cornerRadius = 12.dpToPx.toFloat()
+                setColor(if (selected) ColorUtils.setAlphaComponent(accent, 0x24) else Color.TRANSPARENT)
+                val stroke = if (selected) (1.5f * resources.displayMetrics.density).toInt() else 1.dpToPx
+                setStroke(stroke, if (selected) accent else hairline)
+            }
+            cell.background = RippleDrawable(ripple, shape, shape)
+            cell.setTextColor(if (selected) on else muted)
+            cell.isSelected = selected
         }
     }
 
@@ -401,3 +436,6 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         }
     }
 }
+
+/** Names this short fit three to a row in the reader sheet's grid of choices. */
+private const val INK_SHORT_CHOICE = 10

@@ -260,4 +260,9 @@
         <item quantity="one">%d capítulo novo</item>
         <item quantity="other">%d capítulos novos</item>
     </plurals>
+    <plurals name="ink_library_new_chapters">
+        <item quantity="one">%1$d capítulo novo</item>
+        <item quantity="many">%1$d capítulos novos</item>
+        <item quantity="other">%1$d capítulos novos</item>
+    </plurals>
 </resources>

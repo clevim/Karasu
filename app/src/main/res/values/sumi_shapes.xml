@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sumi: corner radii of the ink surfaces. Kept equal to InkShapes (a unit test checks it). -->
+<resources>
+    <dimen name="sumi_radius_bar">32dp</dimen>
+    <dimen name="sumi_radius_bar_sheet">28dp</dimen>
+    <dimen name="sumi_radius_sheet">24dp</dimen>
+    <dimen name="sumi_radius_dialog">24dp</dimen>
+    <dimen name="sumi_radius_menu">20dp</dimen>
+</resources>

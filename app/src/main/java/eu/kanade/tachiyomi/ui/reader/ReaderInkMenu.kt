@@ -27,6 +27,7 @@ import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import androidx.core.text.inSpans
 import androidx.core.view.children
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import eu.kanade.tachiyomi.R
@@ -158,7 +159,15 @@ class ReaderInkMenu(
             chips,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, 38.dpToPx, Gravity.TOP or Gravity.CENTER_HORIZONTAL),
         )
-        binding.readerNav.root.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 48.dpToPx }
+        // 6dp over the bottom pill, so they read as part of it.
+        binding.readerNav.root.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = 44.dpToPx }
+        // They follow the pill on every frame. The pill only goes invisible when the menu hides
+        // (it keeps its place), and the chips, left visible, floated over the page in the middle
+        // of the screen, fixed while it scrolled.
+        binding.navLayout.viewTreeObserver.addOnPreDrawListener {
+            syncChips()
+            true
+        }
         styleBottomPill()
 
         binding.readerLayout.addView(
@@ -202,8 +211,27 @@ class ReaderInkMenu(
     }
 
     fun setMenuVisible(visible: Boolean) {
+        menuShown = visible
         progressTrack.isVisible = visible
         if (visible) refreshChips()
+        syncChips()
+    }
+
+    private var menuShown = false
+
+    /** Shown with the menu and its bottom pill only, fading with the pill. */
+    private fun syncChips() {
+        val nav = binding.readerNav.root
+        val alpha = when {
+            !menuShown -> 0f
+            // A one-page chapter has no pill: the chips still come with the menu.
+            nav.visibility == View.GONE -> 1f
+            nav.visibility == View.VISIBLE -> nav.alpha
+            else -> 0f
+        }
+        if (chips.alpha != alpha) chips.alpha = alpha
+        val hidden = alpha <= 0f
+        if (chips.isInvisible != hidden) chips.isInvisible = hidden
     }
 
     /** Puts "page [page] of [total]" in the bottom pill, the page number in the Mincho face. */

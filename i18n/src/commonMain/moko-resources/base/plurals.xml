@@ -240,4 +240,8 @@
         <item quantity="one">%d new chapter</item>
         <item quantity="other">%d new chapters</item>
     </plurals>
+    <plurals name="ink_library_new_chapters">
+        <item quantity="one">%1$d new chapter</item>
+        <item quantity="other">%1$d new chapters</item>
+    </plurals>
 </resources>
