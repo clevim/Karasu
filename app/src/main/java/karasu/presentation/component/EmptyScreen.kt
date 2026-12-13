@@ -1,12 +1,8 @@
 package karasu.presentation.component
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -142,15 +138,8 @@ private fun EmptyScreenActions(actions: List<EmptyView.Action>, isTablet: Boolea
 @Composable
 private fun EmptyScreenAction(action: EmptyView.Action) {
     if (LocalContext.current.isInkStyle()) {
-        // Design A: a quiet pill in ink with a hairline edge; the red stays for what is new.
-        OutlinedButton(
-            onClick = { action.listener() },
-            shape = CircleShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        ) {
-            Text(text = stringResource(action.resId), fontSize = 14.sp)
-        }
+        // Design A: a quiet pill in ink with a hairline edge, filled by the liquid ink when pressed.
+        InkPillButton(text = stringResource(action.resId), onClick = { action.listener() })
     } else {
         TextButton(onClick = { action.listener() }) {
             Text(

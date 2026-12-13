@@ -123,6 +123,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     private var bottomBarHeight = 0
     private val inkStyle = context.isInkStyle()
     private var lastState = BottomSheetBehavior.STATE_HIDDEN
+    private var draggedFromOpen = false
 
     /** Sumi: where the ink's top edge is while the sheet rises, from the sheet's top (0 at rest). */
     var inkTop = 0f
@@ -309,6 +310,28 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                             hairline = true,
                             cornerRadius = InkShapes.BAR_SHEET,
                         )
+                    }
+                    if (inkStyle) {
+                        // Sumi: the open menu closes in one swipe, back into the bar's drop. A
+                        // swipe down from the open menu used to stop at the first row (the
+                        // collapsed state, the filters alone), so the menu looked like it would
+                        // not close. While it is open, a downward fling or a drag let go low
+                        // hides it; a drag let go high goes back up. Tapping the bar still steps
+                        // through the row first.
+                        when (state) {
+                            BottomSheetBehavior.STATE_EXPANDED -> sheetBehavior?.skipCollapsed = true
+                            BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_HIDDEN ->
+                                sheetBehavior?.skipCollapsed = false
+                        }
+                        // Should the drag still end on the row, it goes on into the drop.
+                        if (state == BottomSheetBehavior.STATE_DRAGGING) {
+                            draggedFromOpen = lastState == BottomSheetBehavior.STATE_EXPANDED
+                        } else if (state == BottomSheetBehavior.STATE_COLLAPSED && draggedFromOpen) {
+                            draggedFromOpen = false
+                            post { sheetBehavior?.hide() }
+                        } else if (state != BottomSheetBehavior.STATE_SETTLING) {
+                            draggedFromOpen = false
+                        }
                     }
                     lastState = state
                     this@FilterBottomSheet.controller?.updateFilterSheetY()

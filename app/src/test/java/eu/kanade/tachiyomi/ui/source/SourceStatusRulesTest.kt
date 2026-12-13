@@ -1,6 +1,10 @@
 package eu.kanade.tachiyomi.ui.source
 
+import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.ui.source.browse.NoResultsException
+import java.net.UnknownHostException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class SourceStatusRulesTest {
@@ -36,5 +40,16 @@ class SourceStatusRulesTest {
         assertEquals(SourceStatus.SLOW, status(503, SourceStatusRules.SLOW_MS + 1, "server" to "cloudflare"))
         // Without Cloudflare, a 503 is the server failing.
         assertEquals(SourceStatus.DOWN, status(503, 200, "server" to "nginx"))
+    }
+
+    @Test
+    fun `what happened when the source was opened is what the dot says`() {
+        assertEquals(SourceStatus.UP, SourceStatusRules.fromOutcome(null))
+        assertEquals(SourceStatus.UP, SourceStatusRules.fromOutcome(NoResultsException()))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(HttpException(502)))
+        assertEquals(SourceStatus.SLOW, SourceStatusRules.fromOutcome(HttpException(429)))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(UnknownHostException("azuretoons.com")))
+        // A page the source could not read says nothing about the site.
+        assertNull(SourceStatusRules.fromOutcome(IllegalStateException("unexpected json")))
     }
 }

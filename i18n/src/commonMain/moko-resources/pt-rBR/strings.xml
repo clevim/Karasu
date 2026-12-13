@@ -1661,4 +1661,6 @@
     <string name="ink_source_up">no ar</string>
     <string name="ink_source_slow">lenta</string>
     <string name="ink_source_down">fora</string>
+    <string name="site_http_error_reason">O site respondeu com erro %1$d (%2$s)</string>
+    <string name="site_http_error">O site respondeu com erro %d</string>
 </resources>

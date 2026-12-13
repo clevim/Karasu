@@ -62,6 +62,7 @@ import karasu.presentation.recommendation.RecommendationTagsController
 import karasu.domain.recommendation.RecommendationFeedback
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.pkgName
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
@@ -850,9 +851,20 @@ open class BrowseSourceController(bundle: Bundle) :
             return activity!!.getString(MR.strings.no_results_found)
         }
 
+        val activity = activity!!
+        if (error is HttpException) {
+            // A status line people can read: "O site respondeu com erro 502 (Bad gateway)".
+            val reason = HttpErrorText.reason(error.code)
+            val said = if (reason != null) {
+                activity.getString(MR.strings.site_http_error_reason, error.code, reason)
+            } else {
+                activity.getString(MR.strings.site_http_error, error.code)
+            }
+            return "$said. ${activity.getString(MR.strings.check_site_in_web)}"
+        }
         return when {
             error.message == null -> ""
-            error.message!!.startsWith("HTTP error") -> "${error.message}: ${activity!!.getString(MR.strings.check_site_in_web)}"
+            error.message!!.startsWith("HTTP error") -> "${error.message}: ${activity.getString(MR.strings.check_site_in_web)}"
             else -> error.message!!
         }
     }

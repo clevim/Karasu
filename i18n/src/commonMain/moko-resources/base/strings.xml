@@ -1757,4 +1757,6 @@
     <string name="ink_source_up">up</string>
     <string name="ink_source_slow">slow</string>
     <string name="ink_source_down">down</string>
+    <string name="site_http_error_reason">The site answered with error %1$d (%2$s)</string>
+    <string name="site_http_error">The site answered with error %d</string>
 </resources>

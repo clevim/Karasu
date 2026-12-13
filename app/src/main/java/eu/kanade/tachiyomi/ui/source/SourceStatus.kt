@@ -1,11 +1,17 @@
 package eu.kanade.tachiyomi.ui.source
 
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.source.browse.NoResultsException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import karasu.i18n.MR
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,12 +59,26 @@ object SourceStatusRules {
             else -> SourceStatus.UP
         }
     }
+
+    /** See [SourceStatusChecker.report]. */
+    fun fromOutcome(error: Throwable?): SourceStatus? = when (error) {
+        null -> SourceStatus.UP
+        is HttpException -> classify(error.code, 0L) { null }
+        // Reached the site and found nothing: the site answered.
+        is NoResultsException -> SourceStatus.UP
+        is UnknownHostException, is ConnectException, is SocketTimeoutException, is SSLException ->
+            SourceStatus.DOWN
+        else -> null
+    }
 }
 
 /**
- * Asks each source's site, once every [TTL_MS] at most, whether it answers. One plain request to
- * the site's address with the source's own headers; only the status line is read, never the page.
- * The app's Cloudflare solver is left out, so a check never opens a hidden WebView.
+ * Asks each source's site, once every [TTL_MS] at most, whether it answers. The request is the
+ * one the source makes for its first page of popular titles, so a site whose home page is up while
+ * the address the source lists from is down (an API behind the site, as Azuretoons has) reads as
+ * down. Only the status line is read, never the page. The app's Cloudflare solver is left out, so a
+ * check never opens a hidden WebView. What happens when the source is opened is [report]ed too,
+ * so the dot never says "up" after the source itself failed to answer.
  */
 object SourceStatusChecker {
     private const val TTL_MS = 10 * 60 * 1000L
@@ -96,9 +116,20 @@ object SourceStatusChecker {
         }
     }
 
+    /**
+     * What one attempt to load a source's list says about its site: [error] null is a page that
+     * arrived. Errors that say nothing about the site (a page the source could not read, a
+     * cancelled load) change nothing.
+     */
+    fun report(sourceId: Long, error: Throwable?) {
+        val status = SourceStatusRules.fromOutcome(error) ?: return
+        synchronized(checkedAt) { checkedAt[sourceId] = System.currentTimeMillis() }
+        _statuses.update { it + (sourceId to status) }
+    }
+
     /** Null when the source has no address to ask: it gets no dot rather than a wrong one. */
     private fun probe(source: HttpSource): SourceStatus? {
-        val request = try {
+        val request = listRequest(source) ?: try {
             Request.Builder().url(source.baseUrl).headers(source.headers).get().build()
         } catch (e: Exception) {
             return null
@@ -113,5 +144,21 @@ object SourceStatusChecker {
             // No address, no connection, a bad certificate or no answer in time.
             SourceStatusRules.classify(null, 0L) { null }
         }
+    }
+
+    /**
+     * The request the source sends for its first page of popular titles. It is protected in
+     * [HttpSource], so it is reached by reflection; a source that builds its list another way
+     * throws, and the site's address is asked instead.
+     */
+    private fun listRequest(source: HttpSource): Request? = try {
+        popularRequest.invoke(source, 1) as? Request
+    } catch (e: Throwable) {
+        null
+    }
+
+    private val popularRequest by lazy {
+        HttpSource::class.java.getDeclaredMethod("popularMangaRequest", Int::class.javaPrimitiveType)
+            .apply { isAccessible = true }
     }
 }

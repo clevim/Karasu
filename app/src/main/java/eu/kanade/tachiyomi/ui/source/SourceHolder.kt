@@ -47,6 +47,10 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         binding.sourceLatest.setOnClickListener {
             adapter.sourceListener.onLatestClick(flexibleAdapterPosition)
         }
+        // The long press below makes the card take every touch, so the item click the adapter puts
+        // on the row's root never fired: a tap on the tile did nothing and only Recentes opened a
+        // source. The card hands its taps to the same item click, which opens Popular.
+        binding.card.setOnClickListener { onClick(it) }
         binding.card.setOnLongClickListener {
             adapter.sourceListener.onSourceLongClick(flexibleAdapterPosition, it)
             true

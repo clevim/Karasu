@@ -17,4 +17,11 @@ class HttpExceptionTest {
         assertEquals("HTTP error 400", HttpException(400, "").message)
         assertEquals("HTTP error 400", HttpException(400, "   ").message)
     }
+
+    @Test
+    fun `an error page is markup and stays out of the message`() {
+        val page = "<!DOCTYPE html>\n<html><head><title>azuretoons.com | 502: Bad gateway</title>"
+        assertEquals("HTTP error 502", HttpException(502, page).message)
+        assertEquals("HTTP error 502", HttpException(502, "  <?xml version=\"1.0\"?><error/>").message)
+    }
 }
