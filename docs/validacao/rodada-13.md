@@ -129,3 +129,21 @@ espaço de cima do item da lista, como em Fontes quebradas. A diferença é prop
 ## Ainda aberto
 
 - Print do LeakCanary pedido ao Clevs.
+
+## Correção: o 8b45eca não compilava
+
+**Erro:** `ThemeItem.kt:330` e `:344`, "No value passed for parameter 'width'", nas duas `@Preview`.
+
+**Causa:** dei a `ThemeItemNaive` o parâmetro `width` sem valor padrão e só revisei quem chama
+`ThemeItem`. As previews chamam `ThemeItemNaive` direto. Daqui não dá para compilar o app: não
+há SDK do Android e o servidor de pacotes do Google está bloqueado nesta máquina. Por isso a
+revisão foi só de leitura, e deixou passar essas duas chamadas.
+
+**Mudança:** `width` ganhou o mesmo padrão de 110dp (`THEME_ITEM_DEFAULT_WIDTH`).
+Revisei de novo quem chama tudo o que mudou de assinatura nesta rodada: `ThemeItem`,
+`themeRowSizing`, `InkFill`, `SourceStatusRules.classify`, `fromOutcome`,
+`SourceStatusChecker.report` e `inkPeek`. Nenhuma outra chamada ficou sem argumento.
+
+**Compilação:** de agora em diante, antes de passar uma rodada, espero o job "Build app" do CI
+(que roda `compileDevDebugKotlin` e o resto do build) passar no commit. Este é o primeiro commit
+que segue essa regra.

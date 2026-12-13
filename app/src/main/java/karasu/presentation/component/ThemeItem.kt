@@ -100,7 +100,7 @@ fun ThemeItem(
 val THEME_ITEM_DEFAULT_WIDTH = 110.dp
 
 @Composable
-private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, width: Dp, onClick: () -> Unit) {
+private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, width: Dp = THEME_ITEM_DEFAULT_WIDTH, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(width)) {
         ThemePreviewItem(
             contextTheme.colorScheme,
