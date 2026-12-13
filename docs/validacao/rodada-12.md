@@ -27,7 +27,15 @@ sempre esteve certa, e não o fundo que ela recorta.
 seja o fundo do XML ou do código. É a única chamada assim no app
 (`ControllerExtensions.kt:476` já usa `newDrawable()`).
 
-**Conferir:** q01 a q15 da gaveta sem entalhe e sem conteúdo fora do papel; `-end` igual ao q15.
+**Confirmado pelo print do Clevs no aparelho (17h24):** durante a abertura o fio do contorno já
+estava no formato final, com cantos de 28dp, mas o preenchimento subia como uma cúpula e deixava
+os dois cantos de cima vazios até o fim. O fio é desenhado pelo `HairlineOverlay` com a forma da
+tinta (certa); o preenchimento é o papel copiado com o raio ×2,75 (errado). São a mesma falha que
+a validação viu como entalhe: uma correção só resolve as duas. O APK que ele testou é anterior a
+esta rodada.
+
+**Conferir:** q01 a q15 da gaveta sem entalhe e sem conteúdo fora do papel; o papel enche os
+cantos de cima desde o q01, junto com o fio; `-end` igual ao q15.
 
 ## 2. Teste `menu` do InkOpeningFramesTest (f0, desde a rodada 9)
 
