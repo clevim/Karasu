@@ -1510,6 +1510,14 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         router.pushController(StatsController().withFadeTransaction())
     }
 
+    fun showUpdateErrors() {
+        router.pushController(UpdateErrorsController().withFadeTransaction())
+    }
+
+    fun showDuplicates() {
+        router.pushController(eu.kanade.tachiyomi.ui.library.duplicates.DuplicatesController().withFadeTransaction())
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
         ev?.let {
             gestureDetector?.onTouchEvent(it)

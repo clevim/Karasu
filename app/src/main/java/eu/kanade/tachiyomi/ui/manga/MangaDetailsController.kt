@@ -1373,6 +1373,16 @@ class MangaDetailsController :
         menu.findItem(R.id.action_translation_notes)?.isVisible = presenter.translationNotesApply
         menu.findItem(R.id.action_personal_notes)?.isVisible = !presenter.isLockedFromSearch
         menu.findItem(R.id.action_saved_pages)?.isVisible = !presenter.isLockedFromSearch
+        if (view?.context?.isInkStyle() == true) {
+            // Sumi has these as chips under the header's discs: the menu keeps only the rest.
+            menu.findItem(R.id.action_personal_notes)?.isVisible = false
+            menu.findItem(R.id.action_saved_pages)?.isVisible = false
+            menu.findItem(R.id.action_migrate)?.isVisible = false
+            menu.findItem(R.id.action_missing_chapters)?.isVisible = false
+            menu.findItem(R.id.translate_downloaded)?.isVisible = false
+            menu.findItem(R.id.action_translation)?.isVisible =
+                !presenter.isLockedFromSearch && presenter.translationNotesApply
+        }
         // A group with nothing left in it would open an empty list.
         for (group in listOf(R.id.action_group_follow, R.id.action_group_sources)) {
             menu.findItem(group)?.let { item ->
@@ -1392,32 +1402,15 @@ class MangaDetailsController :
             }
             R.id.action_open_in_web_view -> openInWebView()
             R.id.action_refresh_tracking -> presenter.refreshTracking(true)
-            R.id.action_migrate ->
-                if (!isNotOnline()) {
-                    PreMigrationController.navigateToMigration(
-                        presenter.preferences.skipPreMigration().get(),
-                        router,
-                        listOf(manga!!.id!!),
-                    )
-                }
+            R.id.action_migrate -> migrateManga()
             R.id.action_merged_sources -> if (!isNotOnline()) showMergedSourcesDialog()
             R.id.action_missing_chapters -> showMissingChaptersDialog()
             R.id.action_release_interval -> showReleaseIntervalDialog()
             R.id.action_notify_after -> showNotifyAfterDialog()
             R.id.action_translation_notes -> showTranslationNotesDialog()
             R.id.action_personal_notes -> showPersonalNotesDialog()
-            R.id.action_saved_pages ->
-                router.pushController(PageBookmarksController(presenter.mangaId).withFadeTransaction())
-            R.id.translate_downloaded -> {
-                viewScope.launchIO {
-                    val queued = presenter.translateDownloadedChapters()
-                    withUIContext {
-                        activity?.toast(
-                            if (queued == 0) MR.strings.translate_downloaded_none else MR.strings.translation_queued,
-                        )
-                    }
-                }
-            }
+            R.id.action_saved_pages -> openSavedPages()
+            R.id.translate_downloaded -> translateDownloaded()
             R.id.action_mark_all_as_read -> {
                 activity!!.materialAlertDialog()
                     .setMessage(MR.strings.mark_all_chapters_as_read)
@@ -1933,6 +1926,41 @@ class MangaDetailsController :
             }
             setNegativeButton(AR.string.cancel, null)
         }.show()
+    }
+
+    override fun onQuickAction(action: MangaQuickAction) {
+        when (action) {
+            MangaQuickAction.MISSING_CHAPTERS -> showMissingChaptersDialog()
+            MangaQuickAction.NOTES -> showPersonalNotesDialog()
+            MangaQuickAction.SAVED_PAGES -> openSavedPages()
+            MangaQuickAction.TRANSLATE -> translateDownloaded()
+            MangaQuickAction.MIGRATE -> migrateManga()
+            MangaQuickAction.RELEASE_INTERVAL -> showReleaseIntervalDialog()
+        }
+    }
+
+    private fun migrateManga() {
+        if (isNotOnline()) return
+        PreMigrationController.navigateToMigration(
+            presenter.preferences.skipPreMigration().get(),
+            router,
+            listOf(manga!!.id!!),
+        )
+    }
+
+    private fun openSavedPages() {
+        router.pushController(PageBookmarksController(presenter.mangaId).withFadeTransaction())
+    }
+
+    private fun translateDownloaded() {
+        viewScope.launchIO {
+            val queued = presenter.translateDownloadedChapters()
+            withUIContext {
+                activity?.toast(
+                    if (queued == 0) MR.strings.translate_downloaded_none else MR.strings.translation_queued,
+                )
+            }
+        }
     }
 
     override fun showPersonalNotesDialog() {

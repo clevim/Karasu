@@ -7,6 +7,8 @@ import androidx.core.content.res.ResourcesCompat
 import android.text.TextUtils
 import android.widget.ImageView
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.widget.LinearLayout
 import androidx.appcompat.widget.TooltipCompat
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import android.view.ViewGroup
@@ -623,7 +625,19 @@ class MangaHeaderHolder(
         set.connect(b.subButtonScroll.id, end, parent, end, dp(20))
         set.setHorizontalBias(b.subButtonScroll.id, 0f)
 
-        set.connect(b.mangaSummaryLabel.id, top, b.subButtonScroll.id, bottom, dp(22))
+        // The series' own tools sit in a row of chips under the discs, when any applies.
+        val quick = b.quickActionScroll
+        if (quick != null) {
+            set.clear(quick.id)
+            set.constrainWidth(quick.id, ConstraintSet.MATCH_CONSTRAINT)
+            set.constrainHeight(quick.id, ConstraintSet.WRAP_CONTENT)
+            set.connect(quick.id, top, b.subButtonScroll.id, bottom, dp(10))
+            set.connect(quick.id, start, parent, start)
+            set.connect(quick.id, end, parent, end)
+            set.connect(b.mangaSummaryLabel.id, top, quick.id, bottom, dp(22))
+        } else {
+            set.connect(b.mangaSummaryLabel.id, top, b.subButtonScroll.id, bottom, dp(22))
+        }
         set.connect(b.mangaSummaryLabel.id, start, parent, start, dp(20))
         set.connect(b.mangaSummary.id, start, parent, start, dp(20))
         set.connect(b.mangaSummary.id, end, parent, end, dp(20))
@@ -754,6 +768,114 @@ class MangaHeaderHolder(
             )
         }
         bindInkIconButtons()
+        bindQuickActions()
+    }
+
+    /** Whether the chip row has anything to show; [collapse] and [expand] go by it. */
+    private var quickRowWanted = false
+
+    /**
+     * Sumi: the series' own tools a tap away, as the reader has its auto-scroll chip, instead of
+     * three deep under the overflow menu. Only what applies to this series shows.
+     */
+    private fun bindQuickActions() {
+        val b = binding ?: return
+        // Only the phone header has the row; the tablet layouts keep their own.
+        val scroll = b.quickActionScroll ?: return
+        val row = b.quickActionLayout ?: return
+        val context = itemView.context
+        val presenter = adapter.delegate.mangaPresenter()
+        val manga = presenter.manga
+        val locked = presenter.isLockedFromSearch
+        val gaps = presenter.chapterGaps.sumOf { it.size }
+        val chips = buildList {
+            fun chip(action: MangaQuickAction, icon: Int, label: String) = add(Triple(action, icon, label))
+            if (!locked && gaps > 0) {
+                val label = context.getString(MR.plurals.missing_chapters_count, gaps, gaps)
+                chip(MangaQuickAction.MISSING_CHAPTERS, R.drawable.ic_warning_outline_24dp, label)
+            }
+            if (!locked) {
+                chip(MangaQuickAction.NOTES, R.drawable.ic_edit_note_24dp, context.getString(MR.strings.personal_notes))
+                val saved = context.getString(MR.strings.saved_pages)
+                chip(MangaQuickAction.SAVED_PAGES, R.drawable.ic_bookmark_border_24dp, saved)
+            }
+            if (!locked && presenter.hasDownloads()) {
+                val label = context.getString(MR.strings.ink_reader_translate)
+                chip(MangaQuickAction.TRANSLATE, R.drawable.ic_translate_24dp, label)
+            }
+            if (!locked && manga.favorite && !manga.isLocal()) {
+                chip(MangaQuickAction.MIGRATE, R.drawable.ic_swap_horiz_24dp, context.getString(MR.strings.migrate))
+            }
+        }
+        row.removeAllViews()
+        row.setPaddingRelative(20.dpToPx, 0, 12.dpToPx, 0)
+        chips.forEach { (action, icon, label) ->
+            row.addView(quickChip(action, icon, label, warn = action == MangaQuickAction.MISSING_CHAPTERS))
+        }
+        quickRowWanted = chips.isNotEmpty()
+        scroll.isVisible = quickRowWanted && b.subItemGroup.isVisible
+
+        // The release estimate opens how often the series comes out, where it can be set.
+        val canSetInterval = !locked && manga.favorite
+        listOfNotNull(b.releaseEstimate, b.inkStats?.statPace).forEach { view ->
+            view.setOnClickListener(
+                if (canSetInterval) {
+                    View.OnClickListener { adapter.delegate.onQuickAction(MangaQuickAction.RELEASE_INTERVAL) }
+                } else {
+                    null
+                },
+            )
+            view.isClickable = canSetInterval
+        }
+        // The gap count on the chapter header opens the gaps too.
+        val canOpenGaps = !locked && gaps > 0
+        b.filtersText.setOnClickListener(
+            if (canOpenGaps) {
+                View.OnClickListener { adapter.delegate.onQuickAction(MangaQuickAction.MISSING_CHAPTERS) }
+            } else {
+                null
+            },
+        )
+        b.filtersText.isClickable = canOpenGaps
+    }
+
+    /** One small ink pill: a hairline edge, an icon and a word; red only for what needs a look. */
+    private fun quickChip(action: MangaQuickAction, icon: Int, label: String, warn: Boolean): View {
+        val context = itemView.context
+        val ink = context.getResourceColor(if (warn) R.attr.colorPrimary else R.attr.colorOnSurface)
+        val iconTint = context.getResourceColor(if (warn) R.attr.colorPrimary else R.attr.colorOnSurfaceVariant)
+        val edge = context.getResourceColor(R.attr.colorOutlineVariant)
+        val shape = GradientDrawable().apply {
+            cornerRadius = 18.dpToPx.toFloat()
+            setStroke(1.dpToPx, edge)
+            setColor(Color.TRANSPARENT)
+        }
+        val ripple = RippleDrawable(
+            ColorStateList.valueOf(ColorUtils.setAlphaComponent(context.getResourceColor(R.attr.colorOnSurface), 0x1F)),
+            shape,
+            GradientDrawable().apply { cornerRadius = 18.dpToPx.toFloat(); setColor(Color.WHITE) },
+        )
+        return TextView(context).apply {
+            text = label
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(ink)
+            maxLines = 1
+            gravity = Gravity.CENTER_VERTICAL
+            background = ripple
+            minHeight = 36.dpToPx
+            setPaddingRelative(12.dpToPx, 0, 14.dpToPx, 0)
+            compoundDrawablePadding = 6.dpToPx
+            val drawable = ContextCompat.getDrawable(context, icon)?.mutate()?.apply {
+                setBounds(0, 0, 18.dpToPx, 18.dpToPx)
+                setTint(iconTint)
+            }
+            setCompoundDrawablesRelative(drawable, null, null, null)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                36.dpToPx,
+            ).apply { marginEnd = 8.dpToPx }
+            setOnClickListener { adapter.delegate.onQuickAction(action) }
+        }
     }
 
     /** The library, tracking and shelf buttons are round icons in Sumi; their words move to the description. */
@@ -984,6 +1106,7 @@ class MangaHeaderHolder(
         binding ?: return
         if (!canCollapse) return
         binding.subItemGroup.isVisible = false
+        binding.quickActionScroll?.isVisible = false
         binding.startReadingButton.isVisible = false
         if (binding.moreButton.isVisible || binding.moreButton.isInvisible) {
             binding.moreButtonGroup.isInvisible = !isTablet
@@ -1031,6 +1154,7 @@ class MangaHeaderHolder(
     fun expand() {
         binding ?: return
         binding.subItemGroup.isVisible = true
+        binding.quickActionScroll?.isVisible = quickRowWanted
         if (!showMoreButton) {
             binding.moreButtonGroup.isVisible = false
         } else {

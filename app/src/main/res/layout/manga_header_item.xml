@@ -240,6 +240,27 @@
         </LinearLayout>
     </HorizontalScrollView>
 
+    <!-- Sumi: the series' own tools as small chips under the discs (notes, saved pages,
+         translation, migration, gaps). Filled and placed from code; gone in other themes. -->
+    <HorizontalScrollView
+        android:id="@+id/quick_action_scroll"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:requiresFadingEdge="horizontal"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/sub_button_scroll">
+
+        <LinearLayout
+            android:id="@+id/quick_action_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/manga_summary_label"
         style="?textAppearanceKarasuTitleSmall"

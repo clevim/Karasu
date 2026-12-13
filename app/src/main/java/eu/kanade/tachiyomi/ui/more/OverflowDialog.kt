@@ -28,6 +28,8 @@ import androidx.core.view.doOnPreDraw
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.view.InkReveal
 import uy.kohesive.injekt.injectLazy
+import androidx.core.view.isVisible
+import karasu.domain.library.decodeUpdateErrors
 import android.R as AR
 
 class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.OverflowDialogTheme) {
@@ -139,6 +141,25 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
         binding.savedPagesItem.setOnClickListener {
             activity.showSavedPages()
             dismiss()
+        }
+
+        binding.duplicatesItem.setOnClickListener {
+            activity.showDuplicates()
+            dismiss()
+        }
+
+        // Only there when the last library update left something to look at, with the count, so
+        // the errors are one tap away from anywhere without a banner sitting on the library.
+        val updateErrors = runCatching { decodeUpdateErrors(preferences.lastUpdateErrors().get()).size }
+            .getOrDefault(0)
+        binding.updateErrorsItem.isVisible = updateErrors > 0
+        if (updateErrors > 0) {
+            binding.updateErrorsItem.text = context.getString(MR.strings.update_errors)
+                .withSubtitle(context, context.getString(MR.plurals.appwidget_series_count, updateErrors, updateErrors))
+            binding.updateErrorsItem.setOnClickListener {
+                activity.showUpdateErrors()
+                dismiss()
+            }
         }
 
         binding.overflowCardView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
