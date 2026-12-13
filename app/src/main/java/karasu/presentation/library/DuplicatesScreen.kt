@@ -45,6 +45,10 @@ import karasu.domain.manga.models.cover
 import karasu.i18n.MR
 import karasu.presentation.manga.components.MangaCover
 import karasu.presentation.manga.components.MangaCoverRatio
+import karasu.presentation.component.EmptyScreen
+import eu.kanade.tachiyomi.util.isTablet
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.Icons
 
 data class DuplicateEntry(
     val manga: Manga,
@@ -73,6 +77,16 @@ fun DuplicatesScreen(
         }
         return@KarasuListScaffold
     }
+    if (groups.isEmpty()) {
+        // The crow with its line, the same empty state as every other list.
+        EmptyScreen(
+            image = Icons.Outlined.CheckCircle,
+            message = stringResource(MR.strings.duplicates_none),
+            isTablet = isTablet(),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+        )
+        return@KarasuListScaffold
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -84,12 +98,7 @@ fun DuplicatesScreen(
         item {
             Column {
                 Text(
-                    text = stringResource(
-                        when {
-                            groups.isEmpty() -> MR.strings.duplicates_none
-                            else -> MR.strings.duplicates_explainer
-                        },
-                    ),
+                    text = stringResource(MR.strings.duplicates_explainer),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

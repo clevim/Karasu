@@ -157,13 +157,25 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             super.draw(canvas)
             return
         }
+        // While the ink rises its shape is the whole sheet: before it has any size, nothing.
+        if (revealing && revealClip.isEmpty) return
         val save = canvas.save()
-        // Nor above the ink while it rises: the reveal clips by outline, which some renderers
-        // skip, and then the whole sheet showed for a frame as a dark empty block over the cards.
-        canvas.clipRect(0f, max(0f, inkTop), width.toFloat(), top + 32.dpToPx)
+        // Down into the bar only as far as the bar's top corners are still round, so the sheet
+        // covers them while they square off, and never the bar's icons.
+        val join = barPill()?.second?.join ?: 1f
+        val into = max(2.dpToPx.toFloat(), 32.dpToPx * (1f - join))
+        // Nor above the ink while it rises.
+        canvas.clipRect(0f, max(0f, inkTop), width.toFloat(), top + into)
+        // The reveal clips by outline, which some renderers skip: then the sheet showed for a
+        // frame as a dark block with square corners over the cards. The canvas clip always holds.
+        if (revealing) canvas.clipPath(revealClip)
         super.draw(canvas)
         canvas.restoreToCount(save)
     }
+
+    /** Sumi: the rising ink's outline, kept to clip the drawing by, while the sheet comes out. */
+    private var revealing = false
+    private val revealClip = android.graphics.Path()
 
     /**
      * Sumi: joins the bottom pill to the sheet as much as the sheet stands above it, and tells
@@ -264,6 +276,11 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                             onInkTop = { top ->
                                 inkTop = top
                                 post { syncInk() }
+                            },
+                            onShape = { shape ->
+                                revealing = shape != null
+                                if (shape != null) revealClip.set(shape) else revealClip.reset()
+                                invalidate()
                             },
                         )
                     }

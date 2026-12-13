@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
@@ -69,6 +68,7 @@ import eu.kanade.tachiyomi.util.compose.LocalBackPress
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.Delete
 
 /** How much a switched-off rule fades, while staying legible and editable. */
 private const val DISABLED_ALPHA = 0.4f
@@ -350,7 +350,7 @@ private fun RuleHeader(
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.category_rule_delete)) },
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                     onClick = { menu = false; onDelete() },
                 )
             }

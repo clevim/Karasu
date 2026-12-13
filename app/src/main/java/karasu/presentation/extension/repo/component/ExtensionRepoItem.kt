@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import karasu.presentation.component.ink.InkBrushLoading
 import karasu.presentation.theme.LocalInkStyle
 import karasu.presentation.theme.Size
 import karasu.presentation.theme.inkTitleSmall
+import androidx.compose.material.icons.outlined.Delete
 
 // TODO: Redesign
 // - Edit
@@ -85,7 +85,7 @@ fun ExtensionRepoItem(
         }
         IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
             Icon(
-                imageVector = Icons.Filled.Delete,
+                imageVector = Icons.Outlined.Delete,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onBackground,
             )
@@ -215,7 +215,7 @@ private fun InkExtensionRepoItem(
         }
         IconButton(onClick = { onDeleteClick(extensionRepo.baseUrl) }) {
             Icon(
-                imageVector = Icons.Filled.Delete,
+                imageVector = Icons.Outlined.Delete,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

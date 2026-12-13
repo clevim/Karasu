@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -78,6 +77,7 @@ import karasu.presentation.settings.SettingsScaffold
 import karasu.presentation.component.ink.KarasuLogo
 import karasu.util.Screen
 import karasu.util.lang.getString
+import androidx.compose.material.icons.outlined.Language
 
 class AboutScreen : Screen() {
 
@@ -251,7 +251,7 @@ class AboutScreen : Screen() {
                         ) {
                             LinkIcon(
                                 label = "Website",
-                                icon = Icons.Outlined.Public,
+                                icon = Icons.Outlined.Language,
                                 url = "https://mihon.app",
                             )
                             LinkIcon(

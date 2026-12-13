@@ -120,7 +120,30 @@ object InkPopupMenu {
         card.doOnPreDraw {
             InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = up || window.isAboveAnchor)
         }
+        hideAnchorUnderInk(anchor, card)
         return window
+    }
+
+    /**
+     * The card opens over its button. A wide button (a row with words) would be eaten letter by
+     * letter as the ink spreads from one corner, leaving a cut letter and loose strokes for a few
+     * frames; it fades out with the first frames instead, and comes back when the card goes.
+     */
+    private fun hideAnchorUnderInk(anchor: View, card: View) {
+        if (anchor.width < 72.dpToPx) return
+        val before = anchor.alpha
+        anchor.animate().alpha(0f).setDuration(90).start()
+        card.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    anchor.animate().cancel()
+                    anchor.alpha = before
+                }
+            },
+        )
     }
 
     /**

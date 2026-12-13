@@ -108,7 +108,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(BrokenSourcesController()) }
         }
         preference {
-            iconRes = R.drawable.ic_library_outline_24dp
+            iconRes = R.drawable.ic_content_copy_24dp
             iconTint = tintColor
             titleRes = MR.strings.duplicates
             onClick { navigateTo(eu.kanade.tachiyomi.ui.library.duplicates.DuplicatesController()) }

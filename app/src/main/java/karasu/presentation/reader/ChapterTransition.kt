@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.CardColors
@@ -43,6 +41,8 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterNa
 import kotlinx.collections.immutable.persistentMapOf
 import karasu.i18n.MR
 import karasu.util.secondaryItemAlpha
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CheckCircle
 
 @Composable
 fun ChapterTransition(
@@ -258,7 +258,7 @@ private fun ChapterText(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.CheckCircle,
+                        imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = stringResource(MR.strings.downloaded),
                     )
                 },
@@ -270,7 +270,7 @@ private fun ChapterText(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Cloud,
+                        imageVector = Icons.Outlined.Cloud,
                         contentDescription = stringResource(MR.strings.not_downloaded),
                     )
                 },

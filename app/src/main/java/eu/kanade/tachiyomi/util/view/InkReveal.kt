@@ -48,11 +48,13 @@ object InkReveal {
         onEnd: () -> Unit = {},
         base: (() -> Float?)? = null,
         onInkTop: ((Float) -> Unit)? = null,
+        onShape: ((Path?) -> Unit)? = null,
     ) {
         val radius = 28.dpToPx.toFloat()
         val lead = 44.dpToPx.toFloat()
         animate(sheet, content, window, opening, {
             onInkTop?.invoke(0f)
+            onShape?.invoke(null)
             onEnd()
         }) { w, h, p, path, rect ->
             val grow = if (opening) spring(p) else ease(p)
@@ -68,7 +70,10 @@ object InkReveal {
             val right = left + width
             rect.set(left, max(0f, top), right, h)
             path.reset()
-            if (height < 2f || width < 2f) return@animate radius
+            if (height < 2f || width < 2f) {
+                onShape?.invoke(path)
+                return@animate radius
+            }
             val r = min(radius, min(width, height) / 2f)
             fun edge(x: Float): Float {
                 val u = (x - w / 2f) / (width / 2f)
@@ -86,6 +91,7 @@ object InkReveal {
             path.quadTo(right, edge(right), right, edge(right) + r)
             path.lineTo(right, h)
             path.close()
+            onShape?.invoke(path)
             radius
         }
     }
@@ -260,12 +266,12 @@ object InkReveal {
     }
 
     /**
-     * The content comes in as the ink reaches its size (the spring gets there at about 0.2 of
-     * the run) and is fully in soon after, so the card is never empty paper.
+     * The content comes in with the ink, starting on its second frame and fully in as the spring
+     * reaches its size (about 0.17 of the run), so the card is never empty paper.
      * Closing runs it the other way: the content is gone before the ink pulls back.
      */
     private fun contentAlpha(p: Float): Float {
-        val t = ((p - 0.14f) / 0.3f).coerceIn(0f, 1f)
+        val t = ((p - 0.05f) / 0.22f).coerceIn(0f, 1f)
         return t * t * (3 - 2 * t)
     }
 

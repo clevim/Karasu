@@ -289,18 +289,20 @@ class InkGooView(context: Context) : View(context) {
 
         canvas.drawPath(shape, fill)
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, fill)
+        // On a sheet, open the sheet's own top hairline under the neck, as the bar does: left
+        // closed, the neck's two sides read as loose stubs standing on a line. It goes before
+        // the neck's own outline, which meets the sheet's edge flat at the feet: drawn after, it
+        // cut the ends of those curves off and left two short stubs at the join.
+        if (onSurface && opening != null) {
+            val (a, b) = opening
+            canvas.drawRect(a, n - 0.5f.dpToPx, b, n + 1.5f.dpToPx, fill)
+        }
         // The hairline stops where the ink meets the bar, whose own hairline is open there.
         val save = canvas.save()
         if (!n.isNaN()) canvas.clipRect(0f, 0f, width.toFloat(), n + 0.5f)
         canvas.drawPath(shape, line)
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, line)
         canvas.restoreToCount(save)
-        // On a sheet, open the sheet's own top hairline under the neck, as the bar does: left
-        // closed, the neck's two sides read as loose stubs standing on a line.
-        if (onSurface && opening != null) {
-            val (a, b) = opening
-            canvas.drawRect(a, n - 1.5f.dpToPx, b, n + 1.5f.dpToPx, fill)
-        }
 
         val pill = if (onSurface) null else navPill()?.second
         if (pill != null && (opening != null || ownsOpening)) {

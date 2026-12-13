@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Help
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -76,6 +75,7 @@ import karasu.presentation.settings.screen.data.awaitSelectRemoteBackup
 import karasu.presentation.settings.screen.data.storageLocationPicker
 import karasu.util.lang.getString
 import java.io.File
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 
 object SettingsDataScreen : ComposableSettings() {
 
@@ -90,7 +90,7 @@ object SettingsDataScreen : ComposableSettings() {
 
         ToolTipButton(
             toolTipLabel = stringResource(MR.strings.help),
-            icon = Icons.AutoMirrored.Outlined.Help,
+            icon = Icons.AutoMirrored.Outlined.HelpOutline,
             buttonClicked = { context.openInBrowser(BACKUPS_HELP_URL) },
         )
     }

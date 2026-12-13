@@ -36,19 +36,20 @@ class DebugController : SettingsLegacyController() {
             }
         }
         preferenceCategory {
-            title = "App Info"
+            title = "App info"
             preference {
                 key = "pref_version"
                 title = "Version"
-                summary = if (BuildConfig.DEBUG || BuildConfig.BETA) {
-                    "r" + BuildConfig.COMMIT_COUNT
-                } else {
-                    BuildConfig.VERSION_NAME
+                // The same version text as the About screen's.
+                summary = when {
+                    BuildConfig.DEBUG -> "Debug ${BuildConfig.COMMIT_SHA}"
+                    BuildConfig.NIGHTLY -> "Nightly ${BuildConfig.COMMIT_COUNT} (${BuildConfig.COMMIT_SHA})"
+                    else -> "Release ${BuildConfig.VERSION_NAME}"
                 }
             }
             preference {
                 key = "pref_build_time"
-                title = "Build Time"
+                title = "Build time"
                 summary = getFormattedBuildTime(dateFormat)
             }
             preference {

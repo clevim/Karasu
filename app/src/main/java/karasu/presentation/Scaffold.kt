@@ -108,8 +108,20 @@ fun KarasuScaffold(
                     actions = actions,
                     textFieldState = textFieldState,
                     searchResult = searchResult,
-                    // Design A: the big Mincho title sits right under the bar row, as in the View screens.
-                    titleTopPadding = if (LocalInkStyle.current) 20.dp else 64.dp,
+                    // Design A: the same header as the View screens (main_activity's toolbar and
+                    // big_title): a 56dp bar row, then the Mincho title in HeadlineLarge 4dp under
+                    // it, with the font padding a TextView keeps. Before, the row was 48dp, the
+                    // title HeadlineMedium 20dp under it and the arrow and title sat a few dp off
+                    // the View screens'.
+                    titleTopPadding = if (LocalInkStyle.current) 4.dp else 64.dp,
+                    topRowMinHeight = if (LocalInkStyle.current) 56.dp else 0.dp,
+                    titleTextStyle = if (LocalInkStyle.current) {
+                        MaterialTheme.typography.headlineLarge.copy(
+                            platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = true),
+                        )
+                    } else {
+                        MaterialTheme.typography.headlineMedium
+                    },
                 )
                 AppBarType.NONE -> {}
             }

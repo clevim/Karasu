@@ -57,7 +57,11 @@ class LibraryGestureDetector(private val controller: LibraryController) : Gestur
             if (diffY <= 0) {
                 controller.showSheet()
             } else {
-                controller.binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.hide()
+                val sheet = controller.binding.filterBottomSheet.filterBottomSheet.sheetBehavior
+                // Sumi: with the sheet already in the bar, flinging the pill down folds it back
+                // into its drop.
+                if (sheet.isHidden()) controller.foldInkHopper()
+                sheet?.hide()
             }
         } else if (abs(diffX) >= abs(diffY) &&
             abs(diffX) > SWIPE_THRESHOLD * 5 &&
@@ -122,6 +126,8 @@ class LibraryGestureDetector(private val controller: LibraryController) : Gestur
         }
         controller.hopperGravity = controller.preferences.hopperGravity().get()
         controller.binding.categoryHopperFrame.translationX = 0f
+        // The drop stands at the pill's new end.
+        controller.applyHopperFold(if (controller.hopperFolded) 1f else 0f)
     }
 
     private companion object {

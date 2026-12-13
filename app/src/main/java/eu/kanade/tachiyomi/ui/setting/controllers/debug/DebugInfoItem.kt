@@ -6,6 +6,8 @@ import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.items.AbstractItem
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.DebugInfoItemBinding
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.view.isInkStyle
 
 class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAdapter.ViewHolder<DebugInfoItem>>() {
 
@@ -33,6 +35,14 @@ class DebugInfoItem(val text: String, val header: Boolean) : AbstractItem<FastAd
             binding.debugTitle.isVisible = item.header
             binding.debugSummaryCard.isVisible = !item.header
             if (item.header) {
+                if (binding.root.context.isInkStyle()) {
+                    // Sumi: the same group title as the preference screens, not a bold sans one.
+                    androidx.core.widget.TextViewCompat.setTextAppearance(
+                        binding.debugTitle,
+                        R.style.TextAppearance_Karasu_Sumi_PreferenceCategory,
+                    )
+                    binding.debugTitle.setTextColor(binding.root.context.getResourceColor(R.attr.colorSecondary))
+                }
                 binding.debugTitle.text = item.text
             } else {
                 // Class names and paths have no spaces, so a line used to break wherever it ran

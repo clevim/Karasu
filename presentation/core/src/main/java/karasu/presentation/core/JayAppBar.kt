@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldState
@@ -65,6 +66,7 @@ fun JayExpandedTopAppBar(
     textFieldState: TextFieldState? = null,
     searchResult: @Composable (ColumnScope.() -> Unit)? = null,
     titleTopPadding: Dp = 64.dp,
+    topRowMinHeight: Dp = 0.dp,
 ) {
     val density = LocalDensity.current
     val titleTextFontSizePx: Float = with(density) { titleTextStyle.fontSize.toPx() }
@@ -111,7 +113,7 @@ fun JayExpandedTopAppBar(
                         .windowInsetsPadding(windowInsets)
             ) {
                 Row(
-                    modifier = Modifier.padding(contentPadding),
+                    modifier = Modifier.padding(contentPadding).heightIn(min = topRowMinHeight),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     navigationIcon?.let {

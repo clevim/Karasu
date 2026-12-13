@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -23,6 +22,7 @@ import karasu.presentation.KarasuScaffold
 import karasu.presentation.component.ToolTipButton
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
 import karasu.util.Screen
+import androidx.compose.material.icons.outlined.Language
 
 class AboutLibraryLicenseScreen(
     private val name: String,
@@ -49,7 +49,7 @@ class AboutLibraryLicenseScreen(
                 if (website != null) {
                     ToolTipButton(
                         toolTipLabel = stringResource(MR.strings.website),
-                        icon = Icons.Outlined.Public,
+                        icon = Icons.Outlined.Language,
                         buttonClicked = { uriHandler.openUri(website) },
                     )
                 }
