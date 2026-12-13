@@ -1,4 +1,4 @@
-# Rodada 12: falhas das validações 9 e 10 (sobre 0e5c88b)
+# Rodada 12: falhas das validações 9, 10 e 11 e pedidos do Clevs
 
 Base: c130eb5 (rodada 11, ainda na fila de validação). Tudo abaixo entra junto com ela.
 As pistas da validação foram conferidas no código antes de mexer; onde a causa real não era a
@@ -67,11 +67,25 @@ também esse começo do fio do pescoço. O que sobrava era o fio do pescoço apa
 tinha subido acima da abertura (y2450, 1px), e o fio da barra parando no pé (y2451–2453): o
 degrau, com espessura e brilho diferentes.
 
-**Correção:** `InkBlend.risenAt(traço, join)` calcula, para o arco ou para o pescoço drenado
-(cúbica), onde cada lado já subiu um traço acima da base. A barra mantém o próprio fio até ali e
-só abre dali para dentro, então os dois fios viram uma linha só. Vale também para a pill de
-categorias da biblioteca, que usa a mesma view. Teste novo em `InkGeometryTest`: o contorno passa
-por esses pontos, um traço acima da base, com e sem drenagem.
+**Primeira correção (61beff8), trocada:** `InkBlend.risenAt` fazia a barra manter o próprio fio
+até onde o pescoço já subiu um traço, e só abrir dali para dentro. Revendo o desenho depois dos
+prints do Clevs (pill-extensoes.jpg e pill-migracao.jpg, tirados às 17h32 com um APK de antes da
+rodada 12: o APK de 7104d7d saiu às 17h33), isso ainda deixava um toco: entre o pé e o ponto
+calculado, o fio da barra continuava por dentro do pescoço, colado por baixo da curva, e acabava
+de repente onde a abertura começava. Ali a linha passava de 4px (fio da barra + fio do pescoço) a
+2px num degrau por baixo. Menor que o de antes, mas ainda um degrau, e com a mesma origem: duas
+linhas diferentes tentando parecer uma.
+
+**Correção (esta rodada):** uma linha só, desenhada do mesmo caminho. A abertura volta a ir de pé a
+pé, e a barra desenha por cima da própria costura o trecho do fio do pescoço que a costura cobre
+(`InkNavPill.setOpeningLine`, recortado à faixa da costura e à abertura). O caminho é o
+`linePath` do `InkGooView`, levado para as coordenadas da barra, com a mesma `Paint` (mesma
+espessura, cor e alfa). No pé, o fio do pescoço começa no centro do traço da barra (`lineBase`,
+rodada 9) e sai na horizontal, então o fio da barra e o do pescoço se encontram como uma curva
+contínua, com a mesma largura. `risenAt` saiu do código. O teste novo em `InkGeometryTest`
+confere, com e sem drenagem e em quatro alturas, que o fio do pescoço começa e termina sobre a
+base e sai dela na horizontal, sem dobrar para trás. Vale também para a pill de categorias da
+biblioteca, que usa a mesma view.
 
 ## 5. Selos fora da margem (01-library, library-horizontal-tabs)
 
@@ -115,6 +129,79 @@ qual elemento a validação mede como subtítulo nem qual é a medida certa (nas
 **Pedido à validação:** dizer qual texto é o subtítulo em cada uma e qual tela serve de
 referência, com a medida dela. Entra na rodada seguinte.
 
+## 10. Biblioteca: com o menu todo aberto, o swipe para baixo não move nada (validação da R11)
+
+**Causa (confirmada no código):** o `InkGooView` da biblioteca era filho do `libraryLayout` (um
+CoordinatorLayout) logo depois da `FilterBottomSheet`, do tamanho da tela, para desenhar por cima
+dela. O `BottomSheetBehavior` arrasta pela `ViewDragHelper`, e `findTopChildUnder` escolhe o filho
+mais alto na ordem dos filhos cujos limites contêm o dedo, sem olhar visibilidade nem se ele aceita
+toque. Com a tinta depois da gaveta, era sempre a tinta que ele achava; `tryCaptureView` recusa
+qualquer view que não seja a gaveta, então o arrasto nunca começava. Em Navegar a tinta fica antes
+da folha, e lá o arrasto funciona.
+
+**Por que a rodada 11 não resolveu:** a R11 mudou o que acontece quando a gaveta é arrastada a
+partir de aberta (`draggedFromOpen` → esconder). Esse código está certo, mas nunca rodava: o
+arrasto nem começava. O problema era antes, na escolha de qual view o dedo pega.
+
+**Correção:** a tinta passa para antes da gaveta na ordem dos filhos (a `ViewDragHelper` agora acha
+a gaveta) e desenha por cima dela pelo Z (`translationZ` de 8dp, acima dos 7dp que a gaveta tem no
+layout padrão; no Sumi ela é plana). O seletor de categorias (`category_hopper_frame`) recebe o
+mesmo Z e continua depois da tinta, então segue desenhado por cima dela. Nenhum dos dois tem
+contorno, então não ganham sombra. O seletor continua depois da gaveta na ordem, mas os limites
+dele são do tamanho do próprio seletor, presos no topo (`gravity top`, movido por `translationY`):
+não cobrem a gaveta aberta. Os snackbars (15dp) continuam acima de tudo.
+
+## 11. Navegar: na volta de uma fonte a pill Extensões/Migração fica sem tinta (validação da R11)
+
+**Causa:** a tinta só lê onde estão a pill e a barra num `OnPreDrawListener`, e só redesenha
+quando alguma coisa pede um quadro. Na volta, a última leitura caiu no meio da transição
+(`lastBottom` 2473 contra 2382 da posição final). Depois disso a posição final foi assentada sem
+que outro quadro passasse pela tinta: por exemplo pelo pré-desenho do próprio CoordinatorLayout,
+que posiciona a folha depois que a tinta já leu. A tinta ficou desenhada onde estava no meio do
+caminho: 91px abaixo do texto, enfiada na barra (o "calombo") e com o texto solto.
+
+**Mesma família do "não religa" da rodada 10:** lá era a pill parada, que só sabe que parou numa
+segunda leitura no mesmo lugar, e nada pedia essa segunda leitura. A R12 (61beff8) resolveu só esse
+caso (`awaitingRest`, quando rompida e em movimento). Aqui a tinta não estava rompida, então aquela
+correção não cobria.
+
+**Correção de base (uma para todas as telas):**
+- No pré-desenho, sempre que o que a tinta leu mudou, ela pede mais um quadro
+  (`postInvalidateOnAnimation`) e lê de novo. Só para quando duas leituras seguidas batem. Isso
+  substitui o `awaitingRest` da R12, que era um caso particular disso.
+- Um `OnDrawListener` relê as entradas (pill, folha, barra, presença e a posição da própria
+  tinta) depois de todos os pré-desenhos do quadro. Se mudaram depois da leitura, pede mais um
+  quadro. Cobre o que se move depois que a tinta leu, num quadro que não volta a passar por ela.
+- Vale para Navegar, para a pill de categorias da biblioteca (religar e gaveta) e para qualquer
+  outra tinta que use o `InkGooView`.
+
+## 12. Pill Extensões/Migração sem estado de selecionado (pedido do Clevs)
+
+O Clevs pediu: como tocar já abre a tela daquela opção, e a troca de aba fica em cima dessa tela,
+a pill não precisa de ponto vermelho, fonte maior nem troca de cor. Os dois itens ficam iguais.
+
+**O que mudou:** `applyInkWordTabs(plain = true)`: as duas palavras na mesma fonte (sem serifa) e
+no mesmo tamanho (14sp), escolhida ou não, então nada pula ao tocar. `setInkTabsChosen(0..1)` diz
+quanto a escolha aparece: 0 na pill (mesma cor, sem ponto), e sobe com a abertura da folha
+(`progress * 2`), quando as abas no topo da folha aberta passam a mostrar qual está escolhida, pela
+cor e pelo ponto. Antes, as cores e o ponto não respeitavam a abertura: o ponto ignorava o tint e
+as palavras são views próprias, que não recebem `setTabTextColors`.
+
+**Pill menor (liberado pelo Clevs):** entra 84dp de cada lado (era 72dp) e começa 6dp abaixo do
+topo da fileira de abas (era 2dp). A base continua no mesmo lugar, então o pescoço e a junção com
+a barra não mudam. O texto fica centrado na pill (`paddingBottom` de 4dp nas abas simples). O toque
+continua na fileira inteira de 48dp.
+
+**Onde mais:** a outra lista de abas com palavras (`TabbedBottomSheet`, abas roláveis dentro de
+folhas) fica como estava: lá as abas são a própria troca de página, e mostrar a escolhida é o que
+elas fazem. Não há outra pill de abas que abre tela ao tocar.
+
+## 13. Fim da curva da pill parecendo quebrado (pedido do Clevs)
+
+É o item 4 desta rodada, no aparelho. A causa e a correção nova estão lá: a barra agora desenha o
+trecho do fio do pescoço que a costura dela cobria, do mesmo caminho e com a mesma espessura, e a
+junção é uma curva contínua de uma linha só.
+
 ## Só num quadro isolado
 
 f1 q01 (logo recortado) e f1 q02 (incógnito cortado): os dois estão nos cantos do card durante a
@@ -127,7 +214,7 @@ conferir se sumiram. f7 (dobra com o fio fechando de q00 a q06) não tem relaç�
 2. Gaveta da biblioteca q01 a q15 sem entalhe e sem salto no `-end`.
 3. Pill de Navegar religa depois de romper (folha e barra), em até um quadro parada.
 4. Pé da pill de abas em Navegar: um fio só, sem degrau, dos dois lados; mesmo na pill de
-   categorias da biblioteca.
+   categorias da biblioteca (ver o item 14).
 5. Selos dentro da capa em 01-library e library-horizontal-tabs.
 6. Ícone de Stats legível a 18dp.
 7. Onboarding: parte da próxima prévia aparece nas duas linhas.
@@ -135,6 +222,14 @@ conferir se sumiram. f7 (dobra com o fio fechando de q00 a q06) não tem relaç�
 9. Itens da rodada 11 (status pela API, card abre em Popular, erro legível, tinta no Tentar
    novamente, swipe fecha o menu).
 10. Item 9 desta rodada: responder qual é o subtítulo e a referência.
+11. Biblioteca: com o menu todo aberto, o swipe para baixo fecha (e a tinta segue por cima da
+    gaveta, com o seletor por cima da tinta).
+12. Navegar: abrir uma fonte e voltar; a pill Extensões/Migração volta com a tinta ligada à barra,
+    sem calombo, em até dois quadros parada.
+13. Pill Extensões/Migração: as duas palavras iguais (mesma fonte, tamanho e cor, sem ponto);
+    abrindo a folha, a escolhida aparece aos poucos no topo. Pill um pouco menor.
+14. Junção da pill com a barra (Navegar e biblioteca): um fio só, mesma espessura, curva contínua,
+    sem toco do fio da barra por dentro do pescoço.
 
 ## Ainda aberto
 

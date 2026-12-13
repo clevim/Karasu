@@ -134,22 +134,54 @@ class InkGooView(context: Context) : View(context) {
     private var tipsAnimator: ValueAnimator? = null
 
     private var lastSignature = 0f
-
-    /** Parted and moved since the last frame: one more frame tells whether it came to rest. */
-    private var awaitingRest = false
     private var ownsOpening = false
 
+    /** What [card], [surface], [presence] and the bar gave when this frame was computed. */
+    private var lastInputs = Float.NaN
+    private val inLoc = IntArray(2)
+
+    /** The neck's hairline, in the bar's coordinates, for the bar to draw over its seam. */
+    private val barLinePath = Path()
+
+    /**
+     * The ink reads where the pill and the bar are only here, before a frame is drawn, and only
+     * redraws when something asks for a frame. So whenever it moved, it asks for one more frame
+     * itself and looks again: a move that ends on a frame it read too early (a sheet settling, a
+     * page coming back, a pill coming to rest) is never left drawn where it was mid-way. An
+     * invalidate() here only redraws in the frame being drawn; postInvalidateOnAnimation() asks
+     * for the next one.
+     */
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
         val signature = compute()
+        lastInputs = inputs()
         if (signature != lastSignature) {
             lastSignature = signature
             invalidate()
+            postInvalidateOnAnimation()
         }
-        // A parted pill can only tell it has come to rest from a second look at the same place,
-        // and nothing else draws once everything has stopped: an invalidate() here lands in the
-        // frame being drawn, not a new one. So it asks for one more frame itself while it moved.
-        if (awaitingRest) postInvalidateOnAnimation()
         true
+    }
+
+    /**
+     * After every other pre-draw step of the frame: a parent's own pre-draw pass (the coordinator
+     * laying out its sheet) can move the pill after [preDraw] read it, and then nothing draws
+     * again. Seeing that here, it asks for one more frame.
+     */
+    private val drawCheck = ViewTreeObserver.OnDrawListener {
+        if (inputs() != lastInputs) postInvalidateOnAnimation()
+    }
+
+    /** A sum of everything the ink is drawn from, cheap to compare between two looks. */
+    private fun inputs(): Float {
+        val c = card?.invoke()?.takeIf { !it.isEmpty } ?: return -1f
+        var sum = c.left * 3f + c.top * 5f + c.right * 7f + c.bottom * 11f + presence() * 13f
+        surface?.invoke()?.let { sum += it.left * 17f + it.top * 19f + it.right * 23f }
+        navPill()?.first?.let {
+            it.getLocationOnScreen(inLoc)
+            sum += inLoc[0] * 29f + inLoc[1] * 31f + it.translationY * 37f
+        }
+        getLocationOnScreen(inLoc)
+        return sum + inLoc[0] * 41f + inLoc[1] * 43f
     }
 
     init {
@@ -191,10 +223,12 @@ class InkGooView(context: Context) : View(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnPreDrawListener(preDraw)
+        viewTreeObserver.addOnDrawListener(drawCheck)
     }
 
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(preDraw)
+        viewTreeObserver.removeOnDrawListener(drawCheck)
         riseAnimator?.cancel()
         bridgeAnimator?.cancel()
         tipsAnimator?.cancel()
@@ -213,7 +247,10 @@ class InkGooView(context: Context) : View(context) {
 
     private fun releaseOpening() {
         if (ownsOpening) {
-            navPill()?.second?.opening = null
+            navPill()?.second?.let {
+                it.opening = null
+                it.setOpeningLine(null, null)
+            }
             ownsOpening = false
         }
     }
@@ -229,7 +266,6 @@ class InkGooView(context: Context) : View(context) {
         val c = card?.invoke()
         val p = presence().coerceIn(0f, 1f)
         visible = c != null && !c.isEmpty && p > 0f && isShown
-        awaitingRest = false
         if (!visible || c == null) {
             releaseOpening()
             return -1f
@@ -293,7 +329,6 @@ class InkGooView(context: Context) : View(context) {
         ) {
             rejoin()
         }
-        awaitingRest = parted && !still
         return body.left * 3f + body.top * 5f + body.right * 7f + body.bottom * 11f +
             base.y * 13f + bridge * 17f + riseT * 19f + p * 23f + tips * 29f
     }
@@ -367,14 +402,6 @@ class InkGooView(context: Context) : View(context) {
         }
 
         var opening: Pair<Float, Float>? = if (joined) join.footLeft to join.footRight else null
-        // The bar draws over this view: opened from the feet, its seam hid the first stretch of
-        // the neck's hairline, which runs flat along the bar's line there. The bar keeps its line
-        // until the neck's has risen clear of it, so the two hairlines are one line.
-        var barOpening = opening
-        if (joined && lineTo != null && !onSurface && join.joined) {
-            InkBlend.risenAt(line.strokeWidth, join)
-            barOpening = join.risenLeft to join.risenRight
-        }
         tipPath.rewind()
         if (base.isSet && body.bottom > n && !joined) {
             // A body passing through the base unjoined: cut by it, the base in front.
@@ -389,7 +416,6 @@ class InkGooView(context: Context) : View(context) {
             InkBlend.tip(tipX, n, len, foot, false, 2.dpToPx.toFloat(), tipSink)
             if (opening == null) opening = tipX - foot to tipX + foot
         }
-        if (!joined) barOpening = opening
 
         val save = canvas.save()
         // Nothing below the base's hairline: under it the ink is the bar's or the sheet's.
@@ -422,10 +448,23 @@ class InkGooView(context: Context) : View(context) {
         }
 
         val pill = if (onSurface) null else navPill()?.second
-        if (pill != null && (barOpening != null || ownsOpening)) {
-            val shift = (loc[0] - navLoc[0]).toFloat()
-            pill.opening = barOpening?.let { (l, r) -> l + shift to r + shift }
-            ownsOpening = barOpening != null
+        if (pill != null && (opening != null || ownsOpening)) {
+            val shiftX = (loc[0] - navLoc[0]).toFloat()
+            val shiftY = (loc[1] - navLoc[1]).toFloat()
+            pill.opening = opening?.let { (l, r) -> l + shiftX to r + shiftX }
+            // The bar draws above this view, and its seam (which opens its hairline between the
+            // feet) also covered the first stretch of the neck's hairline, which runs flat on the
+            // bar's line there: the neck's line came out of the seam a pixel higher and thinner
+            // than the bar's, a step at each foot. The bar draws that stretch itself, over its
+            // seam, from this very path, so the two lines are one line of one width.
+            if (joined && lineTo != null) {
+                barLinePath.set(linePath)
+                barLinePath.offset(shiftX, shiftY)
+                pill.setOpeningLine(barLinePath, line)
+            } else {
+                pill.setOpeningLine(null, null)
+            }
+            ownsOpening = opening != null
         }
     }
 

@@ -179,6 +179,10 @@ private const val HOPPER_DROP_INSET_DP = 24
 // Sumi: the pill's side margin, so its ends and their feet stand on the bar's straight top (bar
 // sides 16dp + its 32dp corner) and not over its rounded corners.
 private const val INK_HOPPER_SIDE_DP = 48
+
+/** Sumi: Z of the category ink and the hopper, over the filter sheet (7dp in the stock layout). */
+private const val INK_GOO_Z_DP = 8
+
 private const val HOPPER_UNFOLD_MS = 560L
 private const val HOPPER_FOLD_MS = 420L
 
@@ -947,18 +951,29 @@ open class LibraryController(
         if (binding.categoryHopperFrame.isAttachedToWindow) {
             binding.categoryHopperFrame.viewTreeObserver.addOnPreDrawListener(hopperPreDraw)
         }
-        // Above the filter sheet, so the pill and its neck lie on the sheet's ink when it is out,
-        // and just below the hopper, which keeps its buttons on top.
+        // Drawn above the filter sheet, so the pill and its neck lie on the sheet's ink when it is
+        // out, and below the hopper, which keeps its buttons on top. Drawn above by its Z, not by
+        // its place among the children: the sheet's drag helper takes the topmost child under the
+        // finger by child order and bounds alone, so a full-size ink view placed after the sheet
+        // was the child it found, and the open sheet could not be swiped down at all.
         val hopperFrame = binding.categoryHopperFrame
         binding.libraryLayout.removeView(hopperFrame)
+        val sheetRoot = binding.filterBottomSheet.root
         binding.libraryLayout.addView(
             goo,
+            binding.libraryLayout.indexOfChild(sheetRoot),
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
         binding.libraryLayout.addView(hopperFrame)
+        // Above the sheet (flat in Sumi, 7dp in the stock layout); the hopper takes the same Z and,
+        // later among the children, still draws over the ink. No outline, so neither casts a shadow.
+        val inkZ = INK_GOO_Z_DP.dpToPx.toFloat()
+        goo.outlineProvider = null
+        goo.translationZ = inkZ
+        hopperFrame.translationZ = inkZ
         hopper.root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot) applyHopperFold(hopperFold)
         }

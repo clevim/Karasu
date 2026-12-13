@@ -186,33 +186,25 @@ class InkGeometryTest {
     }
 
     @Test
-    fun `the bar keeps its line where the neck's own line still lies on it`() {
-        val rise = 2f
-        for (lift in listOf(0f, dp(4f), dp(8f))) {
-            val join = InkJoin()
-            val rec = draw(drop(lift), join, closed = false)
-            assertTrue(join.joined, "not joined at lift $lift")
-            InkBlend.risenAt(rise, join)
-            assertTrue(join.risenLeft > join.footLeft + 1f, "left: no flat run at lift $lift")
-            assertTrue(join.risenRight < join.footRight - 1f, "right: no flat run at lift $lift")
-            assertTrue(join.risenLeft < join.risenRight, "the two stretches cross at lift $lift")
-            // The outline passes through each risen point, [rise] above the base.
-            val samples = rec.cubics.flatMap { c ->
-                (0..40).map { i ->
-                    val t = i / 40f
-                    val u = 1f - t
-                    floatArrayOf(
-                        u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6],
-                        u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7],
-                    )
-                }
-            }
-            for (x in listOf(join.risenLeft, join.risenRight)) {
-                val near = samples.minByOrNull { abs(it[0] - x) + abs(it[1] - (base.y - rise)) }!!
-                assertTrue(
-                    abs(near[0] - x) < 1f && abs(near[1] - (base.y - rise)) < 0.75f,
-                    "lift $lift: outline at (${near[0]}, ${near[1]}), expected ($x, ${base.y - rise})",
-                )
+    fun `the neck's hairline leaves the bar flat from each foot, on the bar's own line`() {
+        // The bar draws the neck's hairline over its own seam, so the two lines must be one
+        // line at the feet: the outline starts on the base and leaves it level, with no kink.
+        for (lift in listOf(0f, dp(4f), dp(8f), dp(14f))) {
+            for (drain in listOf(0f, 0.4f)) {
+                val join = InkJoin()
+                val rec = Recorder()
+                val body = drop(lift)
+                val fillet = InkBlend.stretch(dp(10f), base.y - body.bottom)
+                InkBlend.outline(body, base, fillet, false, 0f, rec, join, drain)
+                if (!join.joined) continue
+                val first = rec.cubics.first()
+                val last = rec.cubics.last()
+                assertEquals(base.y, first[1], 0.01f, "lift $lift drain $drain: left foot off the base")
+                assertEquals(base.y, last[7], 0.01f, "lift $lift drain $drain: right foot off the base")
+                assertEquals(base.y, first[3], 0.25f, "lift $lift drain $drain: left side leaves the base at an angle")
+                assertEquals(base.y, last[5], 0.25f, "lift $lift drain $drain: right side meets the base at an angle")
+                assertTrue(first[2] > first[0], "lift $lift drain $drain: left side starts backwards")
+                assertTrue(last[4] < last[6], "lift $lift drain $drain: right side ends backwards")
             }
         }
     }

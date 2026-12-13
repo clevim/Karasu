@@ -46,6 +46,7 @@ import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.view.applyInkWordTabs
+import eu.kanade.tachiyomi.util.view.setInkTabsChosen
 import eu.kanade.tachiyomi.data.preference.PreferenceValues
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.BrowseControllerBinding
@@ -476,9 +477,13 @@ class BrowseController :
         sheet.root.outlineProvider = null
         sheet.sheetLayout.background = null
         sheet.sheetLayout.backgroundTintList = null
-        // Word tabs with the red dot, as everywhere else; no grey track or underline.
-        // The dot sits inside the pill, under its word, not below the pill's edge.
-        sheet.tabs.applyInkWordTabs(scrollable = false, dotLift = 11.dpToPx)
+        // Word tabs, no grey track or underline. Collapsed they are buttons, not a choice: a tap
+        // opens that page, whose own tabs then show which one is chosen. So both words read the
+        // same on the pill, in one face and size, and the choice (colour and the red dot inside
+        // the sheet, under its word) only comes in as the sheet opens. A word that changed face
+        // and size on a tap made the pill jump.
+        sheet.tabs.applyInkWordTabs(scrollable = false, dotLift = 11.dpToPx, plain = true)
+        sheet.tabs.setInkTabsChosen(0f)
         // Mincho runs wide: at the old size "Migração de fonte" was cut between the icons.
         sheet.toolbarTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
 
@@ -492,7 +497,7 @@ class BrowseController :
                 val x = (inkLoc[0] - inkGooLoc[0]).toFloat()
                 val y = (inkLoc[1] - inkGooLoc[1]).toFloat()
                 // Held a little higher off the bar, so the ink between them reads as a neck.
-                inkCard.apply { set(x, y + 2.dpToPx, x + tabs.width, y + tabs.height - 8.dpToPx) }
+                inkCard.apply { set(x, y + INK_TABS_TOP.dpToPx, x + tabs.width, y + tabs.height - 8.dpToPx) }
             }
             presence = { if (isBindingInitialized) 1f - inkProgress.coerceIn(0f, 1f) else 0f }
             content = listOf(sheet.tabs)
@@ -564,7 +569,12 @@ class BrowseController :
             153,
         )
         binding.bottomSheet.pager.alpha = progress * 10
-        if (isInk) updateInkSheet(progress)
+        if (isInk) {
+            updateInkSheet(progress)
+            // The choice shows only once the sheet is opening: on the pill both words are buttons.
+            binding.bottomSheet.tabs.setInkTabsChosen(progress * 2f)
+            return
+        }
         binding.bottomSheet.tabs.setSelectedTabIndicatorColor(selectedColor)
         binding.bottomSheet.tabs.setTabTextColors(
             ColorUtils.blendARGB(
@@ -1004,7 +1014,10 @@ class BrowseController :
         const val HELP_URL = "https://tachiyomi.org/docs/guides/source-migration"
 
         /** Sumi: how far in from each side the collapsed tabs pill sits, in dp. */
-        private const val INK_TABS_SIDE = 72
+        private const val INK_TABS_SIDE = 84
+
+        /** Sumi: how far below the top of the tab row the collapsed pill starts, in dp. */
+        private const val INK_TABS_TOP = 6
 
         /** Sumi: extra peek that leaves room for the tabs pill's neck, in dp. */
         private const val INK_NECK_ROOM = 10

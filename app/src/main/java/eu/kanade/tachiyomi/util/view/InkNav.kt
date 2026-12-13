@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
@@ -54,6 +55,22 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
             invalidateSelf()
         }
 
+    private var openingLine: Path? = null
+    private var openingLinePaint: Paint? = null
+
+    /**
+     * The hairline of whatever flows in through [opening], in the bar's coordinates. The seam
+     * that opens the bar's line also covers the first stretch of that hairline, which runs flat on
+     * the bar's line at each foot, so the bar draws it again over the seam: one line, one width,
+     * from the bar into the neck. Set on every frame the neck is drawn, so it always redraws.
+     */
+    fun setOpeningLine(path: Path?, paint: Paint?) {
+        if (path == null && openingLine == null) return
+        openingLine = path
+        openingLinePaint = paint
+        invalidateSelf()
+    }
+
     /**
      * Like [opening], for a sheet whose ink is rising out of the bar: its own stretch, so the
      * category pill's neck and the sheet's foot can both stand on the bar in the same frame.
@@ -99,6 +116,14 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
         sheetOpening?.let { (from, to) -> canvas.drawRect(from, y - 0.5f, to, y + stroke * 1.5f, seam) }
         val (from, to) = opening ?: return
         canvas.drawRect(from, y - 0.5f, to, y + stroke * 1.5f, seam)
+        val line = openingLine
+        val paint = openingLinePaint
+        if (line != null && paint != null) {
+            val save = canvas.save()
+            canvas.clipRect(from, y - 0.5f, to, y + stroke * 1.5f)
+            canvas.drawPath(line, paint)
+            canvas.restoreToCount(save)
+        }
     }
 
     override fun getOutline(outline: Outline) {
