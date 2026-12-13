@@ -106,16 +106,25 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
                 titleFace?.let { label.typeface = it }
                 label.setTextColor(accent)
                 label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+                // In from the cards' edge as far as the settings' group titles are (32dp from the
+                // screen's edge); at the cards' edge it stood 22px left of every other screen's.
                 (label.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
-                    lp.marginStart = 3.dpToPx
+                    lp.marginStart = 19.dpToPx
                     label.layoutParams = lp
                 }
             }
-            // The page's edge matches the other Sumi screens: cards 24dp in from the sides.
+            // The page's edge matches the other Sumi screens: cards 16dp in from the sides (the
+            // cells add 3dp of their own). 21dp put them at 24dp, 8dp in from the search fields
+            // and cards of the rest of the app.
             (statsScrollView.getChildAt(0)?.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.marginStart = 21.dpToPx
-                lp.marginEnd = 21.dpToPx
+                lp.marginStart = 13.dpToPx
+                lp.marginEnd = 13.dpToPx
                 statsScrollView.getChildAt(0).layoutParams = lp
+            }
+            // The button lines up with the cards' edge, not 3dp past it.
+            (viewDetailLayout.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.marginEnd = 3.dpToPx
+                viewDetailLayout.layoutParams = lp
             }
         }
     }

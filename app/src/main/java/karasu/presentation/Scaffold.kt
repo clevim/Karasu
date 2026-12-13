@@ -109,11 +109,11 @@ fun KarasuScaffold(
                     textFieldState = textFieldState,
                     searchResult = searchResult,
                     // Design A: the same header as the View screens (main_activity's toolbar and
-                    // big_title): a 56dp bar row, then the Mincho title in HeadlineLarge 4dp under
-                    // it, with the font padding a TextView keeps. Before, the row was 48dp, the
-                    // title HeadlineMedium 20dp under it and the arrow and title sat a few dp off
-                    // the View screens'.
-                    titleTopPadding = if (LocalInkStyle.current) 4.dp else 64.dp,
+                    // big_title): a 56dp bar row, then the Mincho title in HeadlineLarge just under
+                    // it, with the font padding a TextView keeps. Measured on the prints, 4dp
+                    // under the row put its glyphs 3dp lower than the View screens' (y 229 against
+                    // 220, baseline 300 against 291), so it is 1dp.
+                    titleTopPadding = if (LocalInkStyle.current) 1.dp else 64.dp,
                     topRowMinHeight = if (LocalInkStyle.current) 56.dp else 0.dp,
                     titleTextStyle = if (LocalInkStyle.current) {
                         MaterialTheme.typography.headlineLarge.copy(

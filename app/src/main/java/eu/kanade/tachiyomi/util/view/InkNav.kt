@@ -54,6 +54,17 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
             invalidateSelf()
         }
 
+    /**
+     * Like [opening], for a sheet whose ink is rising out of the bar: its own stretch, so the
+     * category pill's neck and the sheet's foot can both stand on the bar in the same frame.
+     */
+    var sheetOpening: Pair<Float, Float>? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidateSelf()
+        }
+
     private val radius = 32.dpToPx.toFloat()
 
     /**
@@ -83,8 +94,9 @@ class InkNavPill(context: Context, private val systemBottomInset: Int) : Drawabl
             val y = b.top.toFloat()
             canvas.drawRect(b.left + inset, y - 0.5f, b.right - inset, y + stroke * 1.5f, seam)
         }
-        val (from, to) = opening ?: return
         val y = pill.bounds.top.toFloat()
+        sheetOpening?.let { (from, to) -> canvas.drawRect(from, y - 0.5f, to, y + stroke * 1.5f, seam) }
+        val (from, to) = opening ?: return
         canvas.drawRect(from, y - 0.5f, to, y + stroke * 1.5f, seam)
     }
 

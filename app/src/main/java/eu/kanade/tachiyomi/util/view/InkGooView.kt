@@ -6,11 +6,13 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
+import androidx.core.graphics.ColorUtils
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -46,12 +48,23 @@ class InkGooView(context: Context) : View(context) {
     /** Faded in as the pill rises. */
     var content: List<View> = emptyList()
 
+    /**
+     * How much of the accent the ink takes, 0..1: a folded pill is a drop of the accent colour,
+     * so it reads on the cards behind it; it turns to the pill's own paper as it opens.
+     */
+    var accent: () -> Float = { 0f }
+
+    /** Drawn on the drop while it holds the accent, so the drop reads as the categories button. */
+    var glyph: Drawable? = null
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getResourceColor(R.attr.colorPrimaryVariant) }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.dpToPx.toFloat()
         color = context.getResourceColor(R.attr.colorOutlineVariant)
     }
+    private val paperColor = fill.color
+    private val accentColor = context.getResourceColor(R.attr.colorSecondary)
     private val fillAlpha = fill.alpha
     private val lineAlpha = line.alpha
 
@@ -220,8 +233,10 @@ class InkGooView(context: Context) : View(context) {
         val foot = neckHalf + flare
         val over = !navTop.isNaN() && xTop in (navLeft + foot)..(navRight - foot)
         if (rise >= 1f) {
-            if (attached && (!over || navLeaving || gap > detachGap || gap < 1f)) setAttached(false)
-            if (!attached && over && !navLeaving && gap in 2f..attachGap) setAttached(true)
+            // A pill sunk into the bar (gap at or under 0) is joined to it with no neck at all, so
+            // it stays attached: once it rises out of the bar its neck is there from the start.
+            if (attached && (!over || navLeaving || gap > detachGap)) setAttached(false)
+            if (!attached && over && !navLeaving && gap <= attachGap) setAttached(true)
         }
         xBottom = xTop.coerceIn(navLeft + foot, max(navLeft + foot, navRight - foot))
         top = drawn.top
@@ -248,8 +263,11 @@ class InkGooView(context: Context) : View(context) {
         super.onDraw(canvas)
         if (drawn.isEmpty) return
         val p = presence().coerceIn(0f, 1f)
+        val a = accent().coerceIn(0f, 1f)
+        fill.color = ColorUtils.blendARGB(paperColor, accentColor, a)
         fill.alpha = (fillAlpha * p).toInt()
-        line.alpha = (lineAlpha * p).toInt()
+        // A red drop needs no hairline; the paper pill does, against the paper cards.
+        line.alpha = (lineAlpha * p * (1f - a)).toInt()
 
         val r = min(drawn.height(), drawn.width()) / 2f
         shape.rewind()
@@ -257,10 +275,36 @@ class InkGooView(context: Context) : View(context) {
         lowerDrop.rewind()
 
         var opening: Pair<Float, Float>? = null
+        var merged = false
         val n = navTop
         val y0 = drawn.bottom
         val gap = n - y0
-        if (!n.isNaN() && gap > 0f && bond > 0f) {
+        if (!n.isNaN() && gap <= 0f && drawn.top < n) {
+            // Sunk into the bar (the folded drop, the pill at rest): the body stands in the bar
+            // and rises out of it through two concave feet, as one piece of ink with it.
+            val cy = drawn.top + r
+            val half = if (n >= cy) {
+                drawn.width() / 2f
+            } else {
+                val d = cy - n
+                drawn.width() / 2f - r + sqrt(max(0f, r * r - d * d))
+            }
+            val fl = min(flare, max(3.dpToPx.toFloat(), (n - drawn.top) * 0.45f))
+            val xl = drawn.centerX() - half
+            val xr = drawn.centerX() + half
+            val ext = 3.dpToPx.toFloat()
+            piece.rewind()
+            piece.moveTo(xl - fl, n + ext)
+            piece.lineTo(xl - fl, n)
+            piece.quadTo(xl, n, xl + fl * 0.15f, n - fl)
+            piece.lineTo(xr - fl * 0.15f, n - fl)
+            piece.quadTo(xr, n, xr + fl, n)
+            piece.lineTo(xr + fl, n + ext)
+            piece.close()
+            shape.op(piece, Path.Op.UNION)
+            opening = xl - fl to xr + fl
+            merged = true
+        } else if (!n.isNaN() && gap > 0f && bond > 0f) {
             // Shorter gaps leave less room for the flares; longer ones stretch the neck thinner.
             val fl = min(flare, max(4.dpToPx.toFloat(), gap * 0.8f))
             val thin = (1f - max(0f, gap - 12.dpToPx) / (detachGap * 1.15f)).coerceIn(0.32f, 1f)
@@ -287,7 +331,12 @@ class InkGooView(context: Context) : View(context) {
             }
         }
 
+        val fillSave = canvas.save()
+        // Sunk into the bar or the sheet, the body below their edge is theirs: drawn, it would lie
+        // over the sheet's own content.
+        if (merged) canvas.clipRect(0f, 0f, width.toFloat(), n + 3.dpToPx / 2f)
         canvas.drawPath(shape, fill)
+        canvas.restoreToCount(fillSave)
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, fill)
         // On a sheet, open the sheet's own top hairline under the neck, as the bar does: left
         // closed, the neck's two sides read as loose stubs standing on a line. It goes before
@@ -299,10 +348,23 @@ class InkGooView(context: Context) : View(context) {
         }
         // The hairline stops where the ink meets the bar, whose own hairline is open there.
         val save = canvas.save()
-        if (!n.isNaN()) canvas.clipRect(0f, 0f, width.toFloat(), n + 0.5f)
+        // Down to the bottom of the opening cut in the line below, so the feet's curves run on
+        // until they meet that line: stopped at n + 0.5 they ended a dp short, as two stubs.
+        if (!n.isNaN()) canvas.clipRect(0f, 0f, width.toFloat(), n + 3.dpToPx / 2f)
         canvas.drawPath(shape, line)
         if (!lowerDrop.isEmpty) canvas.drawPath(lowerDrop, line)
         canvas.restoreToCount(save)
+
+        val g = glyph
+        val bottom = if (n.isNaN()) drawn.bottom else min(drawn.bottom, n)
+        val size = 16.dpToPx
+        if (g != null && a > 0f && min(drawn.width(), bottom - drawn.top) >= size) {
+            val cx = drawn.centerX().toInt()
+            val cy = ((drawn.top + bottom) / 2f).toInt()
+            g.setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2)
+            g.alpha = (255 * p * a * a).toInt()
+            g.draw(canvas)
+        }
 
         val pill = if (onSurface) null else navPill()?.second
         if (pill != null && (opening != null || ownsOpening)) {

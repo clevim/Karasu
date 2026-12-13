@@ -176,6 +176,24 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     /** Sumi: the rising ink's outline, kept to clip the drawing by, while the sheet comes out. */
     private var revealing = false
     private val revealClip = android.graphics.Path()
+    private val revealBounds = android.graphics.RectF()
+
+    /**
+     * Sumi: while the ink rises, the bar's top hairline opens under its feet, so the ink flows
+     * out of the bar and does not stand on a line. Once it is out, [syncInk]'s join opens it.
+     */
+    private fun openBarUnderInk() {
+        val (nav, pill) = barPill() ?: return
+        if (!revealing || revealClip.isEmpty) {
+            pill.sheetOpening = null
+            return
+        }
+        revealClip.computeBounds(revealBounds, true)
+        nav.getLocationOnScreen(barLoc)
+        getLocationOnScreen(sheetLoc)
+        val shift = (sheetLoc[0] - barLoc[0]).toFloat()
+        pill.sheetOpening = revealBounds.left + shift to revealBounds.right + shift
+    }
 
     /**
      * Sumi: joins the bottom pill to the sheet as much as the sheet stands above it, and tells
@@ -211,6 +229,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     override fun onDetachedFromWindow() {
         // The bar outlives the library: give it back its round corners.
         barPill()?.second?.join = 0f
+        barPill()?.second?.sheetOpening = null
         controller?.activityBinding?.bottomNav?.background?.let { (it as? InkNavPill)?.join = 0f }
         super.onDetachedFromWindow()
     }
@@ -280,8 +299,12 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                             onShape = { shape ->
                                 revealing = shape != null
                                 if (shape != null) revealClip.set(shape) else revealClip.reset()
+                                openBarUnderInk()
                                 invalidate()
                             },
+                            hairline = true,
+                            // Its draw clips to the ink's own path, which a rectangle can't follow.
+                            clipContent = false,
                         )
                     }
                     lastState = state

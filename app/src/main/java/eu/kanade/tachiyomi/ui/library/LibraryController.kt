@@ -161,8 +161,14 @@ import karasu.util.lang.getString
 import android.R as AR
 
 /** Sumi: how far the category pill floats over the ink it joins (the bar, or the risen sheet). */
-private const val INK_HOPPER_GAP_DP = 2
-private const val HOPPER_DROP_DP = 30
+// Sumi: how far the category pill sinks into the bar (or the sheet's ink), so the two are one
+// piece of ink with no strip of the cards between them.
+private const val INK_HOPPER_SINK_DP = 4
+private const val HOPPER_DROP_DP = 34
+
+// Sumi: how far in from the pill's own end the drop stands, so it sits on the bar's straight top
+// and not on its rounded corner, and is under the bar for its neck when it is stretched.
+private const val HOPPER_DROP_INSET_DP = 24
 private const val HOPPER_UNFOLD_MS = 560L
 private const val HOPPER_FOLD_MS = 420L
 
@@ -899,9 +905,14 @@ open class LibraryController(
                 if (!isBindingInitialized || !binding.categoryHopperFrame.isVisible) {
                     0f
                 } else {
-                    binding.categoryHopperFrame.alpha
+                    val card = binding.roundedCategoryHopper.root
+                    binding.categoryHopperFrame.alpha * if (card.isVisible) card.alpha else 0f
                 }
             }
+            accent = { hopperAccent }
+            glyph = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_label_outline_24dp)
+                ?.mutate()
+                ?.apply { setTint(context.getResourceColor(R.attr.colorOnSecondary)) }
             // The fold below owns the content's alpha: the rise would show the arrows on the drop.
             content = emptyList()
             surface = surface@{
@@ -958,6 +969,12 @@ open class LibraryController(
         private set
     private var foldAnimator: android.animation.ValueAnimator? = null
 
+    /** Which way the fold is going, since closing has a shape of its own and not opening run back. */
+    private var hopperFolding = false
+
+    /** 1 while the pill is the red drop, 0 once it has spread into the paper pill. */
+    private var hopperAccent = 1f
+
     fun unfoldInkHopper() = animateHopperFold(false)
 
     fun foldInkHopper() = animateHopperFold(true)
@@ -965,6 +982,8 @@ open class LibraryController(
     private fun animateHopperFold(fold: Boolean) {
         if (!inkFoldEnabled || !isBindingInitialized || hopperFolded == fold) return
         hopperFolded = fold
+        // Turned around halfway, it runs the same shape back, so it never jumps between the two.
+        if (hopperFold <= 0f || hopperFold >= 1f) hopperFolding = fold
         foldAnimator?.cancel()
         val to = if (fold) 1f else 0f
         foldAnimator = android.animation.ValueAnimator.ofFloat(hopperFold, to).apply {
@@ -975,6 +994,7 @@ open class LibraryController(
             start()
         }
         updateHopperFoldAccessibility()
+        syncInkDropVisibility()
     }
 
     private fun updateHopperFoldAccessibility() {
@@ -991,7 +1011,14 @@ open class LibraryController(
         }
     }
 
-    /** [fold] 0 is the open pill, 1 the drop on the bar. */
+    /**
+     * [fold] 0 is the open pill, 1 the drop on the bar.
+     *
+     * Opening is the pill's own rise: the drop wells up to the pill's height, then spreads into
+     * it. Closing is not that run backwards, which stood still for a fifth of a second before
+     * anything moved: it draws in sideways at once, and only then settles down into the drop.
+     * The arrows are kept at their own size, the ink uncovering them as it spreads.
+     */
     fun applyHopperFold(fold: Float) {
         if (!inkFoldEnabled || !isBindingInitialized) return
         hopperFold = fold.coerceIn(0f, 1f)
@@ -1001,17 +1028,30 @@ open class LibraryController(
         val h0 = card.height.toFloat()
         if (w0 <= 0f || h0 <= 0f) return
         val drop = min(HOPPER_DROP_DP.dpToPx.toFloat(), h0)
-        // The drop stands at the pill's own end: under its first arrow at the left, its last at
-        // the right, in the middle when the pill is centred.
+        val inset = HOPPER_DROP_INSET_DP.dpToPx.toFloat()
+        // The drop stands toward the pill's own end, under its first arrow at the left, its last
+        // at the right, in the middle when the pill is centred.
         val dropX = when (hopperGravity) {
-            0 -> h0 / 2f
-            2 -> w0 - h0 / 2f
+            0 -> min(w0 / 2f, h0 / 2f + inset)
+            2 -> max(w0 / 2f, w0 - h0 / 2f - inset)
             else -> w0 / 2f
         }
         val t = 1f - hopperFold
-        val up = 1f - (1f - (t / 0.55f).coerceIn(0f, 1f)).let { it * it * it }
-        val outT = ((t - 0.3f) / 0.7f).coerceIn(0f, 1f)
-        val out = outT * outT * (3f - 2f * outT)
+        val up: Float
+        val out: Float
+        val shown: Float
+        if (hopperFolding) {
+            val s = hopperFold
+            // Narrows from the first frame, then sinks into the drop over the second half.
+            out = 1f - easeOutCubic((s / 0.6f).coerceIn(0f, 1f))
+            up = 1f - easeInOutCubic(((s - 0.35f) / 0.65f).coerceIn(0f, 1f))
+            shown = 1f - (s / 0.25f).coerceIn(0f, 1f)
+        } else {
+            up = easeOutCubic((t / 0.55f).coerceIn(0f, 1f))
+            out = easeInOutCubic(((t - 0.3f) / 0.7f).coerceIn(0f, 1f))
+            shown = ((t - 0.4f) / 0.3f).coerceIn(0f, 1f)
+        }
+        hopperAccent = 1f - out
         val h = drop + (h0 - drop) * up
         val dropW = drop + (h0 - drop) * up
         val w = dropW + (w0 - dropW) * out
@@ -1021,17 +1061,54 @@ open class LibraryController(
         card.scaleX = w / w0
         card.scaleY = h / h0
         card.translationX = cx - w / 2f
-        // The bottom stays put, just over the bar, so the drop's neck to the bar never stretches.
+        // The bottom stays put, sunk in the bar, so the drop stands in it and never leaves it.
         card.translationY = h0 - h
-        // The arrows come in once the ink is nearly spread, scaled evenly to fit it, never
-        // squeezed sideways.
-        content.alpha = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        // Held at their own size: the card's outline clips them, so the spreading ink uncovers
+        // them from the middle out, with nothing squeezed or sliding.
+        content.alpha = shown
         content.pivotX = content.width / 2f
         content.pivotY = content.height / 2f
-        content.scaleX = 1f
-        content.scaleY = (w / w0) / (h / h0)
+        content.scaleX = 1f / card.scaleX
+        content.scaleY = 1f / card.scaleY
         inkGoo?.invalidate()
     }
+
+    private fun easeOutCubic(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+
+    private fun easeInOutCubic(x: Float): Float {
+        if (x < 0.5f) return 4f * x * x * x
+        val y = -2f * x + 2f
+        return 1f - y * y * y / 2f
+    }
+
+    /**
+     * Sumi: with the filter sheet out the folded drop has nothing to stand on (its bar is under
+     * the sheet), and over the covers it read as an empty bubble: it fades away until the sheet
+     * is back. An open pill stays and rides on the sheet's ink.
+     */
+    private fun syncInkDropVisibility() {
+        if (!inkFoldEnabled || !isBindingInitialized) return
+        val card = binding.roundedCategoryHopper.root
+        val show = !(hopperFolded && hopperSheetOut)
+        val target = if (show) 1f else 0f
+        if (inkDropTarget == target) return
+        val settled = inkDropTarget == null && card.alpha == target && card.isVisible == show
+        inkDropTarget = target
+        if (settled) return
+        if (show) card.isVisible = true
+        card.animate().cancel()
+        card.animate()
+            .alpha(target)
+            .setDuration(160)
+            .setUpdateListener { inkGoo?.invalidate() }
+            .withEndAction {
+                if (!show) card.isInvisible = true
+                inkGoo?.invalidate()
+            }
+            .start()
+    }
+
+    private var inkDropTarget: Float? = null
 
     @SuppressLint("RtlHardcoded", "ClickableViewAccessibility")
     private fun setUpHopper() {
@@ -1095,7 +1172,9 @@ open class LibraryController(
         }
 
         val gravityPref = if (!hasMovedHopper) {
-            Random.nextInt(0..2)
+            // Sumi: the drop stands at the right end, by the thumb, until it is moved: a random
+            // end put it somewhere else on every visit.
+            if (binding.root.context.isInkStyle()) 2 else Random.nextInt(0..2)
         } else {
             preferences.hopperGravity().get()
         }
@@ -1186,11 +1265,12 @@ open class LibraryController(
         // It only ever goes up with the ink: until the ink passes it, it stays where it was, so it
         // never drops for a frame when the sheet starts.
         val lowestY = listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y
-        // Sumi: the bar's pill is drawn inset from the bar's top; rest the category pill just
-        // over it, so they join with two small curves and no stalk across the cards behind.
+        // Sumi: the bar's pill is drawn inset from the bar's top; the category pill sinks a little
+        // into it, so the two are one piece of ink: a gap left a strip of the cards' titles
+        // between them, cut through by the neck.
         val navPill = bottomNav?.background as? InkNavPill
         val inkRest = if (navPill != null && lowestY == bottomNav?.y) {
-            (navPill.pillTop - INK_HOPPER_GAP_DP.dpToPx).toFloat()
+            (navPill.pillTop + INK_HOPPER_SINK_DP.dpToPx).toFloat()
         } else {
             0f
         }
@@ -1210,11 +1290,14 @@ open class LibraryController(
         if (!ink || (sheetIn && inkSurface == null)) hopperRestWhileSheetOut = restY
         val base = if (ink) hopperRestWhileSheetOut ?: restY else restY
         binding.categoryHopperFrame.y = if (inkSurface != null) {
-            min(base, inkSurface.top - binding.categoryHopperFrame.height - INK_HOPPER_GAP_DP.dpToPx)
+            // Sunk into the sheet's ink as into the bar, so the pill does not jump when the
+            // sheet's ink takes over from the bar.
+            min(base, inkSurface.top - binding.categoryHopperFrame.height + INK_HOPPER_SINK_DP.dpToPx)
         } else {
             base
         }
         hopperSheetOut = ink && !sheetIn
+        syncInkDropVisibility()
         if (!hopperSheetOut) hopperShownWhileSheetIn = binding.categoryHopperFrame.y
         clampHopperWhileSheetOut()
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {
@@ -1464,6 +1547,7 @@ open class LibraryController(
         if (changeType.isEnter && inkGoo != null) {
             foldAnimator?.cancel()
             hopperFolded = true
+            hopperFolding = true
             applyHopperFold(1f)
             updateHopperFoldAccessibility()
             inkGoo?.rise()

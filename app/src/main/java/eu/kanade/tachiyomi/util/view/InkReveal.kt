@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.util.view
 
 import android.animation.ValueAnimator
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -11,6 +13,7 @@ import android.view.Window
 import android.view.animation.LinearInterpolator
 import androidx.core.animation.doOnEnd
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -28,6 +31,8 @@ import kotlin.math.sin
  * first and the ink flows back. The clip is removed at the end, so nothing changes at rest.
  */
 object InkReveal {
+
+    private val FOOT = 12.dpToPx.toFloat()
 
     private const val OPEN_MS = 640L
     private const val CLOSE_MS = 380L
@@ -49,17 +54,33 @@ object InkReveal {
         base: (() -> Float?)? = null,
         onInkTop: ((Float) -> Unit)? = null,
         onShape: ((Path?) -> Unit)? = null,
+        hairline: Boolean = false,
+        clipContent: Boolean = true,
     ) {
         val radius = 28.dpToPx.toFloat()
         val lead = 44.dpToPx.toFloat()
+        var strokeBottom = Float.MAX_VALUE
         animate(sheet, content, window, opening, {
             onInkTop?.invoke(0f)
             onShape?.invoke(null)
             onEnd()
-        }) { w, h, p, path, rect ->
+        }, strokeLimit = { strokeBottom }, hairline = hairline, clipToInk = clipContent) { w, h, p, path, rect ->
             val grow = if (opening) spring(p) else ease(p)
             val width = w * (0.58f + 0.42f * ease(p))
-            val b = base?.invoke()?.coerceIn(0f, h) ?: h
+            val rawBase = base?.invoke()
+            if (h < 1f) {
+                // Still below the screen (the first call comes before the sheet has moved): no ink
+                // yet, and its top is where it will start, the bar's top. Reported as 0 it told
+                // the sheet its ink already stood at its top, and the category pill jumped up to
+                // it for a frame.
+                onInkTop?.invoke(rawBase ?: 0f)
+                path.reset()
+                rect.setEmpty()
+                onShape?.invoke(path)
+                return@animate radius
+            }
+            val b = rawBase?.coerceIn(0f, h) ?: h
+            strokeBottom = b
             // The spring may overshoot; the ink never leaves the sheet, or its corners go square.
             val height = min(b, (b + radius) * grow)
             val top = b - height
@@ -68,7 +89,9 @@ object InkReveal {
             val bulge = min(lead, b * 0.3f) * sin(PI * min(1f, p * 1.15f)).toFloat()
             val left = (w - width) / 2f
             val right = left + width
-            rect.set(left, max(0f, top), right, h)
+            // The ink's sides stand lower than its middle (the bulge): the rectangle is the one
+            // inside the ink, so the content clipped to it never shows above the ink's edge.
+            rect.set(left, max(0f, top + bulge), right, h)
             path.reset()
             if (height < 2f || width < 2f) {
                 onShape?.invoke(path)
@@ -79,7 +102,16 @@ object InkReveal {
                 val u = (x - w / 2f) / (width / 2f)
                 return min(b, top + bulge * u * u)
             }
-            path.moveTo(left, h)
+            // Where the ink stands on its base it spreads into two small concave feet, as the
+            // category pill's neck meets the bar, so it never stands on it with square corners.
+            val foot = if (base != null) min(FOOT, max(0f, b - (edge(left) + r))) else 0f
+            if (foot > 0f) {
+                path.moveTo(left - foot, h)
+                path.lineTo(left - foot, b)
+                path.quadTo(left, b, left, b - foot)
+            } else {
+                path.moveTo(left, h)
+            }
             path.lineTo(left, edge(left) + r)
             path.quadTo(left, edge(left), left + r, edge(left + r))
             var x = left + r
@@ -89,7 +121,13 @@ object InkReveal {
                 path.lineTo(x, edge(x))
             }
             path.quadTo(right, edge(right), right, edge(right) + r)
-            path.lineTo(right, h)
+            if (foot > 0f) {
+                path.lineTo(right, b - foot)
+                path.quadTo(right, b, right + foot, b)
+                path.lineTo(right + foot, h)
+            } else {
+                path.lineTo(right, h)
+            }
             path.close()
             onShape?.invoke(path)
             radius
@@ -161,7 +199,7 @@ object InkReveal {
         val radius = 20.dpToPx.toFloat()
         val seed = 40.dpToPx.toFloat()
         val rtl = card.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        animate(card, content, null, true, {}) { w, h, p, path, rect ->
+        animate(card, content, null, true, {}, hairline = true) { w, h, p, path, rect ->
             // The width leads and the height follows, so the ink runs down from the corner.
             // Never wider or taller than the card: past its edge the round corners would be cut square.
             val ww = min(w, seed + (w - seed) * spring(p))
@@ -188,10 +226,32 @@ object InkReveal {
         window: Window?,
         opening: Boolean,
         onEnd: () -> Unit,
+        strokeLimit: (() -> Float)? = null,
+        hairline: Boolean = false,
+        clipToInk: Boolean = true,
         shape: (w: Float, h: Float, p: Float, path: Path, rect: RectF) -> Float,
     ) {
         val path = Path()
         val rect = RectF()
+        // The hairline follows the ink's moving edge. The card's own hairline belongs to its
+        // final shape, so under the reveal only pieces of it showed (an arc, then a bottom line,
+        // then the sides) and the edge that moves had none. Drawn twice as wide inside a clip to
+        // the ink, the same 1dp shows whether or not the renderer applies the outline clip.
+        val edgeLine = if (hairline) HairlineOverlay(view, path, strokeLimit) else null
+        edgeLine?.let {
+            it.setBounds(0, 0, view.width, view.height)
+            view.overlay.add(it)
+        }
+        // While the ink grows the background's own hairline is hidden: it traces the final card,
+        // and the reveal showed loose pieces of it (an arc, a bottom line, one side). A copy
+        // without it stands in until the end, when the card's own drawable comes back.
+        val ownBackground = view.background
+        if (hairline && ownBackground is GradientDrawable) {
+            (ownBackground.constantState?.newDrawable(view.resources)?.mutate() as? GradientDrawable)?.let {
+                it.setStroke(0, Color.TRANSPARENT)
+                view.background = it
+            }
+        }
         var progress = if (opening) 0f else 1f
         val oldProvider = view.outlineProvider
         val oldClip = view.clipToOutline
@@ -203,7 +263,10 @@ object InkReveal {
         }
         // The content is clipped to the ink as well: where the outline clip is not applied
         // (a software layer), a line of text could show beside the ink before it got there.
-        val clipContent = content != null && content.parent === view
+        // A view that clips its own drawing to the ink's path (the library's filter sheet) passes
+        // clipToInk false: this rectangle, the one inside the round ink, cut its icons in half
+        // where the ink already covered them.
+        val clipContent = clipToInk && content != null && content.parent === view
         val clipPath = Path()
         val clipRect = RectF()
         val clipBounds = android.graphics.Rect()
@@ -251,8 +314,12 @@ object InkReveal {
                 clipContentToInk()
                 window?.setDimAmount(dim * ease(min(1f, progress * 1.4f)))
                 view.invalidateOutline()
+                edgeLine?.setBounds(0, 0, view.width, view.height)
+                edgeLine?.invalidateSelf()
             }
             doOnEnd {
+                edgeLine?.let { view.overlay.remove(it) }
+                if (view.background !== ownBackground && hairline) view.background = ownBackground
                 view.outlineProvider = oldProvider
                 view.clipToOutline = oldClip
                 view.invalidateOutline()
@@ -295,5 +362,41 @@ object InkReveal {
         if (p <= 0f) return 0f
         if (p >= 1f) return 1f
         return 1f - exp(-5.2f * p) * cos(9.5f * p)
+    }
+
+    /** The hairline along the ink's current edge, drawn over the view while it is revealed. */
+    private class HairlineOverlay(
+        private val view: View,
+        private val path: Path,
+        private val limit: (() -> Float)?,
+    ) : android.graphics.drawable.Drawable() {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = 2.dpToPx.toFloat()
+            color = view.context.getResourceColor(eu.kanade.tachiyomi.R.attr.colorOutlineVariant)
+        }
+
+        override fun draw(canvas: android.graphics.Canvas) {
+            if (path.isEmpty) return
+            val save = canvas.save()
+            canvas.clipPath(path)
+            // Not below the ink's base (inside the bar), where its sides are hidden by the bar.
+            limit?.invoke()?.takeIf { it < Float.MAX_VALUE }?.let {
+                canvas.clipRect(0f, 0f, view.width.toFloat(), it + 0.5f)
+            }
+            canvas.drawPath(path, paint)
+            canvas.restoreToCount(save)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            paint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {
+            paint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 }
