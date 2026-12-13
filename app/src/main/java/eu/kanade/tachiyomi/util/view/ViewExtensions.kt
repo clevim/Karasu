@@ -436,7 +436,7 @@ inline fun View.popupMenu(
         true
     }
 
-    popup.showInk(this)
+    popup.showInk(this, showIcons = selectedItemId != null)
     return popup
 }
 

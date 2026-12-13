@@ -87,7 +87,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
                 popup = makeSettingsPopup()
                 setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
                 setOnClickListener {
-                    popup?.showInk(this, Gravity.END)
+                    popup?.showInk(this, Gravity.END, showIcons = true)
                 }
             }
         }
@@ -118,7 +118,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
             popup = makeSettingsPopup()
             setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
             setOnClickListener {
-                popup?.showInk(this, Gravity.END)
+                popup?.showInk(this, Gravity.END, showIcons = true)
             }
         }
 
@@ -208,7 +208,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         popup = makeSettingsPopup()
         setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.showInk(this, Gravity.END)
+            popup?.showInk(this, Gravity.END, showIcons = true)
         }
     }
 
@@ -249,7 +249,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         popup = makeSettingsPopup(pref, prefOffset, block)
         setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.showInk(this, Gravity.END)
+            popup?.showInk(this, Gravity.END, showIcons = true)
         }
     }
 
@@ -259,7 +259,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         val popup = makeSettingsPopup(pref, block)
         setOnTouchListener(if (context.isInkStyle()) null else popup.dragToOpenListener)
         setOnClickListener {
-            popup.showInk(this, Gravity.END)
+            popup.showInk(this, Gravity.END, showIcons = true)
         }
     }
 
@@ -277,7 +277,7 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
         popup = makeSettingsPopup(pref, intValues, block)
         setOnTouchListener(if (context.isInkStyle()) null else popup?.dragToOpenListener)
         setOnClickListener {
-            popup?.showInk(this, Gravity.END)
+            popup?.showInk(this, Gravity.END, showIcons = true)
         }
     }
 

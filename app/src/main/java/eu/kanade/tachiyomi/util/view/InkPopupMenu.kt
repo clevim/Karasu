@@ -16,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.view.menu.MenuBuilder
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
@@ -44,11 +43,11 @@ object InkPopupMenu {
         anchor: View,
         menu: Menu,
         gravity: Int = Gravity.NO_GRAVITY,
+        showIcons: Boolean = false,
         include: (MenuItem) -> Boolean = { true },
     ): PopupWindow? {
         val context = anchor.context
         if (!anchor.isAttachedToWindow) return null
-        val showIcons = (menu as? MenuBuilder)?.optionalIconsVisible == true
 
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -176,19 +175,22 @@ object InkPopupMenu {
     }
 }
 
-/** Sumi: this PopupMenu as an ink card; outside Sumi the usual popup. */
-fun androidx.appcompat.widget.PopupMenu.showInk(anchor: View, gravity: Int = Gravity.NO_GRAVITY) {
+/**
+ * Sumi: this PopupMenu as an ink card; outside Sumi the usual popup. [showIcons] for menus that
+ * turned on their optional icons (a check beside the chosen entry).
+ */
+fun androidx.appcompat.widget.PopupMenu.showInk(anchor: View, gravity: Int = Gravity.NO_GRAVITY, showIcons: Boolean = false) {
     if (anchor.context.isInkStyle()) {
-        if (InkPopupMenu.show(anchor, menu, gravity) == null) show()
+        if (InkPopupMenu.show(anchor, menu, gravity, showIcons) == null) show()
     } else {
         show()
     }
 }
 
 /** Sumi: this framework PopupMenu as an ink card; outside Sumi the usual popup. */
-fun android.widget.PopupMenu.showInk(anchor: View, gravity: Int = Gravity.NO_GRAVITY) {
+fun android.widget.PopupMenu.showInk(anchor: View, gravity: Int = Gravity.NO_GRAVITY, showIcons: Boolean = false) {
     if (anchor.context.isInkStyle()) {
-        if (InkPopupMenu.show(anchor, menu, gravity) == null) show()
+        if (InkPopupMenu.show(anchor, menu, gravity, showIcons) == null) show()
     } else {
         show()
     }
