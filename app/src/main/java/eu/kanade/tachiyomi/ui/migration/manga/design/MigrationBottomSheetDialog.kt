@@ -3,18 +3,14 @@ package eu.kanade.tachiyomi.ui.migration.manga.design
 import android.app.Activity
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
 import com.bluelinelabs.conductor.Controller
-import eu.kanade.tachiyomi.R
 import karasu.i18n.MR
 import karasu.util.lang.getString
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.MigrationBottomSheetBinding
 import eu.kanade.tachiyomi.ui.migration.MigrationFlags
@@ -39,11 +35,9 @@ class MigrationBottomSheetDialog(
         // The landscape reshuffle went with the option rows it was moving around; what is left
         // is the flag grid and one switch, which fit either orientation as they are.
         setBottomEdge(binding.skipStep, activity)
-        val contentView = binding.root
-        (contentView.parent as View).background = ContextCompat.getDrawable(context, R.drawable.bg_sheet_gradient)
-        contentView.post {
-            (contentView.parent as View).background = ContextCompat.getDrawable(context, R.drawable.bg_sheet_gradient)
-        }
+        // Round 17: the sheet's frame keeps the theme's own (transparent) background, like the
+        // other sheets. A gradient set on it here drew a box behind the panel, and the ink opening,
+        // which grows in the frame's outline, showed that box rather than the panel.
     }
 
     /**

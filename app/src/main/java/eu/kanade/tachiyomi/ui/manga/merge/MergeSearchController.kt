@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.manga.merge
 
 import android.os.Bundle
+import android.view.MenuItem
 import androidx.core.os.bundleOf
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
@@ -52,6 +53,17 @@ class MergeSearchController(
         excludedSources = args.getLongArray(EXCLUDED)?.toSet().orEmpty(),
         fallbackQueries = args.getStringArray(ALIASES)?.toList().orEmpty(),
     )
+
+    /**
+     * Closing the search field leaves the merge search, in either activity: it always sits over
+     * the series page it merges into. The global search, opened on its own in the search
+     * activity, sends back on through the dispatcher instead, in the middle of the back that
+     * closed the field; here that left the back gesture's slid pages where they were (round 17).
+     * Only while it is still on top: closed because it was already leaving, it pops nothing else.
+     */
+    override fun onActionViewCollapse(item: MenuItem?) {
+        if (router.backstack.lastOrNull()?.controller === this) router.popCurrentController()
+    }
 
     override fun onMangaClick(manga: Manga) {
         val target = targetController as? MangaDetailsController ?: return

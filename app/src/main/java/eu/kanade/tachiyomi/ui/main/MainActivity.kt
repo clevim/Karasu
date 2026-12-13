@@ -332,7 +332,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 }
                 lastX = 0f
                 lastY = 0f
+                // The page the gesture slid aside, if it slid one.
+                val slid = if (controllerHandlesBackPress) router.backstack.lastOrNull()?.controller else null
                 backCallback()
+                slid?.let { putBackIfStayed(it) }
             }
 
             override fun handleOnBackStarted(backEvent: BackEventCompat) {
@@ -789,6 +792,33 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     }
             }
         }
+    }
+
+    /**
+     * Round 17. The back gesture slides the page aside and fades the one under it in while the
+     * finger moves, before anything knows what letting go will do. Letting go does not always
+     * leave the page: it may first close the search field, the keyboard or a selection. Nothing
+     * then put the two pages back, and they stayed half faded over each other (seen merging a
+     * source from a series page: back closed the merge search's field and the pages froze
+     * mid-way). So if, a moment after letting go, the same page is still on top and still slid,
+     * it slides back into place and the page under it fades out again.
+     */
+    private fun putBackIfStayed(slid: Controller) {
+        binding.root.postDelayed(
+            {
+                if (isFinishing || isDestroyed) return@postDelayed
+                val view = slid.view ?: return@postDelayed
+                if (router.backstack.lastOrNull()?.controller !== slid) return@postDelayed
+                if (view.x == 0f && view.alpha == 1f) return@postDelayed
+                val under = router.backstack.getOrNull(router.backstackSize - 2)?.controller?.view
+                under?.animate()?.alpha(0f)?.setDuration(150)?.start()
+                binding.backShadow.animate().alpha(0f).setDuration(150).start()
+                view.animate().x(0f).alpha(1f).setDuration(150)
+                    .withEndAction { (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled() }
+                    .start()
+            },
+            100,
+        )
     }
 
     fun reEnableBackPressedCallBack() {

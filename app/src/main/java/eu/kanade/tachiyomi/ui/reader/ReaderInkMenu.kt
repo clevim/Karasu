@@ -158,8 +158,18 @@ class ReaderInkMenu(
         // Design A closes the reader with an X, not a back arrow; it still goes where back went.
         toolbar.navigationIcon = round(icon(R.drawable.ic_close_24dp, ink, 20))
         toolbar.navigationContentDescription = context.getString(MR.strings.close)
-        toolbar.addView(titlePill, Toolbar.LayoutParams(Toolbar.LayoutParams.WRAP_CONTENT, Toolbar.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // The disc first: Toolbar measures its own views in the order they were added, each one with
+        // the room the ones before it took. With the pill first, it was measured as if the disc
+        // were not there, so a long title ran under the bookmark disc.
         toolbar.addView(bookmarkButton, Toolbar.LayoutParams(44.dpToPx, 44.dpToPx, Gravity.END or Gravity.CENTER_VERTICAL))
+        toolbar.addView(
+            titlePill,
+            Toolbar.LayoutParams(Toolbar.LayoutParams.WRAP_CONTENT, Toolbar.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+                // The same gap on both sides, so the pill never touches the close or the bookmark disc.
+                marginStart = 8.dpToPx
+                marginEnd = 8.dpToPx
+            },
+        )
 
         // The chips sit right above the bottom pill, and come and go with it.
         binding.navLayout.addView(
