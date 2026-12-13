@@ -142,6 +142,7 @@ import eu.kanade.tachiyomi.widget.EmptyView
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.random.nextInt
@@ -1035,14 +1036,17 @@ open class LibraryController(
         }
         // Sumi: with the sheet out of the bar, the category pill rides on its ink, whole, a
         // little above it, so its neck joins it to the sheet.
+        // It only ever goes up with the ink: until the ink passes it, it stays where it was, so it
+        // never drops for a frame when the sheet starts.
+        val restY = -binding.categoryHopperFrame.height +
+            (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
+            hopperOffset +
+            binding.libraryGridRecycler.recycler.translationY
         val inkSurface = binding.filterBottomSheet.filterBottomSheet.inkSurface()
         binding.categoryHopperFrame.y = if (inkSurface != null) {
-            inkSurface.top - binding.categoryHopperFrame.height - 12.dpToPx
+            min(restY, inkSurface.top - binding.categoryHopperFrame.height - 12.dpToPx)
         } else {
-            -binding.categoryHopperFrame.height +
-                (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
-                hopperOffset +
-                binding.libraryGridRecycler.recycler.translationY
+            restY
         }
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {
             binding.jumperCategoryText.translationY =

@@ -138,7 +138,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
 
     private fun handleStatusDistribution() {
         binding.mangaStatsStatusLayout.isVisible = true
-        val statusMap = StatsHelper.STATUS_COLOR_MAP
+        val statusMap = StatsHelper.statusColorMap(activity!!.isInkStyle())
         val pieEntries = ArrayList<PieEntry>()
 
         val mangaStatusDistributionList = statusMap.mapNotNull { (status, color) ->
@@ -176,7 +176,7 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
 
     private fun handleScoreDistribution() {
         binding.mangaStatsScoreLayout.isVisible = true
-        val scoreMap = StatsHelper.SCORE_COLOR_MAP
+        val scoreMap = StatsHelper.scoreColorMap(activity!!.isInkStyle())
         val userScoreList = scoresList.groupingBy { it.roundToInt().coerceIn(1..10) }
             .eachCount().toSortedMap()
 

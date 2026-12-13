@@ -253,6 +253,8 @@ class ThemePreference @JvmOverloads constructor(context: Context, attrs: Attribu
                 val bottomBar = themeContext.getResourceColor(R.attr.colorPrimaryVariant)
                 val inactiveTab = themeContext.getResourceColor(R.attr.tabBarIconInactive)
                 val activeTab = themeContext.getResourceColor(R.attr.tabBarIconColor)
+                // The preview's colours stay inside the card's round corners.
+                binding.themeCardView.clipToOutline = true
                 binding.themeToolbar.setBackgroundColor(appBar)
                 binding.themeAppBarText.imageTintList = ColorStateList.valueOf(appBarText)
                 binding.themeHeroImage.imageTintList = ColorStateList.valueOf(primaryText)

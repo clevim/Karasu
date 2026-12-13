@@ -70,6 +70,9 @@ object InkPopupMenu {
             elevation = 6f.dpToPx
         }
 
+        // Set once the card is placed; a submenu opens from the same edge.
+        var opensUpward = false
+
         fun fill(items: Menu) {
             list.removeAllViews()
             for (i in 0 until items.size()) {
@@ -85,7 +88,7 @@ object InkPopupMenu {
                                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                             )
                             window.update(window.width, min(card.measuredHeight, window.height))
-                            card.doOnPreDraw { InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = window.isAboveAnchor) }
+                            card.doOnPreDraw { InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = opensUpward || window.isAboveAnchor) }
                         } else {
                             window.dismiss()
                             items.performIdentifierAction(item.itemId, 0)
@@ -108,12 +111,40 @@ object InkPopupMenu {
         window.height = min(card.measuredHeight, (screenH * 0.7f).toInt())
 
         val dropGravity = if (gravity.isEnd()) Gravity.END else Gravity.START
-        // Over the button, like the main menu, so the ink seems to come out of it.
-        window.showAsDropDown(anchor, 0, -anchor.height, dropGravity)
+        // Over the button, like the main menu, so the ink seems to come out of it. Near the
+        // bottom (where the bottom bar or the system bar would cover it) it opens upward, its
+        // bottom edge on the button's.
+        val up = opensUp(anchor, window.height)
+        opensUpward = up
+        window.showAsDropDown(anchor, 0, if (up) -window.height else -anchor.height, dropGravity)
         card.doOnPreDraw {
-            InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = window.isAboveAnchor)
+            InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = up || window.isAboveAnchor)
         }
         return window
+    }
+
+    /**
+     * True when a card [height] tall, laid from the top of [anchor], would run under the bottom
+     * bar (when it shows) or the system bar, and there is more room above the button.
+     */
+    private fun opensUp(anchor: View, height: Int): Boolean {
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val root = anchor.rootView
+        val rootLoc = IntArray(2)
+        root.getLocationOnScreen(rootLoc)
+        var floor = rootLoc[1] + root.height -
+            (androidx.core.view.ViewCompat.getRootWindowInsets(anchor)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())?.bottom ?: 0)
+        val nav = root.findViewById<View>(R.id.bottom_nav)
+        if (nav != null && nav.isShown && nav.height > 0) {
+            val navLoc = IntArray(2)
+            nav.getLocationOnScreen(navLoc)
+            floor = min(floor, navLoc[1])
+        }
+        val below = floor - loc[1]
+        val above = loc[1] + anchor.height - rootLoc[1]
+        return height > below && above > below
     }
 
     private fun Int.isEnd(): Boolean {

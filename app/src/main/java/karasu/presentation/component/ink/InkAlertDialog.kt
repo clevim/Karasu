@@ -135,7 +135,14 @@ fun InkAlertDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            dismissButton?.invoke()
+                            // The way out in a quiet grey, the answer in the accent, so an action
+                            // like Remove never looks the same as Cancel.
+                            if (dismissButton != null) {
+                                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = quiet)) {
+                                    CompositionLocalProvider(LocalContentColor provides quiet) { dismissButton() }
+                                }
+                            }
                             confirmButton()
                         }
                     }
@@ -164,7 +171,7 @@ private class InkDialogShape(private val p: Float) : Shape {
 }
 
 private fun contentAlpha(p: Float): Float {
-    val t = ((p - 0.72f) / 0.28f).coerceIn(0f, 1f)
+    val t = ((p - 0.36f) / 0.3f).coerceIn(0f, 1f)
     return t * t * (3 - 2 * t)
 }
 

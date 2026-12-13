@@ -69,6 +69,58 @@ object StatsHelper {
         Color.parseColor("#56e28a"),
     )
 
+    /**
+     * Sumi: the charts in the theme's own pigments (vermilion, rust, ochre, ink, stone, paper)
+     * instead of the bright rainbow, which read as another app.
+     */
+    private val SUMI_COLOR_LIST = arrayListOf(
+        Color.parseColor("#D23A45"),
+        Color.parseColor("#9A9184"),
+        Color.parseColor("#C08A4A"),
+        Color.parseColor("#8E1F30"),
+        Color.parseColor("#E0A3A8"),
+        Color.parseColor("#5A544C"),
+        Color.parseColor("#CFC6B6"),
+        Color.parseColor("#B8243A"),
+        Color.parseColor("#7A6A58"),
+        Color.parseColor("#E2B98A"),
+        Color.parseColor("#A8505A"),
+        Color.parseColor("#3E3A35"),
+    )
+
+    private val SUMI_STATUS_COLOR_MAP = hashMapOf(
+        Pair(SManga.ONGOING, SUMI_COLOR_LIST[0]),
+        Pair(SManga.COMPLETED, SUMI_COLOR_LIST[1]),
+        Pair(SManga.LICENSED, SUMI_COLOR_LIST[2]),
+        Pair(SManga.PUBLISHING_FINISHED, SUMI_COLOR_LIST[3]),
+        Pair(SManga.CANCELLED, SUMI_COLOR_LIST[4]),
+        Pair(SManga.ON_HIATUS, SUMI_COLOR_LIST[5]),
+        Pair(SManga.UNKNOWN, SUMI_COLOR_LIST[6]),
+    )
+
+    /** Sumi: scores run from ink grey (1) to vermilion (10). */
+    private val SUMI_SCORE_COLOR_LIST = arrayListOf(
+        Color.parseColor("#5A544C"),
+        Color.parseColor("#6C645A"),
+        Color.parseColor("#7F7467"),
+        Color.parseColor("#93786A"),
+        Color.parseColor("#A6706A"),
+        Color.parseColor("#B76465"),
+        Color.parseColor("#C5555C"),
+        Color.parseColor("#D24852"),
+        Color.parseColor("#DD3D4A"),
+        Color.parseColor("#E83548"),
+    )
+
+    fun statusColorMap(ink: Boolean): Map<Int, Int> = if (ink) SUMI_STATUS_COLOR_MAP else STATUS_COLOR_MAP
+
+    fun scoreColorList(ink: Boolean): List<Int> = if (ink) SUMI_SCORE_COLOR_LIST else SCORE_COLOR_LIST
+
+    fun scoreColorMap(ink: Boolean): Map<Int, Int> =
+        if (ink) (1..10).associateWith { SUMI_SCORE_COLOR_LIST[it - 1] } else SCORE_COLOR_MAP
+
+    fun pieColorList(ink: Boolean): List<Int> = if (ink) SUMI_COLOR_LIST else PIE_CHART_COLOR_LIST
+
     val STATS_LENGTH = arrayListOf(
         0..0,
         1..1,

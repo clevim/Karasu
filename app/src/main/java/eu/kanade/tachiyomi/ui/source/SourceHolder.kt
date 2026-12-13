@@ -68,6 +68,8 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             else -> sourceName.addExperimentalTag(itemView.context)
         }
 
+        if (isInk) inkTitleSize(source.id in ReleasesSource.WINDOWS)
+
         binding.sourcePin.isVisible = source.id !in ReleasesSource.WINDOWS
         binding.sourcePin.apply {
             if (isInk) inkRing.setStroke(2.dpToPx, context.getResourceColor(if (isPinned) R.attr.colorPrimary else R.attr.colorOutlineVariant))
@@ -116,6 +118,27 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
     }
 
     /**
+     * Sumi: the built-in windows (Recommendations, Releases) sit side by side and carry the
+     * experimental tag on a line of its own, so they share one fixed size and break a long name
+     * with a hyphen; shrinking each to fit made one smaller than its neighbour. Other sources
+     * shrink a long name to fit its two lines.
+     */
+    private fun inkTitleSize(window: Boolean) {
+        with(binding.title) {
+            if (window) {
+                TextViewCompat.setAutoSizeTextTypeWithDefaults(this, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                maxLines = 3
+                hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_FULL
+            } else {
+                maxLines = 2
+                hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+                TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 9, 13, 1, TypedValue.COMPLEX_UNIT_SP)
+            }
+        }
+    }
+
+    /**
      * Sumi browse (design A): each source is a raised tile in a three-column grid, its icon in a
      * ring (the accent one when pinned), the name under it, then "Latest"; the pin sits in the
      * corner. Every action the row had stays on the tile.
@@ -152,7 +175,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
         set.constrainWidth(binding.title.id, ConstraintSet.MATCH_CONSTRAINT)
         // Two lines' room for every name, so the tiles of a row are as tall as each other.
-        set.constrainHeight(binding.title.id, dp(36))
+        set.constrainHeight(binding.title.id, dp(42))
         set.connect(binding.title.id, ConstraintSet.TOP, binding.sourceImage.id, ConstraintSet.BOTTOM, dp(8))
         set.connect(binding.title.id, ConstraintSet.START, parent, ConstraintSet.START, dp(8))
         set.connect(binding.title.id, ConstraintSet.END, parent, ConstraintSet.END, dp(8))

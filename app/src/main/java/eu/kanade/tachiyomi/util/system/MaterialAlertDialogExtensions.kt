@@ -40,6 +40,13 @@ fun Context.materialAlertDialog(): MaterialAlertDialogBuilder {
             window.setWindowAnimations(R.style.Theme_Widget_Animation_Ink)
             window.decorView.doOnAttach { decor ->
                 decor.doOnPreDraw {
+                    // The answer in the accent, the way out in a quiet grey, so an action
+                    // like Remove never looks the same as Cancel.
+                    dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                        ?.setTextColor(context.getResourceColor(R.attr.colorSecondary))
+                    listOf(DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL).forEach {
+                        dialog.getButton(it)?.setTextColor(context.getResourceColor(R.attr.colorOnSurfaceVariant))
+                    }
                     InkReveal.dialog(decor, decor.findViewById(android.R.id.content), window)
                 }
             }

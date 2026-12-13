@@ -208,6 +208,7 @@ class ReaderInkMenu(
 
     /** Puts "page [page] of [total]" in the bottom pill, the page number in the Mincho face. */
     fun setPage(page: String, total: String) {
+        if (binding.readerNav.pageSeekbar.thumbRadius == 0) binding.readerNav.pageSeekbar.setThumbRadius(6.dpToPx)
         val text = context.getString(MR.strings.ink_reader_page_of, page, total)
         val at = text.indexOf(page)
         pageLabel.text = buildSpannedString {
@@ -255,7 +256,10 @@ class ReaderInkMenu(
         nav.pageSeekbar.minimumHeight = 24.dpToPx
         // Thin: a 3dp line with a small round thumb, not the thick Material 3 track.
         nav.pageSeekbar.setTrackHeight(3.dpToPx)
-        nav.pageSeekbar.setThumbRadius(6.dpToPx)
+        // No thumb until the first page is known: while the chapter loads the slider has no
+        // real position, and a thumb parked at either end read as the end of the chapter.
+        nav.pageSeekbar.setThumbRadius(0)
+        nav.pageSeekbar.value = nav.pageSeekbar.valueFrom
         nav.pageSeekbar.setHaloRadius(14.dpToPx)
         nav.pageSeekbar.setThumbTrackGapSize(0)
         nav.pageSeekbar.setTrackStopIndicatorSize(0)

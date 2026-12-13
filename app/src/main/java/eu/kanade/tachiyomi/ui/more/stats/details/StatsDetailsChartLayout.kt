@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.ui.more.stats.details.StatsDetailsPresenter.Stats
 import eu.kanade.tachiyomi.ui.more.stats.details.StatsDetailsPresenter.StatsSort
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isLandscape
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import java.util.*
 import java.util.concurrent.*
 import kotlin.math.ceil
@@ -143,7 +144,7 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
     }
 
     private fun handleScoreLayout() {
-        val scoreMap = StatsHelper.SCORE_COLOR_MAP
+        val scoreMap = StatsHelper.scoreColorMap(context.isInkStyle())
 
         val barEntries = scoreMap.map { (score, _) ->
             BarEntry(
@@ -190,7 +191,7 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
             return
         }
         val barDataSet = BarDataSet(barEntries, "Read Duration Distribution")
-        barDataSet.color = StatsHelper.PIE_CHART_COLOR_LIST[1]
+        barDataSet.color = StatsHelper.pieColorList(context.isInkStyle())[1]
         setupBarChart(
             barDataSet,
             presenter.historyByDayAndManga.keys.map { presenter.getCalendarShortDay(it) }.toList(),

@@ -262,15 +262,16 @@ class InkGooView(context: Context) : View(context) {
         val gap = n - y0
         if (!n.isNaN() && gap > 0f && bond > 0f) {
             // Shorter gaps leave less room for the flares; longer ones stretch the neck thinner.
-            val fl = min(flare, gap * 0.45f)
+            val fl = min(flare, max(4.dpToPx.toFloat(), gap * 0.8f))
             val thin = (1f - max(0f, gap - 12.dpToPx) / (detachGap * 1.15f)).coerceIn(0.32f, 1f)
-            // A short gap gets a slim waist: at full width it read as a block with two dark
-            // slots beside it rather than as a neck.
-            val half = min(neckHalf, max(7.dpToPx.toFloat(), gap * 0.7f))
+            // A short gap gets a slim waist and feet that flare well past it, so the neck reads
+            // as a liquid bridge with curved sides. A waist as wide as its feet read as a block
+            // (two square tabs) and hid what was behind it.
+            val half = min(neckHalf, max(3.dpToPx.toFloat(), gap * 0.45f))
             val foot = half * thin + fl
             if (bond >= 0.5f) {
                 val m = half * thin * ((bond - 0.5f) * 2f).coerceIn(0.04f, 1f)
-                neck(piece, y0, n, xTop, xBottom, m, foot, half * thin)
+                neck(piece, y0, n, xTop, xBottom, m, foot)
                 shape.op(piece, Path.Op.UNION)
                 opening = xBottom - foot to xBottom + foot
             } else {
@@ -301,20 +302,22 @@ class InkGooView(context: Context) : View(context) {
         }
     }
 
-    private fun neck(path: Path, y0: Float, n: Float, xt: Float, xb: Float, m: Float, foot: Float, half: Float) {
+    private fun neck(path: Path, y0: Float, n: Float, xt: Float, xb: Float, m: Float, foot: Float) {
         val mid = (y0 + n) / 2f
         val xm = (xt + xb) / 2f
         val ext = 3.dpToPx.toFloat()
         path.rewind()
         path.moveTo(xb - foot, n + ext)
         path.lineTo(xb - foot, n)
-        path.cubicTo(xb - half, n, xm - m, mid + (n - mid) * 0.5f, xm - m, mid)
-        path.cubicTo(xm - m, mid - (mid - y0) * 0.5f, xt - half, y0, xt - foot, y0)
+        // Each side is two fillets: flat along the body it leaves, then turning into the waist,
+        // so the outline is concave all the way (no straight, square-looking walls).
+        path.cubicTo(xb - m - (foot - m) * 0.35f, n, xm - m, n - (n - mid) * 0.35f, xm - m, mid)
+        path.cubicTo(xm - m, mid - (mid - y0) * 0.65f, xt - m - (foot - m) * 0.35f, y0, xt - foot, y0)
         path.lineTo(xt - foot, y0 - overlap)
         path.lineTo(xt + foot, y0 - overlap)
         path.lineTo(xt + foot, y0)
-        path.cubicTo(xt + half, y0, xm + m, mid - (mid - y0) * 0.5f, xm + m, mid)
-        path.cubicTo(xm + m, mid + (n - mid) * 0.5f, xb + half, n, xb + foot, n)
+        path.cubicTo(xt + m + (foot - m) * 0.35f, y0, xm + m, mid - (mid - y0) * 0.65f, xm + m, mid)
+        path.cubicTo(xm + m, n - (n - mid) * 0.35f, xb + m + (foot - m) * 0.35f, n, xb + foot, n)
         path.lineTo(xb + foot, n + ext)
         path.close()
     }

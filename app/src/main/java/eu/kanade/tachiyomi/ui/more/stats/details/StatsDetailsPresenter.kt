@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.nameBasedOnEnabledLanguages
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.ui.more.stats.StatsHelper
+import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.mapSeriesType
 import eu.kanade.tachiyomi.util.mapStatus
@@ -125,7 +126,8 @@ class StatsDetailsPresenter(
             .associateWith { lang -> LocaleHelper.getSourceDisplayName(lang, context) }
             .toSortedMap()
     }
-    private val pieColorList = StatsHelper.PIE_CHART_COLOR_LIST
+    private val ink get() = context.isInkStyle()
+    private val pieColorList get() = StatsHelper.pieColorList(ink)
 
     /**
      * Get the data of the selected stat
@@ -185,7 +187,7 @@ class StatsDetailsPresenter(
         libraryFormat.forEach { (status, mangaList) ->
             currentStats?.add(
                 StatsData(
-                    color = StatsHelper.STATUS_COLOR_MAP[status],
+                    color = StatsHelper.statusColorMap(ink)[status],
                     count = mangaList.count(),
                     meanScore = mangaList.getMeanScoreRounded(),
                     chaptersRead = mangaList.sumOf { it.read },
@@ -201,7 +203,7 @@ class StatsDetailsPresenter(
     private suspend fun setupScores() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.getMeanScoreToInt() }
-        val scoreMap = StatsHelper.SCORE_COLOR_MAP.plus(null to pieColorList[1])
+        val scoreMap = StatsHelper.scoreColorMap(ink).plus(null to pieColorList[1])
 
         scoreMap.forEach { (score, color) ->
             val mangaList = libraryFormat[score]
@@ -249,7 +251,7 @@ class StatsDetailsPresenter(
             mangaFiltered = unmatch
             currentStats?.add(
                 StatsData(
-                    color = StatsHelper.SCORE_COLOR_LIST[currentStats?.size!!],
+                    color = StatsHelper.scoreColorList(ink)[currentStats?.size!!],
                     count = match.count(),
                     meanScore = match.getMeanScoreRounded(),
                     chaptersRead = match.sumOf { it.read },

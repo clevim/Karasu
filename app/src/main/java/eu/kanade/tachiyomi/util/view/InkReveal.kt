@@ -231,9 +231,13 @@ object InkReveal {
         }
     }
 
-    /** The content shows once the ink has settled, and goes first when it closes. */
+    /**
+     * The content comes in as the ink lands (about 0.4 of the run, when the spring has reached
+     * the edge) and is fully there by the time it settles, so the card is never empty paper.
+     * Closing runs it the other way: the content is gone before the ink pulls back.
+     */
     private fun contentAlpha(p: Float): Float {
-        val t = ((p - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        val t = ((p - 0.36f) / 0.3f).coerceIn(0f, 1f)
         return t * t * (3 - 2 * t)
     }
 
