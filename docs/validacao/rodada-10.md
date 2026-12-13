@@ -1,7 +1,7 @@
 # Rodada 10 de validação: dois erros do teste manual do APK a5cb42a e Navegar do design A
 
 Branch `feat/New-Design`. Clevs testou na mão o APK de teste (commit `a5cb42a`) e achou dois
-erros novos, pediu Navegar igual ao design decidido e mandou dois pontos do leitor. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
+erros novos, pediu Navegar igual ao design decidido e mandou pontos do leitor. Este arquivo explica a causa de cada um, o que mudou e onde suspeitar se ainda
 falhar. As pistas são pontos de partida, não certeza. Vale a animação montada; um quadro isolado
 que ninguém percebe não reprova. Se o resultado da 9ª validação chegar, os itens dela entram
 aqui também.
@@ -157,6 +157,33 @@ Activity; o `ReaderInkMenu` só põe ouvintes nas views da própria janela, que 
 achei causa no código. Para saber de verdade: tocar na notificação, o LeakCanary analisa a
 memória e mostra o caminho do objeto retido; um print desse caminho mostra onde está.
 
+## 7. Leitor: barra de baixo menor e tinta nas pílulas
+
+**Por que era grande.** O `Slider` do Material guarda uma altura de toque (48dp ou mais) seja qual
+for a altura que o layout pede; os 24dp pedidos em `styleBottomPill` não valiam. O trilho fino
+fica no meio dessa altura, com espaço vazio em cima e embaixo. Somando o rótulo, os 6dp de
+padding e as setas de 40dp, a pílula passava de 90dp.
+
+**O que mudou** (`ReaderInkMenu.styleBottomPill`). Margens negativas no slider, medidas depois do
+layout pela altura real dele: o vazio de cima fica sob o rótulo e o de baixo passa do pé da
+coluna, então a pílula embrulha só o rótulo e o trilho (9dp entre o meio do trilho e cada
+borda). Rótulo 12sp com o número em 15sp (era 13 e 18), padding 4dp, setas 36dp. A área de
+toque do slider continua do tamanho inteiro; o rótulo fica por cima dela e pega os próprios
+toques, para um toque em "página N de M" não pular a página. As setas descem até o meio do
+trilho como no item 4.
+
+**Tinta nas pílulas: sim, só ao ligar e desligar.** Auto e Traduzir, quando ligam, recebem a
+tinta do acento: uma gota na borda de onde fica o ícone se espalha até cobrir a pílula, sempre
+dentro do contorno final dela (nada quadrado), e a linha fina do acento aparece junto; ao
+desligar, a tinta volta. 320ms. Não pus tinta no aparecer e sumir do menu: ele abre e fecha a
+cada toque na página durante a leitura, e uma animação de tinta ali, três vezes, pesaria na
+leitura; as pílulas seguem a pílula de baixo no fade, como já faziam. O botão de ajustes não
+liga nem desliga, então não tem estado para a tinta.
+
+**Onde suspeitar.** Pílula ainda alta: ver as margens do slider no `addOnLayoutChangeListener`
+(se o slider medir diferente, a conta usa a altura real). Tinta que não aparece: `InkChipFill`
+só anima quando a pílula está visível; fora disso o estado é posto direto.
+
 ## O que validar
 
 1. Mangá sem rastreio, um serviço logado: abrir "Monitoramento". O disco do logo inteiro dentro
@@ -174,8 +201,11 @@ memória e mostra o caminho do objeto retido; um print desse caminho mostra onde
    verde, âmbar ou cinza, e fonte local sem ponto.
 9. Leitor: abrir o menu; "página N de M" inteiro dentro da pílula, número sem corte, setas na
    altura do trilho. Trocar de capítulo (os pincéis no lugar das setas) e ver o mesmo.
-10. Leitor: o chip de ajustes mostra o ícone de controles deslizantes e abre os ajustes.
-11. Com extensão para atualizar: card com contagem e nomes; "Atualizar" abre a lista e começa os
+10. Leitor: pílula de baixo baixa (rótulo e trilho, sem vazio grande); arrastar o trilho funciona
+    na altura toda; tocar no rótulo não muda a página. Ligar e desligar Auto e Traduzir: a tinta
+    enche e esvazia dentro da pílula, sem canto quadrado.
+11. Leitor: o chip de ajustes mostra o ícone de controles deslizantes e abre os ajustes.
+12. Com extensão para atualizar: card com contagem e nomes; "Atualizar" abre a lista e começa os
    downloads; tocar no card só abre a lista.
 
 ## Ainda aberto da rodada 9

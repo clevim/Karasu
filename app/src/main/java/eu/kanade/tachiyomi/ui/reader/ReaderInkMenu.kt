@@ -140,7 +140,11 @@ class ReaderInkMenu(
     /** "page N of M", over the slider inside the bottom pill. */
     private val pageLabel = TextView(context).apply {
         gravity = Gravity.CENTER
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        // The slider's touch area reaches up under the label (see styleBottomPill): the label sits
+        // above it and takes its own taps, so a tap on "page N of M" does not jump the page.
+        translationZ = 1f
+        isClickable = true
         setTextColor(muted)
         maxLines = 1
     }
@@ -248,7 +252,7 @@ class ReaderInkMenu(
                 return@buildSpannedString
             }
             append(text.substring(0, at))
-            inSpans(TypefaceCompatSpan(mincho), android.text.style.AbsoluteSizeSpan(18, true)) {
+            inSpans(TypefaceCompatSpan(mincho), android.text.style.AbsoluteSizeSpan(15, true)) {
                 color(ink) { append(page) }
             }
             append(text.substring(at + page.length))
@@ -285,6 +289,34 @@ class ReaderInkMenu(
             weight = 0f
         }
         nav.pageSeekbar.minimumHeight = 24.dpToPx
+        // Compact (Clevs, round 10): the Material slider keeps a touch-sized height whatever its
+        // layout asks, with the thin track in its middle and empty room above and below. Negative
+        // margins pull that empty room in under the label and out past the column's foot, so the
+        // pill wraps the label and the track only. The touch area stays the slider's full size.
+        nav.readerSeekbar.clipChildren = false
+        nav.readerSeekbar.clipToPadding = false
+        nav.pageSeekbar.addOnLayoutChangeListener { slider, _, _, _, _, _, _, _, _ ->
+            val half = slider.height / 2
+            val top = -(half - 9.dpToPx).coerceAtLeast(0)
+            val bottom = -(half - 9.dpToPx).coerceAtLeast(0)
+            val lp = slider.layoutParams as LinearLayout.LayoutParams
+            if (lp.topMargin != top || lp.bottomMargin != bottom) {
+                slider.post {
+                    slider.updateLayoutParams<LinearLayout.LayoutParams> {
+                        topMargin = top
+                        bottomMargin = bottom
+                    }
+                }
+            }
+        }
+        nav.root.setPadding(nav.root.paddingLeft, 4.dpToPx, nav.root.paddingRight, 4.dpToPx)
+        listOf(nav.leftChapter, nav.rightChapter, nav.leftProgress, nav.rightProgress).forEach {
+            it.updateLayoutParams<ViewGroup.LayoutParams> {
+                width = 36.dpToPx
+                height = 36.dpToPx
+            }
+        }
+        listOf(nav.leftChapter, nav.rightChapter).forEach { it.setPadding(6.dpToPx, 6.dpToPx, 6.dpToPx, 6.dpToPx) }
         // Thin: a 3dp line with a small round thumb, not the thick Material 3 track.
         nav.pageSeekbar.setTrackHeight(3.dpToPx)
         // No thumb until the first page is known: while the chapter loads the slider has no
@@ -336,13 +368,77 @@ class ReaderInkMenu(
 
     /** An active chip gets a hairline of the accent, as Auto does in the design. */
     private fun setActive(chip: TextView, active: Boolean) {
+        val was = chip.isSelected
         chip.isSelected = active
-        val shape = GradientDrawable().apply {
-            cornerRadius = 19.dpToPx.toFloat()
-            setColor(surface)
-            if (active) setStroke(1.dpToPx, accent)
+        val fill = chip.getTag(R.id.ink_chip_fill) as? InkChipFill ?: InkChipFill(surface, accent).also {
+            chip.setTag(R.id.ink_chip_fill, it)
+            chip.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x33)), it, null)
         }
-        chip.background = RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x33)), shape, null)
+        // The ink runs only when the state changes in front of the reader; otherwise it is set.
+        fill.set(active, animate = was != active && chip.isShown && chip.alpha > 0f)
+    }
+
+    /**
+     * A chip's own surface, and when the chip is on, the accent ink: it pours in from the chip's
+     * leading edge and fills the pill inside its rounded shape, then the hairline settles. Turning
+     * it off drains the ink back the same way. Every frame stays inside the pill's final outline.
+     */
+    private class InkChipFill(private val surface: Int, private val accent: Int) : Drawable() {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private val outline = android.graphics.Path()
+        private val rect = android.graphics.RectF()
+        private var level = 0f
+        private var animator: android.animation.ValueAnimator? = null
+
+        fun set(on: Boolean, animate: Boolean) {
+            val target = if (on) 1f else 0f
+            animator?.cancel()
+            if (!animate) {
+                level = target
+                invalidateSelf()
+                return
+            }
+            animator = android.animation.ValueAnimator.ofFloat(level, target).apply {
+                duration = 320
+                interpolator = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+                addUpdateListener {
+                    level = it.animatedValue as Float
+                    invalidateSelf()
+                }
+                start()
+            }
+        }
+
+        override fun draw(canvas: android.graphics.Canvas) {
+            val b = bounds
+            rect.set(b)
+            val radius = b.height() / 2f
+            outline.reset()
+            outline.addRoundRect(rect, radius, radius, android.graphics.Path.Direction.CW)
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = surface
+            canvas.drawPath(outline, paint)
+            if (level <= 0f) return
+            canvas.save()
+            canvas.clipPath(outline)
+            // A drop at the leading edge that spreads to cover the pill.
+            val reach = kotlin.math.hypot(b.width().toFloat(), b.height().toFloat())
+            paint.color = ColorUtils.setAlphaComponent(accent, 0x38)
+            canvas.drawCircle(b.left + radius, b.exactCenterY(), radius * 0.6f + (reach - radius * 0.6f) * level, paint)
+            canvas.restore()
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = 1f * android.content.res.Resources.getSystem().displayMetrics.density
+            paint.color = ColorUtils.setAlphaComponent(accent, (255 * level).toInt())
+            val inset = paint.strokeWidth / 2f
+            rect.inset(inset, inset)
+            canvas.drawRoundRect(rect, radius - inset, radius - inset, paint)
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     private fun icon(res: Int, tint: Int, sizeDp: Int): Drawable =

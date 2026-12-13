@@ -4,4 +4,5 @@
     <item name="reader_pager" type="id"/>
     <item name="nav_calendar" type="id"/>
     <item name="ink_overflow_hooked" type="id"/>
+    <item name="ink_chip_fill" type="id"/>
 </resources>
