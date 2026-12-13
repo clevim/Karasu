@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.util.view.ink.InkMotion
 import eu.kanade.tachiyomi.util.view.ink.InkPathSink
 import eu.kanade.tachiyomi.util.view.ink.InkRect
 import eu.kanade.tachiyomi.util.view.ink.InkReveals
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -71,7 +72,7 @@ object InkReveal {
         }
         animate(
             sheet, content, window, opening, ended,
-            strokeLimit = { strokeBottom }, hairline = hairline, onShape = onShape,
+            strokeLimit = { strokeBottom }, hairline = hairline, onShape = onShape, contentByCover = true,
         ) { t, w, h, out ->
             val rawBase = base?.invoke()
             if (h < 1f) {
@@ -103,7 +104,7 @@ object InkReveal {
         cornerRadius: Float = SHEET_RADIUS,
     ) {
         val seed = 36.dpToPx.toFloat()
-        animate(sheet, content, window, opening, onEnd) { t, w, h, out ->
+        animate(sheet, content, window, opening, onEnd, contentByCover = true) { t, w, h, out ->
             InkReveals.sheetFrom(t, w, h, originX, originY, seed, cornerRadius, out)
         }
     }
@@ -153,9 +154,12 @@ object InkReveal {
         strokeLimit: (() -> Float)? = null,
         hairline: Boolean = false,
         onShape: ((Path?) -> Unit)? = null,
+        contentByCover: Boolean = false,
         frame: (t: Float, w: Float, h: Float, out: InkRect) -> InkRect,
     ) {
         val ink = InkRect()
+        val landed = InkRect()
+        var landedCover = 0f
         val path = Path()
         val sink = AndroidInkPath(path)
         var t = if (opening) 0f else OPEN_S
@@ -205,7 +209,18 @@ object InkReveal {
         view.clipToOutline = true
         fun step() {
             val p = (t / OPEN_S).coerceIn(0f, 1f)
-            content?.alpha = contentAlpha(p, opening)
+            content?.alpha = if (contentByCover) {
+                val w = view.width.toFloat()
+                val h = visibleHeight(view)
+                // Against the landed ink's own cover: a sheet out of the bar never covers the
+                // part of itself behind the bar. Taken once, before the frame's own shape, as the
+                // frame function also tells listeners where the ink is.
+                if (landedCover <= 0f) landedCover = cover(frame(OPEN_S, w, h, landed), w, h)
+                val now = cover(shape(), w, h)
+                if (landedCover <= 0f) 0f else coverAlpha(now / landedCover)
+            } else {
+                contentAlpha(p, opening)
+            }
             window?.setDimAmount(dim * min(1f, p * 1.4f))
             view.invalidateOutline()
             if (onShape != null) {
@@ -237,6 +252,24 @@ object InkReveal {
             }
             start()
         }
+    }
+
+    /** How much of a [w] x [h] view the [ink] covers, 0..1. */
+    private fun cover(ink: InkRect, w: Float, h: Float): Float {
+        if (ink.isEmpty || w <= 0f || h <= 0f) return 0f
+        val iw = (min(ink.right, w) - max(ink.left, 0f)).coerceAtLeast(0f)
+        val ih = (min(ink.bottom, h) - max(ink.top, 0f)).coerceAtLeast(0f)
+        return iw * ih / (w * h)
+    }
+
+    /**
+     * For a sheet, over the page: its content comes in by how much of the sheet the ink covers
+     * ([covered], of the landed ink), from half to nine tenths. By time it came in while the ink
+     * was a narrow column, and cut words and chips stood over the page around it.
+     */
+    private fun coverAlpha(covered: Float): Float {
+        val c = ((covered - 0.5f) / 0.4f).coerceIn(0f, 1f)
+        return c * c * (3 - 2 * c)
     }
 
     /**

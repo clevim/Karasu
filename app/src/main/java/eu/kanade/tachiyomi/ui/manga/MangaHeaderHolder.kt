@@ -1160,7 +1160,15 @@ class MangaHeaderHolder(
 
     private fun showInkHeroPlaceholder(show: Boolean) {
         val backdrop = binding?.backdrop ?: return
-        InkCoverPlaceholder.set(backdrop, show)
+        // The hero band: under the toolbar, above the author line with a clear gap. The backdrop
+        // itself runs on under the title, so the crow is centred on the band, not on it.
+        val band = if (inkHero > 0) {
+            val top = adapter.delegate.topCoverHeight()
+            top..(top + inkHero - 16.dpToPx)
+        } else {
+            null
+        }
+        InkCoverPlaceholder.set(backdrop, show, band)
         if (show) {
             backdrop.setImageDrawable(null)
             applyBlur()

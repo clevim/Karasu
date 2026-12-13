@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * The ink's shapes, frame by frame, without a device: every opening keeps the final shape's
@@ -121,6 +122,35 @@ class InkGeometryTest {
             InkReveals.sheetFrom(t, w, h, dp(300f), 0f, dp(36f), r, out)
             assertRoundedWithin(out, InkRect().set(0f, 0f, w, h + r, r), r, "sheetFrom t=$t")
         }
+    }
+
+    @Test
+    fun `a sheet from a button lands in its own shape with no notch and no jump`() {
+        val w = 1159f
+        val h = dp(560f)
+        val r = dp(24f)
+        val out = InkRect()
+        var lastBottom = Float.NaN
+        var t = 0f
+        while (t <= 0.6f) {
+            InkReveals.sheetFrom(t, w, h, w - dp(40f), dp(30f), dp(36f), r, out)
+            // Spanning the whole width while the bottom still pours left the round bottom
+            // corners against the screen edges, two notches over the page.
+            if (out.left <= 0.5f && out.right >= w - 0.5f) {
+                // How far in the bottom corner's arc stands at the sheet's bottom edge.
+                val below = h - (out.bottom - out.radius)
+                val arc = below.coerceIn(0f, out.radius)
+                val notch = out.radius - sqrt(out.radius * out.radius - arc * arc)
+                assertTrue(notch < 1f, "full width with a ${notch}px notch at t=$t")
+            }
+            // Landing, the bottom edge turned square in one frame: a jump of the corner's size.
+            if (!lastBottom.isNaN() && lastBottom >= h - 2f * r) {
+                assertTrue(abs(out.bottom - lastBottom) <= r / 2f, "bottom jumped at t=$t")
+            }
+            lastBottom = out.bottom
+            t += 0.016f
+        }
+        assertTrue(out.left <= 0.5f && out.right >= w - 0.5f && out.bottom >= h + r - 2f, "did not land")
     }
 
     private val barTop = 300f

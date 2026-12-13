@@ -92,6 +92,13 @@ class InkGooView(context: Context) : View(context) {
     private val risen = InkRect()
     private val column = InkRect()
     private val base = InkBase()
+
+    /**
+     * [base] for the hairline: on the bar, the centre of the bar's own 1dp hairline, which the
+     * stroke draws inside its top edge. A foot that ended on the edge itself stood half a stroke
+     * above the bar's line, a 1dp step where the two lines meet.
+     */
+    private val lineBase = InkBase()
     private val join = InkJoin()
     private val loc = IntArray(2)
     private val navLoc = IntArray(2)
@@ -315,7 +322,13 @@ class InkGooView(context: Context) : View(context) {
         linePath.rewind()
         InkBlend.outline(body, joinTo, fillet, true, ext, fillSink, join, drain)
         val joined = join.joined
-        InkBlend.outline(body, joinTo, fillet, false, 0f, lineSink, join, drain)
+        val lineTo = joinTo?.let {
+            lineBase.y = it.y + if (onSurface) 0f else line.strokeWidth / 2f
+            lineBase.straightLeft = it.straightLeft
+            lineBase.straightRight = it.straightRight
+            lineBase
+        }
+        InkBlend.outline(body, lineTo, fillet, false, 0f, lineSink, join, drain)
         // Drained through: the neck has pinched (not while it is still filling back in).
         if (joinTo != null && !joined && gap > 0f && bridge >= 1f) part(gap)
 
@@ -346,7 +359,10 @@ class InkGooView(context: Context) : View(context) {
             canvas.drawRect(l, n - 0.5f.dpToPx, r, n + ext, fill)
         }
         // The ink's hairline stops at the base, whose own hairline is open between the feet.
-        if (base.isSet) canvas.clipRect(0f, 0f, width.toFloat(), n + 0.5f)
+        if (base.isSet) {
+            val lineFloor = if (joinTo != null && !onSurface) n + line.strokeWidth else n + 0.5f
+            canvas.clipRect(0f, 0f, width.toFloat(), lineFloor)
+        }
         canvas.drawPath(linePath, line)
         canvas.restoreToCount(save)
 

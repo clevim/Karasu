@@ -18,18 +18,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -199,37 +191,39 @@ private fun EmptyScreenImpl(
             actions()
         }
     } else {
-        // Design A: the crow sits at the same height on every screen. The box is centred in whatever room the
-        // screen leaves, which moves with each toolbar and tab row, so it is nudged within that room until the
-        // crow's centre lands at INK_EMPTY_CROW_Y of the window.
+        // Design A: the crow sits at the same height on every screen: its centre at
+        // INK_EMPTY_CROW_Y of the window, as far as the room the screen leaves allows.
+        //
+        // The place is worked out while the box is placed, from where the room stands in the
+        // window at that moment. It used to be read off earlier layouts (onGloballyPositioned)
+        // and kept in state: on the Duplicates and Saved pages, which show a loader first and
+        // then the empty state, the reading was taken before the screen settled and the crow
+        // stood 212px low.
         val ink = LocalContext.current.isInkStyle()
         val rootView = LocalView.current.rootView
-        var room by remember { mutableStateOf(Rect.Zero) }
-        // Where the crow's box stands before the nudge, read off the layout itself: worked out
-        // from the room (centred box) it was off by 71dp on the Duplicates and Saved pages.
-        var naturalTop by remember { mutableStateOf(Float.NaN) }
-        val crowCentre = with(LocalDensity.current) { 52.dp.toPx() }
-        Column(
+        val crowCentre = with(LocalDensity.current) { (16 + 52).dp.roundToPx() }
+        Box(
             modifier = modifier
                 .fillMaxSize()
-                .onGloballyPositioned { room = it.boundsInWindow() }
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeable.width
+                    val height = if (constraints.hasBoundedHeight) constraints.maxHeight else placeable.height
+                    layout(width, height) {
+                        val free = (height - placeable.height).coerceAtLeast(0)
+                        val y = if (!ink) {
+                            free / 2
+                        } else {
+                            val roomTop = coordinates?.positionInWindow()?.y ?: 0f
+                            val wanted = rootView.height * INK_EMPTY_CROW_Y - crowCentre - roomTop
+                            wanted.roundToInt().coerceIn(0, free)
+                        }
+                        placeable.place((width - placeable.width) / 2, y)
+                    }
+                },
         ) {
             Column(
-                modifier = Modifier
-                    // Before the offset in the chain, so it reports the box's own place.
-                    .onGloballyPositioned { naturalTop = it.positionInWindow().y }
-                    .offset {
-                        if (!ink || room.height <= 0f || naturalTop.isNaN()) return@offset IntOffset.Zero
-                        val natural = naturalTop + crowCentre
-                        // Kept inside the room, as far as the room allows.
-                        val up = (natural - crowCentre - room.top).coerceAtLeast(0f)
-                        val dy = (rootView.height * INK_EMPTY_CROW_Y - natural).coerceAtLeast(-up)
-                        IntOffset(0, dy.roundToInt())
-                    },
+                modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 image()
@@ -238,8 +232,9 @@ private fun EmptyScreenImpl(
                         .padding(vertical = 16.dp),
                     text = message,
                     color = MaterialTheme.colorScheme.textHint,
-                    // Balanced lines: a greedy break left one word ("here.") alone on the last line.
-                    style = MaterialTheme.typography.labelMedium.copy(lineBreak = LineBreak.Paragraph),
+                    // Balanced lines, as the View version (breakStrategy balanced): a greedy
+                    // break left one word ("here.") alone on the last line.
+                    style = MaterialTheme.typography.labelMedium.copy(lineBreak = LineBreak.Heading),
                     textAlign = TextAlign.Center,
                 )
                 actions()

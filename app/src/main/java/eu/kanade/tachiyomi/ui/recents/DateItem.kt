@@ -128,7 +128,9 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
                     },
                 )
             } else {
-                sectionText.updatePadding(if (isInk) 20.dpToPx else 18.dpToPx)
+                // Named: the first argument of updatePadding is the left side, so this once pushed
+                // every later date 4dp right of "Today".
+                sectionText.updatePadding(top = if (isInk) 20.dpToPx else 18.dpToPx)
             }
         }
 

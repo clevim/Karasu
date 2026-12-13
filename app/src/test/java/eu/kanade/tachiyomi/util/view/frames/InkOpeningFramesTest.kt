@@ -5,6 +5,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -25,7 +26,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 import java.io.File
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -67,6 +70,10 @@ class InkOpeningFramesTest {
         root = FrameLayout(activity).apply { setBackgroundColor(bgColor) }
         activity.setContentView(root)
         controller.start().resume().visible()
+        // One real frame per 16ms step, driven only by the clock: left running, the choreographer
+        // ran the opening to its end within the first step and only the rest frame was checked.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         idle(0)
     }
 
@@ -75,8 +82,29 @@ class InkOpeningFramesTest {
     }
 
     /** A card [w] x [h] dp at ([x], [y]) dp, filled with ink and holding a content block inset [pad] dp. */
-    private fun card(x: Int, y: Int, w: Int, h: Int, pad: Int): Pair<FrameLayout, View> {
-        val card = FrameLayout(activity).apply { setBackgroundColor(inkColor) }
+    private fun card(
+        x: Int,
+        y: Int,
+        w: Int,
+        h: Int,
+        pad: Int,
+        radius: Float = 0f,
+        topOnly: Boolean = false,
+    ): Pair<FrameLayout, View> {
+        // At rest the card is its own round shape, as the app's cards are: once the opening ends
+        // and its clip is removed, a square fixture read as a square corner.
+        val shape = GradientDrawable().apply {
+            setColor(inkColor)
+            if (topOnly) {
+                cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+            } else {
+                cornerRadius = radius
+            }
+        }
+        val card = FrameLayout(activity).apply {
+            background = shape
+            clipToOutline = radius > 0f
+        }
         val block = View(activity).apply { setBackgroundColor(contentColor) }
         card.addView(
             block,
@@ -263,28 +291,28 @@ class InkOpeningFramesTest {
     @Test
     fun `a dialog opens in its own round shape on every frame`() {
         setUp()
-        val (card, block) = card(30, 300, 360, 260, 16)
+        val (card, block) = card(30, 300, 360, 260, 16, InkShapes.DIALOG)
         play("dialog", card, InkShapes.DIALOG) { InkReveal.dialog(card, block, null) }
     }
 
     @Test
     fun `a menu opens from its corner in its own round shape on every frame`() {
         setUp()
-        val (card, block) = card(170, 120, 240, 320, 8)
+        val (card, block) = card(170, 120, 240, 320, 8, InkShapes.MENU)
         play("menu", card, InkShapes.MENU) { InkReveal.menu(card, block, fromEnd = true) }
     }
 
     @Test
     fun `a sheet rises in its own round shape on every frame`() {
         setUp()
-        val (card, block) = card(0, 560, 421, 377, 16)
+        val (card, block) = card(0, 560, 421, 377, 16, InkShapes.SHEET, topOnly = true)
         play("sheet", card, InkShapes.SHEET, topOnly = true) { InkReveal.sheet(card, block, null, opening = true) }
     }
 
     @Test
     fun `a sheet opened from a button runs out in its own round shape on every frame`() {
         setUp()
-        val (card, block) = card(0, 400, 421, 537, 16)
+        val (card, block) = card(0, 400, 421, 537, 16, InkShapes.SHEET, topOnly = true)
         play("sheet-from", card, InkShapes.SHEET, topOnly = true) {
             val x = card.width - dp(40).toFloat()
             InkReveal.sheetFrom(card, block, null, x, dp(30).toFloat(), opening = true)

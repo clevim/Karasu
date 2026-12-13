@@ -144,8 +144,8 @@ object InkReveals {
 
     /**
      * A sheet opened from a button at ([ox], [oy]): a drop of [seed] across there that runs out
-     * sideways and down until it fills the sheet. Once its bottom reaches the sheet's bottom it
-     * runs on out of sight, so that edge is square.
+     * sideways and down until it fills the sheet. Over its last [radius] its bottom corners run
+     * on out of sight and its sides out to the edges, so it lands as the sheet's own shape.
      */
     fun sheetFrom(
         t: Float,
@@ -162,14 +162,25 @@ object InkReveals {
         val cy = oy.coerceIn(0f, max(0f, h - seed))
         val side = InkMotion.settle(t, InkMotion.DEFAULT)
         val down = InkMotion.settle(t - POUR_LAG, InkMotion.DEFAULT * 0.8f)
-        val left = (cx - half) * (1f - side)
-        val right = cx + half + (w - cx - half) * side
-        val top = cy * (1f - side)
         val bottom = cy + seed + (h - cy - seed) * down
+        // The last [radius] of the pour: the ink's bottom corners slide out below the sheet and
+        // its sides out to the screen's edges together, so the round rect becomes the sheet's own
+        // shape (round top, square bottom and sides) with no jump. Before, the bottom turned
+        // square in one frame, and while the bottom was still pouring the ink already spanned the
+        // full width: its round bottom corners stood against the screen edges as notches.
+        val land = if (radius > 0f) smoothstep((bottom - (h - radius)) / radius) else 1f
+        val inset = radius * (1f - land)
+        val left = min(max((cx - half) * (1f - side), inset), cx - half)
+        val right = max(min(cx + half + (w - cx - half) * side, w - inset), cx + half)
+        val top = cy * (1f - side)
         val r = min(radius, min(right - left, bottom - top) / 2f)
-        // Within half a pixel of the bottom it is the sheet's square edge.
-        val b = if (bottom >= h - 0.5f) h + r else bottom
+        val b = bottom + r * land
         return out.set(left, top, right, b, r)
+    }
+
+    private fun smoothstep(x: Float): Float {
+        val c = x.coerceIn(0f, 1f)
+        return c * c * (3f - 2f * c)
     }
 
     /**

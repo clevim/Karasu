@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
@@ -35,6 +37,24 @@ import eu.kanade.tachiyomi.util.system.appDelegateNightMode
 import uy.kohesive.injekt.injectLazy
 import karasu.presentation.component.ThemeItem
 import karasu.presentation.theme.Size
+
+/**
+ * The two padded columns around the step: the screen's and the step's own. The theme rows scroll
+ * sideways, so they run past both to the screen's edges, starting in line with the text; inside
+ * the padding a half-shown preview was cut straight down at the content's edge.
+ */
+private val THEME_ROW_BLEED = Size.medium * 2
+
+private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedWidth) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+    val side = by.roundToPx()
+    val width = constraints.maxWidth + side * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
+}
 
 internal class ThemeStep : OnboardingStep {
     override val isComplete: Boolean = true
@@ -118,7 +138,10 @@ internal class ThemeStep : OnboardingStep {
             }
 
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .bleed(THEME_ROW_BLEED)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = THEME_ROW_BLEED),
                 horizontalArrangement = Arrangement.spacedBy(Size.medium)
             ) {
                 lightThemes.forEach { theme ->
@@ -143,7 +166,10 @@ internal class ThemeStep : OnboardingStep {
                 }
             }
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .bleed(THEME_ROW_BLEED)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = THEME_ROW_BLEED),
                 horizontalArrangement = Arrangement.spacedBy(Size.medium)
             ) {
                 darkThemes.forEach { theme ->

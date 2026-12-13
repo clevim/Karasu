@@ -15,7 +15,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
  * instead of an empty block of the manga's colour. Drawn as the view's foreground, so the
  * cover keeps its size and scale type and the next real image simply clears it.
  */
-class InkCoverPlaceholder(context: Context) : Drawable() {
+class InkCoverPlaceholder(context: Context, private val band: IntRange? = null) : Drawable() {
 
     private val paper = context.getResourceColor(R.attr.colorPrimaryVariant)
     private val sun = ContextCompat.getDrawable(context, R.drawable.karasu_emblem_head_sun)!!.mutate().apply {
@@ -31,9 +31,13 @@ class InkCoverPlaceholder(context: Context) : Drawable() {
         val b = bounds
         if (b.isEmpty) return
         canvas.drawColor(paper)
-        val size = (minOf(b.width(), b.height()) * 0.42f).toInt()
+        // A band, when given, is the part of the view nothing covers: the detail hero runs on
+        // under the author line, and centred on the whole view the crow sat on that line.
+        val bandTop = band?.let { b.top + it.first } ?: b.top
+        val bandHeight = band?.let { it.last - it.first } ?: b.height()
+        val size = (minOf(b.width() * 0.42f, bandHeight * 0.72f)).toInt().coerceAtLeast(0)
         val left = b.left + (b.width() - size) / 2
-        val top = b.top + (b.height() - size) / 2
+        val top = bandTop + (bandHeight - size) / 2
         sun.setBounds(left, top, left + size, top + size)
         body.setBounds(left, top, left + size, top + size)
         sun.draw(canvas)
@@ -49,8 +53,8 @@ class InkCoverPlaceholder(context: Context) : Drawable() {
 
     companion object {
         /** Shows the placeholder on [view] under the ink style, or clears it. */
-        fun set(view: ImageView, show: Boolean) {
-            view.foreground = if (show && view.context.isInkStyle()) InkCoverPlaceholder(view.context) else null
+        fun set(view: ImageView, show: Boolean, band: IntRange? = null) {
+            view.foreground = if (show && view.context.isInkStyle()) InkCoverPlaceholder(view.context, band) else null
         }
     }
 }

@@ -107,6 +107,7 @@ import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
 import eu.kanade.tachiyomi.util.system.isImeVisible
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withUIContext
+import eu.kanade.tachiyomi.util.view.InkBottomNavigationView
 import eu.kanade.tachiyomi.util.view.InkGooView
 import eu.kanade.tachiyomi.util.view.InkNavPill
 import eu.kanade.tachiyomi.util.view.ink.InkFold
@@ -930,6 +931,9 @@ open class LibraryController(
             }
         }
         inkGoo = goo
+        // The drop sinks into the bar, which sits above it: a tap on the drop's lower part went
+        // to the bar and opened Browse. The bar lets through touches on the drop.
+        (activityBinding?.bottomNav as? InkBottomNavigationView)?.passThrough = hopperDropTouch
         binding.categoryHopperFrame.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
@@ -1094,6 +1098,49 @@ open class LibraryController(
         content.clipBounds = null
         content.invalidateOutline()
         inkGoo?.invalidate()
+        // At rest, open or folded, the list's end clears whichever shape stands over the bar.
+        if (hopperFold == 0f || hopperFold == 1f) card.post { updateRecyclerBottom() }
+    }
+
+    /**
+     * The list's bottom padding: the bar, plus room for what floats above it. It was a fixed
+     * 50dp, lower than the open category pill, which then covered the last row's titles and
+     * buttons at the end of the list. With the pill shown, the end of the list stops 8dp above
+     * its top (the pill or the drop, whichever stands now), and never less than 50dp.
+     */
+    private fun updateRecyclerBottom() {
+        if (!isBindingInitialized) return
+        val recycler = binding.libraryGridRecycler.recycler
+        val bottomNav = if (isSubClass) null else activityBinding?.bottomNav
+        val barHeight = bottomNav?.height ?: 0
+        var above = 50.dpToPx
+        val card = binding.roundedCategoryHopper.root
+        val pillShown = binding.categoryHopperFrame.isVisible && card.isVisible && card.isLaidOut
+        if (bottomNav != null && pillShown) {
+            card.getLocationOnScreen(hopperDropLoc)
+            val barLoc = IntArray(2)
+            bottomNav.getLocationOnScreen(barLoc)
+            // The card is scaled from its top-left corner, so its location is its drawn top.
+            above = max(above, barLoc[1] - hopperDropLoc[1] + 8.dpToPx)
+        }
+        val bottom = above + barHeight
+        if (recycler.paddingBottom != bottom) recycler.updatePaddingRelative(bottom = bottom)
+    }
+
+    private val hopperDropLoc = IntArray(2)
+    private val hopperDropTouch: (Float, Float) -> Boolean = { x, y -> touchOnHopperDrop(x, y) }
+
+    /** Whether a touch at these screen coordinates lands on the category pill or its drop. */
+    private fun touchOnHopperDrop(rawX: Float, rawY: Float): Boolean {
+        if (!isBindingInitialized || !binding.categoryHopperFrame.isShown) return false
+        val card = binding.roundedCategoryHopper.root
+        if (!card.isShown || card.alpha <= 0f || binding.categoryHopperFrame.alpha <= 0f) return false
+        card.getLocationOnScreen(hopperDropLoc)
+        val slop = 4.dpToPx
+        val left = hopperDropLoc[0] - slop
+        val top = hopperDropLoc[1] - slop
+        return rawX >= left && rawX <= hopperDropLoc[0] + card.width * card.scaleX + slop &&
+            rawY >= top && rawY <= hopperDropLoc[1] + card.height * card.scaleY + slop
     }
 
     private val foldFrame = InkFoldFrame()
@@ -1483,6 +1530,7 @@ open class LibraryController(
                 updatePaddingRelative(
                     bottom = 50.dpToPx + (bottomNav?.height ?: 0),
                 )
+                updateRecyclerBottom()
             }
             useStaggered(preferences, uiPreferences)
             // Design A: the covers stand 16dp from the edges (10dp here plus their own 6dp), in line with the
@@ -1610,6 +1658,9 @@ open class LibraryController(
 
     override fun onDestroyView(view: View) {
         inkGoo = null
+        (activityBinding?.bottomNav as? InkBottomNavigationView)?.let { bar ->
+            if (bar.passThrough == hopperDropTouch) bar.passThrough = null
+        }
         foldAnimator?.cancel()
         foldAnimator = null
         inkFoldEnabled = false
