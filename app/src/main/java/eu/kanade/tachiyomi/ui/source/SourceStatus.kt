@@ -2,19 +2,18 @@ package eu.kanade.tachiyomi.ui.source
 
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.network.HttpException
-import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.source.browse.NoResultsException
-import java.lang.reflect.InvocationTargetException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import karasu.i18n.MR
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,11 +24,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /** Sumi browse (design A): whether a source's site answers, as the dot on its tile. */
 enum class SourceStatus(val color: Int, val label: StringResource) {
@@ -50,8 +47,11 @@ enum class SourceStatus(val color: Int, val label: StringResource) {
  * - Up: it lists within [SLOW_MS].
  * - Cloudflare's challenge page cannot be got past without opening a hidden WebView, which a check
  *   never does: it reads as up (or slow), and opening the source says what really happens.
- * - A source whose list cannot be asked for on its own (it builds the list another way) is asked
- *   at its site's address, where any answer but a server error means the server is up.
+ * - A source with no popular list of its own (its call says "not used" or "unsupported") is judged
+ *   by its site's address, where any answer but a server error means the server is up.
+ * - An error page that a source returned as if it were one title would count as a list: no rule
+ *   can tell it from a real title. Argos Scan throws instead ("Sessão expirada", "Login
+ *   necessário", from its client's interceptor), so it reads as down.
  */
 object SourceStatusRules {
     /** Three seconds for the first page of the list, request and parse together. */
@@ -70,8 +70,7 @@ object SourceStatusRules {
         header: (String) -> String?,
     ): SourceStatus {
         if (code == null) return SourceStatus.DOWN
-        val challenge = header("cf-mitigated").equals("challenge", ignoreCase = true) ||
-            (header("server")?.contains("cloudflare", ignoreCase = true) == true && (code == 403 || code == 503))
+        val challenge = isChallenge(code, header)
         return when {
             challenge -> if (millis > SLOW_MS) SourceStatus.SLOW else SourceStatus.UP
             code == 429 -> SourceStatus.SLOW
@@ -82,6 +81,11 @@ object SourceStatusRules {
             else -> SourceStatus.UP
         }
     }
+
+    /** Cloudflare's challenge page, which only a WebView gets past. */
+    fun isChallenge(code: Int, header: (String) -> String?): Boolean =
+        header("cf-mitigated").equals("challenge", ignoreCase = true) ||
+            (header("server")?.contains("cloudflare", ignoreCase = true) == true && (code == 403 || code == 503))
 
     /**
      * What opening the source says (see [SourceStatusChecker.report]): [error] null is a page of
@@ -96,19 +100,45 @@ object SourceStatusRules {
             SourceStatus.DOWN
         else -> SourceStatus.DOWN
     }
+
+    /**
+     * What the check's own call for the first page of popular titles says: [listed] titles came
+     * back in [millis], or it failed with [error]. Null when the source has no list of its own to
+     * ask for (it says "not used" or "unsupported"): its site's answer decides then.
+     */
+    fun fromProbe(listed: Int?, error: Throwable?, millis: Long): SourceStatus? = when (error) {
+        null -> classify(200, millis, ofList = true, listed = listed ?: 0) { null }
+        // First: an HttpException is an IllegalStateException too.
+        is HttpException -> classify(error.code, millis, ofList = true) { null }
+        is UnsupportedOperationException, is NotImplementedError -> null
+        is IllegalStateException -> if (error.message == NOT_USED) null else SourceStatus.DOWN
+        else -> SourceStatus.DOWN
+    }
+
+    /** What the source API throws for a call a source does not make (CatalogueSource). */
+    const val NOT_USED = "Not used"
 }
 
 /**
- * Asks each source, once every [TTL_MS] at most, whether it lists titles: the request the source
- * makes for its first page of popular titles, parsed by the source itself, so a site that answers
- * while its list does not (an API behind the site, as Azuretoons has, or an expired session, as
- * Argos Scan had) reads as down. At most [PARALLEL] at a time, each within 12 seconds. The app's Cloudflare solver is left out, so a
- * check never opens a hidden WebView. What happens when the source is opened is [report]ed too,
- * so the dot never says "up" after the source itself failed to answer.
+ * Asks each source, once every [TTL_MS] at most, whether it lists titles. Round 14: the check makes
+ * the very call opening the source makes, [CatalogueSource.getPopularManga] for page 1, so it goes
+ * through the source's own client (its login, token, header and rate-limit interceptors) and its
+ * own way of building the list (a request and a parse, an API, or extlib 1.6's KeiSource). Round 13
+ * rebuilt the request and parse by reflection on the app's client instead: it skipped the source's
+ * interceptors, and a source that builds its list another way (Argos Scan is a KeiSource that
+ * throws "Sessão expirada" from its client) was only asked at its site's address, which answered,
+ * so it read "up" while opening it failed. Only the list comes back: titles and cover addresses,
+ * no cover is downloaded.
+ *
+ * The app's Cloudflare solver opens a hidden WebView, which a check must not do. So the site's
+ * address is asked first through the source's client without that solver; a challenge there reads
+ * as up (or slow) without asking for the list, as before, and opening the source says what really
+ * happens. At most [PARALLEL] checks at a time, each within [CALL_MS].
  */
 object SourceStatusChecker {
     private const val TTL_MS = 10 * 60 * 1000L
     private const val PARALLEL = 4
+    private const val CALL_MS = 12_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Semaphore(PARALLEL)
@@ -116,13 +146,19 @@ object SourceStatusChecker {
     private val _statuses = MutableStateFlow<Map<Long, SourceStatus>>(emptyMap())
     val statuses: StateFlow<Map<Long, SourceStatus>> = _statuses.asStateFlow()
 
-    private val client: OkHttpClient by lazy {
-        Injekt.get<NetworkHelper>().client.newBuilder()
-            .apply { interceptors().removeAll { it is CloudflareInterceptor } }
+    /** Each source's own client, less the Cloudflare solver, with the check's timeouts. */
+    private val clients = ConcurrentHashMap<Long, OkHttpClient>()
+
+    private fun clientFor(source: HttpSource): OkHttpClient = clients.getOrPut(source.id) {
+        source.client.newBuilder()
+            .apply {
+                interceptors().removeAll { it is CloudflareInterceptor }
+                networkInterceptors().removeAll { it is CloudflareInterceptor }
+            }
             .cache(null)
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .callTimeout(CALL_MS, TimeUnit.MILLISECONDS)
             .build()
     }
 
@@ -153,61 +189,47 @@ object SourceStatusChecker {
     }
 
     /** Null when the source has no address to ask: it gets no dot rather than a wrong one. */
-    private fun probe(source: HttpSource): SourceStatus? {
-        val list = listRequest(source)
-        val request = list ?: try {
+    private suspend fun probe(source: HttpSource): SourceStatus? {
+        val site = askSite(source) ?: return null
+        // A challenge would make the source's own call open the WebView: the site's answer says it.
+        if (site.challenge) return site.status
+        val start = System.nanoTime()
+        val outcome = withTimeoutOrNull(CALL_MS) {
+            try {
+                Result.success(source.getPopularManga(1).mangas.size)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
+            }
+        }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        if (outcome == null) return SourceStatus.DOWN // no list within the time a check allows
+        return SourceStatusRules.fromProbe(outcome.getOrNull(), outcome.exceptionOrNull(), millis)
+            ?: site.status
+    }
+
+    private class Site(val status: SourceStatus, val challenge: Boolean)
+
+    /** The site's address, through the source's client without the Cloudflare solver. */
+    private fun askSite(source: HttpSource): Site? {
+        val request = try {
             Request.Builder().url(source.baseUrl).headers(source.headers).get().build()
         } catch (e: Exception) {
             return null
         }
         val start = System.nanoTime()
         return try {
-            client.newCall(request).execute().use { response ->
-                val challenge = response.header("cf-mitigated").equals("challenge", ignoreCase = true)
-                // The page is parsed as opening the source would: titles and cover addresses only,
-                // no cover is downloaded.
-                val listed = if (list != null && response.isSuccessful && !challenge) listed(source, response) else null
+            clientFor(source).newCall(request).execute().use { response ->
                 val millis = (System.nanoTime() - start) / 1_000_000
-                SourceStatusRules.classify(response.code, millis, ofList = list != null, listed = listed) { response.header(it) }
+                val header: (String) -> String? = { response.header(it) }
+                val challenge = SourceStatusRules.isChallenge(response.code, header)
+                Site(SourceStatusRules.classify(response.code, millis, header = header), challenge)
             }
         } catch (e: Exception) {
-            // No address, no connection, a bad certificate or no answer in time.
-            SourceStatusRules.classify(null, 0L) { null }
+            // No connection, a bad certificate, no answer in time, or the source's own client
+            // refusing (a login it lacks): the list is still asked, it says what is true.
+            Site(SourceStatus.DOWN, challenge = false)
         }
-    }
-
-    /**
-     * How many titles the source reads from its first page: 0 when it cannot read it (an error
-     * page, an expired session), null when it does not read a page this way (a source that builds
-     * its list itself says so with "not used").
-     */
-    private fun listed(source: HttpSource, response: Response): Int? = try {
-        (popularParse.invoke(source, response) as? MangasPage)?.mangas?.size ?: 0
-    } catch (e: InvocationTargetException) {
-        val cause = e.cause
-        if (cause is UnsupportedOperationException || cause is NotImplementedError) null else 0
-    } catch (e: Throwable) {
-        null
-    }
-
-    private val popularParse by lazy {
-        HttpSource::class.java.getDeclaredMethod("popularMangaParse", Response::class.java)
-            .apply { isAccessible = true }
-    }
-
-    /**
-     * The request the source sends for its first page of popular titles. It is protected in
-     * [HttpSource], so it is reached by reflection; a source that builds its list another way
-     * throws, and the site's address is asked instead.
-     */
-    private fun listRequest(source: HttpSource): Request? = try {
-        popularRequest.invoke(source, 1) as? Request
-    } catch (e: Throwable) {
-        null
-    }
-
-    private val popularRequest by lazy {
-        HttpSource::class.java.getDeclaredMethod("popularMangaRequest", Int::class.javaPrimitiveType)
-            .apply { isAccessible = true }
     }
 }

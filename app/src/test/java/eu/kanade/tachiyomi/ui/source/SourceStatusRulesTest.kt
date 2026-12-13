@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.source
 
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.ui.source.browse.NoResultsException
+import java.io.IOException
 import java.net.UnknownHostException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -87,5 +88,35 @@ class SourceStatusRulesTest {
         assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(IllegalStateException("Sessão expirada")))
         // A search that found nothing says nothing against the source.
         assertNull(SourceStatusRules.fromOutcome(NoResultsException()))
+    }
+
+    @Test
+    fun `the check's own call for the list decides the dot`() {
+        // Titles in time, titles late, and nothing.
+        assertEquals(SourceStatus.UP, SourceStatusRules.fromProbe(24, null, 900))
+        assertEquals(SourceStatus.SLOW, SourceStatusRules.fromProbe(24, null, SourceStatusRules.SLOW_MS + 1))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromProbe(0, null, 400))
+        // Argos Scan's client throws these before the list: down, though its site answers.
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromProbe(null, IOException("Sessão expirada. Faça login novamente no WebView."), 200))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromProbe(null, IOException("Login necessário."), 50))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromProbe(null, HttpException(401), 200))
+        assertEquals(SourceStatus.SLOW, SourceStatusRules.fromProbe(null, HttpException(429), 200))
+        // A page the source could not read.
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromProbe(null, IllegalStateException("parse"), 200))
+    }
+
+    @Test
+    fun `a source with no list of its own is left to its site's answer`() {
+        assertNull(SourceStatusRules.fromProbe(null, IllegalStateException(SourceStatusRules.NOT_USED), 10))
+        assertNull(SourceStatusRules.fromProbe(null, UnsupportedOperationException(), 10))
+        assertNull(SourceStatusRules.fromProbe(null, NotImplementedError(), 10))
+    }
+
+    @Test
+    fun `Cloudflare's challenge is told apart without reading the page`() {
+        assertEquals(true, SourceStatusRules.isChallenge(403) { if (it == "cf-mitigated") "challenge" else null })
+        assertEquals(true, SourceStatusRules.isChallenge(503) { if (it == "server") "cloudflare" else null })
+        assertEquals(false, SourceStatusRules.isChallenge(200) { if (it == "server") "cloudflare" else null })
+        assertEquals(false, SourceStatusRules.isChallenge(403) { null })
     }
 }

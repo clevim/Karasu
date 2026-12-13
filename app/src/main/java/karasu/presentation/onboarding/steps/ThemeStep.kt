@@ -22,6 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -62,23 +69,23 @@ private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints 
 
 /**
  * The previews' width and the gap between them, picked together so the row ends on 40% of a
- * preview: that cut preview is what says the row scrolls.
+ * preview: that cut preview is what says the row scrolls. [room] is what the row really shows,
+ * from the first preview's left edge to where the row is cut.
  *
  * Rounds 10 and 12 only moved the gap (12 to 20dp) with the preview fixed at 110dp, then fell back
- * to 16dp when no gap fit. On a 411dp screen the row has 379dp from its start: three previews
- * with any of those gaps leave 13 to 25dp, too little to read as a preview, and two leave over
- * 100dp, so no gap fit, the fallback ran, and the row ended just past the third preview. The gap
- * alone cannot do it, so the preview's width moves too, within 96 to 124dp, nearest to 110dp.
+ * to 16dp when no gap fit; round 13 moved the width too. Round 13 still showed 20% and not 40%: it
+ * took the room from the row's own width, which bleeds 32dp past the content to reach the screen's
+ * edge, but the step's card clips it 16dp before that edge. So the room is now read from what is
+ * on screen ([shownRoom]), whatever clips the row.
  */
-private fun themeRowSizing(rowWidth: Dp, start: Dp): Pair<Dp, Dp> {
-    val room = (rowWidth - start).value
+private fun themeRowSizing(room: Dp): Pair<Dp, Dp> {
     val peek = 0.4f
     var best: Pair<Dp, Dp>? = null
     var bestScore = Float.MAX_VALUE
     for (whole in 1..6) {
         for (gap in listOf(16, 14, 12, 18, 20)) {
             // room = whole * (width + gap) + peek * width
-            val width = (room - whole * gap) / (whole + peek)
+            val width = (room.value - whole * gap) / (whole + peek)
             if (width !in 96f..124f) continue
             val score = abs(width - THEME_ITEM_DEFAULT_WIDTH.value) + abs(gap - 16) * 0.5f
             if (score < bestScore) {
@@ -89,6 +96,19 @@ private fun themeRowSizing(rowWidth: Dp, start: Dp): Pair<Dp, Dp> {
     }
     return best ?: (THEME_ITEM_DEFAULT_WIDTH to Size.medium)
 }
+
+/**
+ * Reports the room a bled theme row really shows, from its first preview (one [THEME_ROW_BLEED]
+ * in) to where it is cut: the row's bounds clipped by every parent, the step's card included.
+ * Read on the viewport, before the scroll, so it does not change with the scroll or the previews.
+ */
+private fun Modifier.shownRoom(density: Density, onRoom: (Dp) -> Unit): Modifier =
+    onGloballyPositioned { coordinates ->
+        val left = coordinates.positionInWindow().x
+        val right = coordinates.boundsInWindow().right
+        val px = right - left - with(density) { THEME_ROW_BLEED.toPx() }
+        if (px > 0f) onRoom(with(density) { px.toDp() })
+    }
 
 internal class ThemeStep : OnboardingStep {
     override val isComplete: Boolean = true
@@ -171,11 +191,14 @@ internal class ThemeStep : OnboardingStep {
                 )
             }
 
+            val density = LocalDensity.current
             BoxWithConstraints {
-                val (itemWidth, gap) = themeRowSizing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                var shown by remember { mutableStateOf<Dp?>(null) }
+                val (itemWidth, gap) = themeRowSizing(shown ?: (maxWidth + THEME_ROW_BLEED))
                 Row(
                     modifier = Modifier
                         .bleed(THEME_ROW_BLEED)
+                        .shownRoom(density) { shown = it }
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = THEME_ROW_BLEED),
                     horizontalArrangement = Arrangement.spacedBy(gap)
@@ -204,10 +227,12 @@ internal class ThemeStep : OnboardingStep {
                 }
             }
             BoxWithConstraints {
-                val (itemWidth, gap) = themeRowSizing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                var shown by remember { mutableStateOf<Dp?>(null) }
+                val (itemWidth, gap) = themeRowSizing(shown ?: (maxWidth + THEME_ROW_BLEED))
                 Row(
                     modifier = Modifier
                         .bleed(THEME_ROW_BLEED)
+                        .shownRoom(density) { shown = it }
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = THEME_ROW_BLEED),
                     horizontalArrangement = Arrangement.spacedBy(gap)

@@ -238,6 +238,17 @@ class InkGooView(context: Context) : View(context) {
 
     override fun onTouchEvent(event: android.view.MotionEvent?): Boolean = false
 
+    /** Back from another activity: one more look once the window is ours again and laid out. */
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus) postInvalidateOnAnimation()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) postInvalidateOnAnimation()
+    }
+
     private fun navPill(): Pair<View, InkNavPill>? {
         val nav = rootView.findViewById<View>(R.id.bottom_nav) ?: return null
         val pill = nav.background as? InkNavPill ?: return null
@@ -366,6 +377,17 @@ class InkGooView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        // Round 14: drawn without the pre-draw pass having read where things are now. Coming back
+        // from a source's error page (and the WebView activity it opened), the window's first frame
+        // drew this view from what it had read before it left, the sheet lower and parted, and no
+        // later frame asked it to read again: no ink, the words loose above a lump. Whatever draws
+        // it, it now reads again first when anything it is drawn from has moved.
+        val now = inputs()
+        if (now != lastInputs) {
+            lastSignature = compute()
+            lastInputs = now
+            postInvalidateOnAnimation()
+        }
         if (!visible || body.isEmpty) return
         // Let go of the base and sinking through it (the list scrolled it down past the bar), it
         // melts into the bar: cut at the base, its last pixels read as a blade lying on the bar.
