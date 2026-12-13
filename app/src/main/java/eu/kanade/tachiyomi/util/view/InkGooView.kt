@@ -138,6 +138,17 @@ class InkGooView(context: Context) : View(context) {
 
     /** What [card], [surface], [presence] and the bar gave when this frame was computed. */
     private var lastInputs = Float.NaN
+
+    /**
+     * What the drawn body was computed from, or NaN when no body was computed (the ink hidden).
+     * Round 15: [lastInputs] alone was not enough. With a source's page on top the ink is hidden,
+     * [compute] leaves early and keeps the body it had, but the pre-draw pass still records where
+     * things are. Back on Navegar nothing has moved, so the inputs match what was recorded, and a
+     * frame drawn without a pre-draw pass (the window coming back, a drawing to a bitmap) drew that
+     * old body: no ink, the words loose above a lump. A hidden ink now records no inputs for its
+     * body, so the next draw computes it again.
+     */
+    private var bodyInputs = Float.NaN
     private val inLoc = IntArray(2)
 
     /** The neck's hairline, in the bar's coordinates, for the bar to draw over its seam. */
@@ -154,6 +165,7 @@ class InkGooView(context: Context) : View(context) {
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
         val signature = compute()
         lastInputs = inputs()
+        bodyInputs = if (visible) lastInputs else Float.NaN
         if (signature != lastSignature) {
             lastSignature = signature
             invalidate()
@@ -377,16 +389,18 @@ class InkGooView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        // Round 14: drawn without the pre-draw pass having read where things are now. Coming back
-        // from a source's error page (and the WebView activity it opened), the window's first frame
-        // drew this view from what it had read before it left, the sheet lower and parted, and no
-        // later frame asked it to read again: no ink, the words loose above a lump. Whatever draws
-        // it, it now reads again first when anything it is drawn from has moved.
+        // Drawn without a pre-draw pass having computed the body from where things are now (see
+        // [bodyInputs]): compute it here first. A frame is asked for only when the shape changed,
+        // so a hidden ink drawn again and again does not keep frames coming.
         val now = inputs()
-        if (now != lastInputs) {
-            lastSignature = compute()
+        if (now != bodyInputs) {
+            val signature = compute()
             lastInputs = now
-            postInvalidateOnAnimation()
+            bodyInputs = if (visible) now else Float.NaN
+            if (signature != lastSignature) {
+                lastSignature = signature
+                postInvalidateOnAnimation()
+            }
         }
         if (!visible || body.isEmpty) return
         // Let go of the base and sinking through it (the list scrolled it down past the bar), it

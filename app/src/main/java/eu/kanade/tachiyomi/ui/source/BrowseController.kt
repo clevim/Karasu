@@ -28,7 +28,6 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.RoundedCorner
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.ViewGroup
 import androidx.activity.BackEventCompat
 import androidx.appcompat.widget.SearchView
@@ -506,40 +505,6 @@ class BrowseController :
         // Between the page and the sheet: the sheet's tabs draw on the pill.
         binding.browseLayout.addView(goo, binding.browseLayout.indexOfChild(sheet.root), CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         sheet.root.doOnLayout { updateInkSheet(inkProgress) }
-        sheet.root.addOnAttachStateChangeListener(
-            object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) {
-                    v.viewTreeObserver.addOnPreDrawListener(inkPeekCheck)
-                }
-
-                override fun onViewDetachedFromWindow(v: View) {
-                    v.viewTreeObserver.removeOnPreDrawListener(inkPeekCheck)
-                }
-            },
-        )
-        if (sheet.root.isAttachedToWindow) sheet.root.viewTreeObserver.addOnPreDrawListener(inkPeekCheck)
-    }
-
-    /**
-     * Round 14: the collapsed peek is set on events (a controller change, a resume, the bar moving),
-     * and one order of them left it short: back from a source's error page, after its WebView
-     * activity, the sheet sat 38px low, its pill sunk into the bar. Whatever the order, before each
-     * frame the shut sheet's peek is checked against where the bar and the tabs are now, and set
-     * again only when it differs, so it cannot loop.
-     */
-    private val inkPeekCheck = ViewTreeObserver.OnPreDrawListener {
-        if (!isBindingInitialized || !isInk) return@OnPreDrawListener true
-        val behavior = binding.bottomSheet.root.sheetBehavior ?: return@OnPreDrawListener true
-        val tabs = binding.bottomSheet.tabs
-        if (behavior.state != BottomSheetBehavior.STATE_COLLAPSED || !tabs.isLaidOut || !binding.bottomSheet.root.isLaidOut) {
-            return@OnPreDrawListener true
-        }
-        val peek = inkPeek(sheetPadding())
-        if (peek != behavior.peekHeight) {
-            behavior.peekHeight = peek
-            inkGoo?.postInvalidateOnAnimation()
-        }
-        true
     }
 
     /**

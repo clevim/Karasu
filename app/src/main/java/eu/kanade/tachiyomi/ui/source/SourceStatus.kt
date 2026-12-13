@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,9 +132,11 @@ object SourceStatusRules {
  * no cover is downloaded.
  *
  * The app's Cloudflare solver opens a hidden WebView, which a check must not do. So the site's
- * address is asked first through the source's client without that solver; a challenge there reads
- * as up (or slow) without asking for the list, as before, and opening the source says what really
- * happens. At most [PARALLEL] checks at a time, each within [CALL_MS].
+ * address, and the list's own address where the source builds one, are asked first through the
+ * source's client without that solver; a challenge on either reads as up (or slow) without asking
+ * for the list, as before, and opening the source says what really happens. What is left: a source
+ * that calls an API of its own (a KeiSource) behind a challenge the site is not behind would make
+ * the source's call meet it, and the solver would open its WebView, once per host at a time. At most [PARALLEL] checks at a time, each within [CALL_MS].
  */
 object SourceStatusChecker {
     private const val TTL_MS = 10 * 60 * 1000L
@@ -190,11 +193,19 @@ object SourceStatusChecker {
 
     /** Null when the source has no address to ask: it gets no dot rather than a wrong one. */
     private suspend fun probe(source: HttpSource): SourceStatus? {
-        val site = askSite(source) ?: return null
-        // A challenge would make the source's own call open the WebView: the site's answer says it.
+        val site = ask(source, siteRequest(source) ?: return null)
+        // A challenge would make the source's own call open the WebView: the answer says it.
         if (site.challenge) return site.status
+        // The list's own address too, where the source builds it from a request (most sources):
+        // an API on another host can be behind a challenge that the site's address is not.
+        listRequest(source)?.let { ask(source, it) }?.takeIf { it.challenge }?.let { return it.status }
         val start = System.nanoTime()
-        val outcome = withTimeoutOrNull(CALL_MS) {
+        // Round 15: the call runs apart and is waited on with the time limit. A source that makes
+        // its call with a blocking execute() (the Rx path of most sources) never reaches a point
+        // where withTimeoutOrNull can cut it, so before this it held its slot past the 12 seconds.
+        // Now the check gives up at 12 seconds and lets the slot go. The abandoned call is
+        // cancelled; a blocking one only ends at its own client's timeouts, off the slot.
+        val call = scope.async {
             try {
                 Result.success(source.getPopularManga(1).mangas.size)
             } catch (e: CancellationException) {
@@ -203,21 +214,42 @@ object SourceStatusChecker {
                 Result.failure(e)
             }
         }
+        val outcome = withTimeoutOrNull(CALL_MS) { call.await() }
         val millis = (System.nanoTime() - start) / 1_000_000
-        if (outcome == null) return SourceStatus.DOWN // no list within the time a check allows
+        if (outcome == null) {
+            call.cancel()
+            return SourceStatus.DOWN // no list within the time a check allows
+        }
         return SourceStatusRules.fromProbe(outcome.getOrNull(), outcome.exceptionOrNull(), millis)
             ?: site.status
     }
 
     private class Site(val status: SourceStatus, val challenge: Boolean)
 
-    /** The site's address, through the source's client without the Cloudflare solver. */
-    private fun askSite(source: HttpSource): Site? {
-        val request = try {
-            Request.Builder().url(source.baseUrl).headers(source.headers).get().build()
-        } catch (e: Exception) {
-            return null
-        }
+    private fun siteRequest(source: HttpSource): Request? = try {
+        Request.Builder().url(source.baseUrl).headers(source.headers).get().build()
+    } catch (e: Exception) {
+        null
+    }
+
+    /**
+     * The source's request for its first page of popular titles, where it builds one. It is
+     * protected in [HttpSource], so it is reached by reflection; a source that builds its list
+     * another way (an API call of its own, a KeiSource) throws, and null is returned.
+     */
+    private fun listRequest(source: HttpSource): Request? = try {
+        popularRequest.invoke(source, 1) as? Request
+    } catch (e: Throwable) {
+        null
+    }
+
+    private val popularRequest by lazy {
+        HttpSource::class.java.getDeclaredMethod("popularMangaRequest", Int::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+    }
+
+    /** One address, through the source's client without the Cloudflare solver. */
+    private fun ask(source: HttpSource, request: Request): Site {
         val start = System.nanoTime()
         return try {
             clientFor(source).newCall(request).execute().use { response ->
