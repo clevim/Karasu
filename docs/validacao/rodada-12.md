@@ -202,6 +202,27 @@ elas fazem. Não há outra pill de abas que abre tela ao tocar.
 trecho do fio do pescoço que a costura dela cobria, do mesmo caminho e com a mesma espessura, e a
 junção é uma curva contínua de uma linha só.
 
+## 14. Teste `menu` do InkOpeningFramesTest agora em f3 (CI do 7104d7d)
+
+Depois da correção do f0 (item 2), o mesmo teste parou no f3: "square corner at (1116,572) of
+ink 736,484..1126,582, radius 49, card 468,484..1128,1364". Não é a mesma falha voltando: o teste
+para no primeiro quadro que reprova, então o f3 nunca tinha sido medido antes.
+
+Causa, no próprio teste: ele só contava como tinta o pixel perto da cor do papel ou da cor do
+conteúdo. No f3 o menu já cresceu do canto, mas o conteúdo ainda está aparecendo (alfa uns 35%),
+então quase todo o miolo é uma mistura das duas cores e não contava. Sobravam só as duas faixas
+de papel puro, o respiro de 8dp no topo (y 484..505) e à direita (x 1106..1126). A caixa medida
+saiu dessas faixas: a base 582 é só onde a faixa da direita encontra a curva do canto de baixo de
+um retângulo bem maior (a semente de 40dp, uns 110px, raio uns 55px). O ponto testado (1116,572)
+cai em cima dessa curva real, onde o pixel de borda conta como tinta. O canto do menu está
+redondo; o que estava errado era a caixa.
+
+Correção: `isInk` conta também a cor na linha entre o papel e o conteúdo (o conteúdo no meio do
+fade, com tolerância de 12 em volta da mistura). A caixa passa a ser a silhueta inteira. As
+checagens continuam iguais e estritas: nada de tinta fora do card, cantos da caixa têm de ser
+fundo, e qualquer cor que não seja papel, conteúdo ou mistura dos dois segue fora. Nenhum teste
+desligado nem afrouxado.
+
 ## Só num quadro isolado
 
 f1 q01 (logo recortado) e f1 q02 (incógnito cortado): os dois estão nos cantos do card durante a
@@ -210,7 +231,7 @@ conferir se sumiram. f7 (dobra com o fio fechando de q00 a q06) não tem relaç�
 
 ## Checklist para a validação
 
-1. InkOpeningFramesTest 6 de 6 (menu f0).
+1. InkOpeningFramesTest 6 de 6 (menu f0 e f3, ver o item 14).
 2. Gaveta da biblioteca q01 a q15 sem entalhe e sem salto no `-end`.
 3. Pill de Navegar religa depois de romper (folha e barra), em até um quadro parada.
 4. Pé da pill de abas em Navegar: um fio só, sem degrau, dos dois lados; mesmo na pill de

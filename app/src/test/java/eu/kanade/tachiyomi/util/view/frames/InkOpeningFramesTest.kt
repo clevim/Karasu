@@ -133,6 +133,30 @@ class InkOpeningFramesTest {
         return bitmap
     }
 
+    /**
+     * The ink's own paper, the content, or the content part way through its fade-in over the
+     * paper (a colour on the line between the two). A menu grows from its corner over a card
+     * whose content is laid out at its final place: part way in, the window shows mostly the
+     * fading content and only two strips of bare paper. Counting only the two pure colours, the
+     * ink's box was taken from those strips, its true edge lay inside the fading content, and a
+     * round corner of the real shape read as a square one of a box too small.
+     */
+    private fun isInk(c: Int): Boolean {
+        if (near(c, inkColor) || near(c, contentColor)) return true
+        val dr = Color.red(contentColor) - Color.red(inkColor)
+        val dg = Color.green(contentColor) - Color.green(inkColor)
+        val db = Color.blue(contentColor) - Color.blue(inkColor)
+        val a = ((Color.red(c) - Color.red(inkColor)) * dr + (Color.green(c) - Color.green(inkColor)) * dg +
+            (Color.blue(c) - Color.blue(inkColor)) * db).toFloat() / (dr * dr + dg * dg + db * db)
+        if (a !in 0f..1f) return false
+        val mix = Color.rgb(
+            (Color.red(inkColor) + dr * a).roundToInt(),
+            (Color.green(inkColor) + dg * a).roundToInt(),
+            (Color.blue(inkColor) + db * a).roundToInt(),
+        )
+        return near(c, mix, 12)
+    }
+
     private fun near(a: Int, b: Int, tol: Int = 24) =
         kotlin.math.abs(Color.red(a) - Color.red(b)) <= tol &&
             kotlin.math.abs(Color.green(a) - Color.green(b)) <= tol &&
@@ -177,8 +201,7 @@ class InkOpeningFramesTest {
             for (x in rootLoc[0] until xEnd step 2) {
                 val c = bitmap.getPixel(x, y)
                 if (near(c, bgColor, 10)) continue
-                val isInk = near(c, inkColor) || near(c, contentColor)
-                if (!isInk) continue
+                if (!isInk(c)) continue
                 // Nothing of the ink outside the final card (no shadow or square behind it).
                 assertTrue(
                     "$name f$frame: ink ${Integer.toHexString(c)} at ($x,$y) outside the card $l,$t..$r,$b",
@@ -208,7 +231,7 @@ class InkOpeningFramesTest {
                     "$name f$frame: square corner at ($cx,$cy) of ink $minX,$minY..$maxX,$maxY, radius $cornerR," +
                         " card $l,$t..$r,$b, row ${inkRun(bitmap, (minY + maxY) / 2)}," +
                         " column ${inkRun(bitmap, (minX + maxX) / 2, across = false)}",
-                    !near(c, inkColor) && !near(c, contentColor),
+                    !isInk(c),
                 )
             }
         }
@@ -222,7 +245,7 @@ class InkOpeningFramesTest {
         var last = -1
         for (i in 0 until n) {
             val c = if (across) bitmap.getPixel(i, at) else bitmap.getPixel(at, i)
-            if (near(c, inkColor) || near(c, contentColor)) {
+            if (isInk(c)) {
                 if (first < 0) first = i
                 last = i
             }
