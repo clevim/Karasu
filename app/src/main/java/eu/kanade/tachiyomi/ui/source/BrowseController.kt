@@ -496,8 +496,7 @@ class BrowseController :
                 getLocationOnScreen(inkGooLoc)
                 val x = (inkLoc[0] - inkGooLoc[0]).toFloat()
                 val y = (inkLoc[1] - inkGooLoc[1]).toFloat()
-                // Held a little higher off the bar, so the ink between them reads as a neck.
-                inkCard.apply { set(x, y + INK_TABS_TOP.dpToPx, x + tabs.width, y + tabs.height - 8.dpToPx) }
+                inkCard.apply { set(x, y + INK_TABS_TOP.dpToPx, x + tabs.width, y + tabs.height - INK_TABS_CUT.dpToPx) }
             }
             presence = { if (isBindingInitialized) 1f - inkProgress.coerceIn(0f, 1f) else 0f }
             content = listOf(sheet.tabs)
@@ -506,6 +505,27 @@ class BrowseController :
         // Between the page and the sheet: the sheet's tabs draw on the pill.
         binding.browseLayout.addView(goo, binding.browseLayout.indexOfChild(sheet.root), CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         sheet.root.doOnLayout { updateInkSheet(inkProgress) }
+    }
+
+    /**
+     * Sumi: the collapsed sheet's peek that seats the tabs pill on the bar, sunk [INK_TABS_SINK]
+     * into it, the way the library's category drop sits: the ink then flares out to the bar on
+     * both sides. It used to float about 20dp above the bar (10dp of extra peek, for a neck), and
+     * a neck that long is drained, so its sides curved in under the pill, unlike the drop's.
+     * Worked out from where the tabs are in the sheet, so a font scale or a taller tab row still
+     * seats it; until the tabs are laid out, the old peek less that room.
+     */
+    private fun inkPeek(padding: Int): Int {
+        val root = binding.bottomSheet.root
+        val tabs = binding.bottomSheet.tabs
+        if (!tabs.isLaidOut || !root.isLaidOut) {
+            tabs.doOnLayout { if (isBindingInitialized) setBottomPadding() }
+            return 56.spToPx + padding
+        }
+        tabs.getLocationInWindow(inkLoc)
+        root.getLocationInWindow(inkGooLoc)
+        val tabsBottom = inkLoc[1] - inkGooLoc[1] + tabs.height
+        return padding + tabsBottom - INK_TABS_CUT.dpToPx - INK_TABS_SINK.dpToPx
     }
 
     private fun updateInkSheet(progress: Float) {
@@ -570,9 +590,12 @@ class BrowseController :
         )
         binding.bottomSheet.pager.alpha = progress * 10
         if (isInk) {
-            updateInkSheet(progress)
+            // Settled shut, the ink is shut: a late slide event (or a rounding one) can leave the
+            // pill a few pixels wider than at rest after the sheet closed.
+            val ink = if (bottomSheet.sheetBehavior.isCollapsed()) 0f else progress
+            updateInkSheet(ink)
             // The choice shows only once the sheet is opening: on the pill both words are buttons.
-            binding.bottomSheet.tabs.setInkTabsChosen(progress * 2f)
+            binding.bottomSheet.tabs.setInkTabsChosen(ink * 2f)
             return
         }
         binding.bottomSheet.tabs.setSelectedTabIndicatorColor(selectedColor)
@@ -605,8 +628,7 @@ class BrowseController :
             (-pad).toInt(),
             view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0,
         )
-        // Sumi: a little higher, to leave room for the neck that joins the tabs to the bottom pill.
-        binding.bottomSheet.root.sheetBehavior?.peekHeight = 56.spToPx + padding + if (isInk) INK_NECK_ROOM.dpToPx else 0
+        binding.bottomSheet.root.sheetBehavior?.peekHeight = if (isInk) inkPeek(padding) else 56.spToPx + padding
         if (isInk) binding.bottomSheet.root.post { if (isBindingInitialized) updateInkSheet(inkProgress) }
         binding.bottomSheet.root.extensionFrameLayout?.binding?.fastScroller?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             bottomMargin = -pad.toInt()
@@ -1019,8 +1041,11 @@ class BrowseController :
         /** Sumi: how far below the top of the tab row the collapsed pill starts, in dp. */
         private const val INK_TABS_TOP = 6
 
-        /** Sumi: extra peek that leaves room for the tabs pill's neck, in dp. */
-        private const val INK_NECK_ROOM = 10
+        /** Sumi: how far above the bottom of the tab row the collapsed pill ends, in dp. */
+        private const val INK_TABS_CUT = 8
+
+        /** Sumi: how far the collapsed pill sinks into the bar, as the library's drop does, in dp. */
+        private const val INK_TABS_SINK = 2
 
         /** Sumi: how many recent searches the row under the search bar keeps. */
         private const val MAX_RECENT_SEARCHES = 8

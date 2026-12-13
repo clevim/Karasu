@@ -42,14 +42,50 @@ class SourceStatusRulesTest {
         assertEquals(SourceStatus.DOWN, status(503, 200, "server" to "nginx"))
     }
 
+    private fun listing(code: Int, millis: Long, listed: Int?) =
+        SourceStatusRules.classify(code, millis, ofList = true, listed = listed) { null }
+
+    @Test
+    fun `a source that lists titles in time is up`() {
+        assertEquals(SourceStatus.UP, listing(200, 800, 24))
+        assertEquals(SourceStatus.UP, listing(200, SourceStatusRules.SLOW_MS, 1))
+    }
+
+    @Test
+    fun `a source that lists titles but takes too long is slow`() {
+        assertEquals(SourceStatus.SLOW, listing(200, SourceStatusRules.SLOW_MS + 1, 24))
+        assertEquals(SourceStatus.SLOW, listing(429, 100, null))
+    }
+
+    @Test
+    fun `a source that lists nothing is down, whatever its server answers`() {
+        // Argos Scan: the site answers, the source reads "Sessão expirada" and lists nothing.
+        assertEquals(SourceStatus.DOWN, listing(200, 300, 0))
+        // The list's own address failing is the list failing, a 404 included.
+        assertEquals(SourceStatus.DOWN, listing(404, 300, null))
+        assertEquals(SourceStatus.DOWN, listing(401, 300, null))
+        assertEquals(SourceStatus.DOWN, listing(502, 300, null))
+        // A quick 200 does not save a list that read as nothing.
+        assertEquals(SourceStatus.DOWN, listing(200, 50, 0))
+    }
+
+    @Test
+    fun `a list that was not parsed is judged by its answer alone`() {
+        assertEquals(SourceStatus.UP, listing(200, 300, null))
+        assertEquals(SourceStatus.SLOW, listing(200, SourceStatusRules.SLOW_MS + 1, null))
+    }
+
     @Test
     fun `what happened when the source was opened is what the dot says`() {
-        assertEquals(SourceStatus.UP, SourceStatusRules.fromOutcome(null))
-        assertEquals(SourceStatus.UP, SourceStatusRules.fromOutcome(NoResultsException()))
+        assertEquals(SourceStatus.UP, SourceStatusRules.fromOutcome(null, 900))
+        assertEquals(SourceStatus.SLOW, SourceStatusRules.fromOutcome(null, SourceStatusRules.SLOW_MS + 1))
         assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(HttpException(502)))
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(HttpException(404)))
         assertEquals(SourceStatus.SLOW, SourceStatusRules.fromOutcome(HttpException(429)))
         assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(UnknownHostException("azuretoons.com")))
-        // A page the source could not read says nothing about the site.
-        assertNull(SourceStatusRules.fromOutcome(IllegalStateException("unexpected json")))
+        // A page the source could not read, an expired session included, is a list that failed.
+        assertEquals(SourceStatus.DOWN, SourceStatusRules.fromOutcome(IllegalStateException("Sessão expirada")))
+        // A search that found nothing says nothing against the source.
+        assertNull(SourceStatusRules.fromOutcome(NoResultsException()))
     }
 }

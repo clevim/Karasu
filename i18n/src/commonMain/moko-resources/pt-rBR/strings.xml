@@ -861,7 +861,7 @@
     <string name="normal">Normal</string>
     <string name="oldest">Mais antigo</string>
     <string name="open_in_browser">Abrir no navegador</string>
-    <string name="open_in_webview">Abra em webview</string>
+    <string name="open_in_webview">Abrir no WebView</string>
     <string name="options">Opções</string>
     <string name="pause">Pausar</string>
     <string name="picture_saved">Imagem salva</string>

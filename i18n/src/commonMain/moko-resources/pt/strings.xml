@@ -245,7 +245,7 @@
     <string name="untrusted">Não confiar</string>
     <string name="custom_range">Transferir personalizado</string>
     <string name="updates_covers_genres_desc">Atualizar capas, géneros, descrição e informação sobre o estado de lançamento do mangá</string>
-    <string name="open_in_webview">Abra em webview</string>
+    <string name="open_in_webview">Abrir no WebView</string>
     <string name="true_32bit_color">32-bit color</string>
     <string name="skip_read_chapters">Pular capítulos lidos</string>
     <string name="refresh_tracking_metadata">Atualizar metadados do monitoramento</string>

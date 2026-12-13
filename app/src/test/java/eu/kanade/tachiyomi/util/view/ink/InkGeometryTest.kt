@@ -234,6 +234,22 @@ class InkGeometryTest {
     }
 
     @Test
+    fun `a pill seated on the bar flares out to it, like the category drop`() {
+        // Navegar's tabs pill (round 13): seated 2dp into the bar, as the drop is, its feet stand
+        // outside its own sides, so the ink curves out to the bar; floated 20dp above it, the
+        // drained neck drew its feet in under the pill and its sides curved in.
+        val join = InkJoin()
+        val pill = InkRect().set(dp(84f), barTop - dp(34f) + dp(2f), 1159f - dp(84f), barTop + dp(2f), dp(17f))
+        draw(pill, join)
+        assertTrue(join.joined, "seated pill not joined")
+        assertTrue(join.footLeft < pill.left && join.footRight > pill.right, "feet ${join.footLeft}..${join.footRight} inside ${pill.left}..${pill.right}")
+        val floated = InkRect().set(dp(84f), barTop - dp(54f), 1159f - dp(84f), barTop - dp(20f), dp(17f))
+        val fillet = InkBlend.stretch(dp(10f), base.y - floated.bottom)
+        InkBlend.outline(floated, base, fillet, false, 0f, Recorder(), join, InkBlend.drain(base.y - floated.bottom, 0.75f * floated.height))
+        if (join.joined) assertTrue(join.footLeft > floated.left - dp(10f), "floated neck's feet not drawn in")
+    }
+
+    @Test
     fun `a body sunk into the bar is joined by fillets with no hook`() {
         val join = InkJoin()
         for (sink in listOf(0f, dp(6f), dp(14f), dp(20f))) {

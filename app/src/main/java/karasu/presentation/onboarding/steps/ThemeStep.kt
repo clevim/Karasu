@@ -37,8 +37,10 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.Themes
 import eu.kanade.tachiyomi.util.system.appDelegateNightMode
 import uy.kohesive.injekt.injectLazy
+import karasu.presentation.component.THEME_ITEM_DEFAULT_WIDTH
 import karasu.presentation.component.ThemeItem
 import karasu.presentation.theme.Size
+import kotlin.math.abs
 
 /**
  * The two padded columns around the step: the screen's and the step's own. The theme rows scroll
@@ -58,27 +60,34 @@ private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints 
     layout(constraints.maxWidth, placeable.height) { placeable.place(-side, 0) }
 }
 
-/** [ThemeItem]'s own width. */
-private val THEME_ITEM_WIDTH = 110.dp
-
 /**
- * The gap between the theme previews, picked so the row ends on part of a preview: that cut
- * preview is what says the row scrolls. With a fixed 16dp gap, on a 430dp screen three previews
- * ended 1dp short of the edge and the fourth did not show at all, so the row looked complete.
- * Tries gaps from 12 to 20dp for one that leaves 28dp to 60% of the next preview showing.
+ * The previews' width and the gap between them, picked together so the row ends on 40% of a
+ * preview: that cut preview is what says the row scrolls.
+ *
+ * Rounds 10 and 12 only moved the gap (12 to 20dp) with the preview fixed at 110dp, then fell back
+ * to 16dp when no gap fit. On a 411dp screen the row has 379dp from its start: three previews
+ * with any of those gaps leave 13 to 25dp, too little to read as a preview, and two leave over
+ * 100dp, so no gap fit, the fallback ran, and the row ended just past the third preview. The gap
+ * alone cannot do it, so the preview's width moves too, within 96 to 124dp, nearest to 110dp.
  */
-private fun themeRowSpacing(rowWidth: Dp, start: Dp): Dp {
-    val minPeek = 28.dp
-    val maxPeek = THEME_ITEM_WIDTH * 0.6f
-    val room = rowWidth - start
-    for (gap in listOf(16, 14, 12, 18, 20)) {
-        val step = THEME_ITEM_WIDTH + gap.dp
-        val whole = ((room - minPeek) / step).toInt()
-        if (whole < 1) continue
-        val peek = room - step * whole
-        if (peek in minPeek..maxPeek) return gap.dp
+private fun themeRowSizing(rowWidth: Dp, start: Dp): Pair<Dp, Dp> {
+    val room = (rowWidth - start).value
+    val peek = 0.4f
+    var best: Pair<Dp, Dp>? = null
+    var bestScore = Float.MAX_VALUE
+    for (whole in 1..6) {
+        for (gap in listOf(16, 14, 12, 18, 20)) {
+            // room = whole * (width + gap) + peek * width
+            val width = (room - whole * gap) / (whole + peek)
+            if (width !in 96f..124f) continue
+            val score = abs(width - THEME_ITEM_DEFAULT_WIDTH.value) + abs(gap - 16) * 0.5f
+            if (score < bestScore) {
+                bestScore = score
+                best = width.dp to gap.dp
+            }
+        }
     }
-    return Size.medium
+    return best ?: (THEME_ITEM_DEFAULT_WIDTH to Size.medium)
 }
 
 internal class ThemeStep : OnboardingStep {
@@ -163,7 +172,7 @@ internal class ThemeStep : OnboardingStep {
             }
 
             BoxWithConstraints {
-                val gap = themeRowSpacing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                val (itemWidth, gap) = themeRowSizing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
                 Row(
                     modifier = Modifier
                         .bleed(THEME_ROW_BLEED)
@@ -180,6 +189,7 @@ internal class ThemeStep : OnboardingStep {
                             theme = theme,
                             isDarkTheme = false,
                             selected = isSelected,
+                            width = itemWidth,
                             onClick = {
                                 themeClicked(
                                     theme,
@@ -194,7 +204,7 @@ internal class ThemeStep : OnboardingStep {
                 }
             }
             BoxWithConstraints {
-                val gap = themeRowSpacing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
+                val (itemWidth, gap) = themeRowSizing(maxWidth + THEME_ROW_BLEED * 2, THEME_ROW_BLEED)
                 Row(
                     modifier = Modifier
                         .bleed(THEME_ROW_BLEED)
@@ -211,6 +221,7 @@ internal class ThemeStep : OnboardingStep {
                             theme = theme,
                             isDarkTheme = true,
                             selected = isSelected,
+                            width = itemWidth,
                             onClick = {
                                 themeClicked(
                                     theme,

@@ -247,8 +247,9 @@ open class BrowseSourcePresenter(
         nextPageJob?.cancel()
         nextPageJob = presenterScope.launchIO {
             try {
+                val start = System.currentTimeMillis()
                 pager.requestNextPage()
-                SourceStatusChecker.report(source.id, null)
+                SourceStatusChecker.report(source.id, null, System.currentTimeMillis() - start)
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
                 // The dot on Navegar's tile follows what really happened here.

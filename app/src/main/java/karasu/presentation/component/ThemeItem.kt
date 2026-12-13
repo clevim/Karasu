@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.themeadapter.material3.createMdc3Theme
 import eu.kanade.tachiyomi.R
@@ -82,16 +83,25 @@ private fun Context.colorSchemeFromAdapter(theme: Themes, isDarkTheme: Boolean):
 }
 
 @Composable
-fun ThemeItem(theme: Themes, isDarkTheme: Boolean, selected: Boolean, onClick: () -> Unit) {
+fun ThemeItem(
+    theme: Themes,
+    isDarkTheme: Boolean,
+    selected: Boolean,
+    width: Dp = THEME_ITEM_DEFAULT_WIDTH,
+    onClick: () -> Unit,
+) {
     val context = LocalContext.current
     val contextTheme = context.colorSchemeFromAdapter(theme, isDarkTheme)
 
-    ThemeItemNaive(contextTheme = contextTheme, selected = selected, onClick = onClick)
+    ThemeItemNaive(contextTheme = contextTheme, selected = selected, width = width, onClick = onClick)
 }
 
+/** A theme preview's width when its row does not size it. */
+val THEME_ITEM_DEFAULT_WIDTH = 110.dp
+
 @Composable
-private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(110.dp)) {
+private fun ThemeItemNaive(contextTheme: ContextTheme, selected: Boolean, width: Dp, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(width)) {
         ThemePreviewItem(
             contextTheme.colorScheme,
             selected,
