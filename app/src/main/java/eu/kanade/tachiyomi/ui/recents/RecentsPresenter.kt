@@ -85,7 +85,8 @@ class RecentsPresenter(
     var newChaptersManga: List<Manga> = emptyList()
         private set
 
-    var viewType: RecentsViewType = RecentsViewType.valueOf(uiPreferences.recentsViewType().get())
+    // The Diary always opens on Grouped (Clevs, 14/12): the tab last picked is no longer kept.
+    var viewType: RecentsViewType = RecentsViewType.GroupedAll
         private set
     var groupHistory: GroupType = preferences.groupChaptersHistory().get()
         private set
@@ -495,13 +496,12 @@ class RecentsPresenter(
 
     override fun onDestroy() {
         super.onDestroy()
-        lastRecents = recentItems
+        // Kept to show at once the next time the Diary opens, which is always on Grouped: a list
+        // from another tab or a search would show under the Grouped tab until the reload.
+        lastRecents = recentItems.takeIf { viewType == RecentsViewType.GroupedAll && query.isEmpty() }
     }
 
-    fun toggleGroupRecents(pref: RecentsViewType, updatePref: Boolean = true) {
-        if (updatePref) {
-            uiPreferences.recentsViewType().set(pref.mainValue)
-        }
+    fun toggleGroupRecents(pref: RecentsViewType) {
         viewType = pref
         resetOffsets()
         getRecents()

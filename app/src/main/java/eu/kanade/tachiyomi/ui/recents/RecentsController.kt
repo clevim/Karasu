@@ -532,7 +532,7 @@ class RecentsController(bundle: Bundle? = null) :
 
     override fun canStillGoBack(): Boolean {
         return showingDownloads ||
-            presenter.uiPreferences.recentsViewType().get() != presenter.viewType.mainValue
+            presenter.viewType != RecentsViewType.GroupedAll
     }
 
     override fun handleOnBackStarted(backEvent: BackEventCompat) {
@@ -562,9 +562,9 @@ class RecentsController(bundle: Bundle? = null) :
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
             return true
         }
-        val viewType = RecentsViewType.valueOf(presenter.uiPreferences.recentsViewType().get())
-        if (viewType != presenter.viewType) {
-            tempJumpTo(viewType)
+        // Back from another tab comes home to Grouped, where the Diary always opens.
+        if (presenter.viewType != RecentsViewType.GroupedAll) {
+            tempJumpTo(RecentsViewType.GroupedAll)
             return true
         }
         return false
@@ -776,8 +776,8 @@ class RecentsController(bundle: Bundle? = null) :
     }
 
     fun tempJumpTo(viewType: RecentsViewType) {
-        presenter.toggleGroupRecents(viewType, false)
-        activityBinding?.mainTabs?.run { selectTab(getTabAt(viewType.mainValue)) }
+        presenter.toggleGroupRecents(viewType)
+        activityBinding?.mainTabs?.run { selectTab(getTabAt(viewType.tabIndex)) }
         (activity as? MainActivity)?.reEnableBackPressedCallBack()
         updateTitleAndMenu()
     }
@@ -975,7 +975,7 @@ class RecentsController(bundle: Bundle? = null) :
                     tabs.addOnTabSelectedListener(
                         object : TabLayout.OnTabSelectedListener {
                             override fun onTabSelected(tab: TabLayout.Tab?) {
-                                setViewType(RecentsViewType.valueOf(tab?.position))
+                                setViewType(RecentsViewType.fromTab(tab?.position))
                             }
 
                             override fun onTabUnselected(tab: TabLayout.Tab?) {}
