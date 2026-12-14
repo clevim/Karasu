@@ -969,6 +969,14 @@
     <string name="progress">Andamento</string>
     <string name="complete">Concluído</string>
     <string name="crash_logs">Registros de travamentos</string>
+    <string name="error_log">Registro de erros</string>
+    <string name="error_log_summary">Avisos e erros que o app encontrou, como no login e nos backups do Google Drive. Tokens, senhas e e-mails ficam ocultos</string>
+    <string name="error_log_copy">Copiar</string>
+    <string name="error_log_export">Exportar para um arquivo</string>
+    <string name="error_log_copied">Registro de erros copiado</string>
+    <string name="error_log_exported">Registro de erros exportado</string>
+    <string name="error_log_export_failed">Não foi possível exportar o registro de erros</string>
+    <string name="error_log_empty">Nenhum erro registrado até agora</string>
     <string name="dump_crash_logs">Exportar os registros de travamentos</string>
     <string name="saves_error_logs">Salva os registros de erro em um arquivo para o compartilhamento com os desenvolvedores</string>
     <string name="crash_log_saved">Registros de travamento salvos</string>
