@@ -36,7 +36,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
     val binding = SourceItemBinding.bind(view)
 
     private val isInk = view.context.isInkStyle()
-    /** Sumi: the round plate behind an icon that is not round itself (the crow of the windows). */
+    /** Sumi: the round plate behind the app's emblem on the built-in windows. */
     private val inkPlate = GradientDrawable().apply { shape = GradientDrawable.OVAL }
     private var statusDot: View? = null
 
@@ -107,20 +107,16 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         // Set circle letter image.
         itemView.post {
             val icon = source.icon()
-            // The crow is a white silhouette drawn for notifications; tinted with the text colour
-            // it follows the theme. The tint is cleared for everything else: the view is recycled.
-            binding.sourceImage.imageTintList = if (item.source.id in ReleasesSource.WINDOWS) {
-                ColorStateList.valueOf(itemView.context.getResourceColor(AR.attr.textColorPrimary))
-            } else {
-                null
-            }
+            // The built-in windows show the app's emblem, which takes its colours from the theme
+            // itself; no tint, and none left over on a recycled view.
+            binding.sourceImage.imageTintList = null
             if (isInk) inkIconFrame(window = item.source.id in ReleasesSource.WINDOWS)
             when {
                 icon != null -> binding.sourceImage.setImageDrawable(icon)
                 item.source.id == LocalSource.ID -> binding.sourceImage.setImageResource(
                     if (isInk) R.drawable.ic_local_source_ink else R.mipmap.ic_local_source,
                 )
-                item.source.id in ReleasesSource.WINDOWS -> binding.sourceImage.setImageResource(R.drawable.ic_karasu)
+                item.source.id in ReleasesSource.WINDOWS -> binding.sourceImage.setImageResource(R.drawable.karasu_emblem_head)
             }
         }
 
@@ -134,13 +130,12 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
     /**
      * Sumi: the extension icons are round already, so they fill the space on their own, with no ring
-     * around them (Clevs). The crow of the built-in windows is not round: it sits on a round plate
-     * of the same size, as the local source's folder does in its own drawable.
+     * around them (Clevs). The emblem of the built-in windows sits on a round plate of the same
+     * size, as the local source's folder does in its own drawable, so its sun reads as a disc.
      */
     private fun inkIconFrame(window: Boolean) {
-        val pad = if (window) 12.dpToPx else 0
         with(binding.sourceImage) {
-            setPadding(pad, pad, pad, pad)
+            setPadding(0, 0, 0, 0)
             background = if (window) inkPlate else null
         }
     }

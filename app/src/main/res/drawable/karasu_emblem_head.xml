@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The crow's head on its sun, the emblem of the empty screens and cover placeholders, in the
+     current theme's colours: sun in the accent colour, crow in the text colour. Used where the
+     app itself stands in a list of sources (Recommendations, Releases). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_head_sun"
+            android:tint="?attr/colorSecondary" />
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_head_body"
+            android:tint="?attr/colorOnBackground" />
+    </item>
+</layer-list>
