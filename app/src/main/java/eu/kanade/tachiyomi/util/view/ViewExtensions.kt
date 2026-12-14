@@ -138,7 +138,10 @@ fun View.snack(
     if (f != null) {
         snack.f()
     }
-    if (ThemeUtil.isPitchBlack(context)) {
+    snack.anchorView = snackAnchorClearOfBar(snack.anchorView)
+    if (context.isInkStyle()) {
+        snack.applyInkLook()
+    } else if (ThemeUtil.isPitchBlack(context)) {
         val textView: TextView =
             snack.view.findViewById(com.google.android.material.R.id.snackbar_text)
         val button: Button? =
@@ -149,6 +152,50 @@ fun View.snack(
     }
     snack.show()
     return snack
+}
+
+/**
+ * Where a snackbar may sit so the bottom bar never covers it.
+ *
+ * Round 25: the bottom bar is drawn by the activity above every screen, so a snackbar (which lives
+ * in the screen's own layout) is always painted under it, whatever its elevation. With the floating
+ * pill the screens run under the bar, so a snackbar with no anchor, or one anchored to a view that
+ * sits in or under the bar (the library's filter sheet, which now waits folded into the bar), was
+ * placed at the bottom of the screen and showed only around the pill's edges. So the snackbar goes
+ * above the bar whenever the bar is on screen and the given anchor would leave it lower than that.
+ */
+private fun View.snackAnchorClearOfBar(anchor: View?): View? {
+    val bar = rootView.findViewById<View>(R.id.bottom_nav) ?: return anchor
+    if (!bar.isShown || bar.height == 0) return anchor
+    val barTop = IntArray(2).also { bar.getLocationInWindow(it) }[1]
+    // The bar slid away (it hides while scrolling): nothing covers the bottom of the screen.
+    if (barTop >= rootView.height) return anchor
+    if (anchor == null || !anchor.isShown) return bar
+    val anchorTop = IntArray(2).also { anchor.getLocationInWindow(it) }[1]
+    return if (anchorTop > barTop) bar else anchor
+}
+
+/**
+ * Sumi: a notice is a small sheet of raised paper, the same as the menus (hairline edge, soft
+ * corners), with the action written in the accent ink. It keeps the bar's side margins, so it
+ * reads as a note laid over the pill rather than a strip of another colour.
+ */
+private fun Snackbar.applyInkLook() {
+    val ctx = context
+    view.backgroundTintList = null
+    view.background = ContextCompat.getDrawable(ctx, R.drawable.sumi_snackbar_background)
+    view.elevation = max(view.elevation, 6f.dpToPx)
+    view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
+        ?.setTextColor(ctx.getResourceColor(R.attr.colorOnBackground))
+    view.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
+        ?.setTextColor(ctx.getResourceColor(R.attr.colorSecondary))
+    val side = 16.dpToPx
+    (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+        lp.leftMargin = side
+        lp.rightMargin = side
+        lp.bottomMargin = max(lp.bottomMargin, 8.dpToPx)
+        view.layoutParams = lp
+    }
 }
 
 fun View.snack(

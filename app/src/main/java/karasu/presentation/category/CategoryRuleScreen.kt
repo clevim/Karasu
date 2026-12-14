@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
@@ -67,6 +66,7 @@ import karasu.i18n.MR
 import karasu.presentation.AppBarType
 import karasu.presentation.KarasuScaffold
 import karasu.presentation.component.ink.InkDropdownMenu
+import karasu.presentation.component.ink.InkSnackbarHost
 import karasu.presentation.core.enterAlwaysAppBarScrollBehavior
 import karasu.presentation.theme.karasuSwitchColors
 import kotlinx.coroutines.launch
@@ -110,7 +110,7 @@ fun CategoryRuleScreen(
         scrollBehavior = enterAlwaysAppBarScrollBehavior(
             canScroll = { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 },
         ),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { InkSnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         LazyColumn(
             state = listState,

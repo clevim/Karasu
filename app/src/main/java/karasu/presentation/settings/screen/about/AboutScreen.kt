@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +77,7 @@ import karasu.presentation.component.ink.KarasuLogo
 import karasu.util.Screen
 import karasu.util.lang.getString
 import androidx.compose.material.icons.outlined.Language
+import karasu.presentation.component.ink.InkSnackbarHost
 
 class AboutScreen : Screen() {
 
@@ -122,7 +122,7 @@ class AboutScreen : Screen() {
             title = stringResource(MR.strings.about),
             appBarType = if (useLargeAppBar) AppBarType.LARGE else AppBarType.SMALL,
             snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState)
+                InkSnackbarHost(hostState = snackbarHostState)
             },
             appBarScrollBehavior = if (useLargeAppBar) enterAlwaysCollapsedAppBarScrollBehavior(
                 canScroll = { listState.canScrollForward || listState.canScrollBackward },
