@@ -44,7 +44,7 @@ nenhum outro lugar.
 
 ## Contato
 
-Dúvidas: abra uma issue em https://github.com/clevim/Karasu/issues
+Dúvidas: fale com o desenvolvedor pela página do projeto, https://github.com/clevim/Karasu
 
 ---
 
@@ -91,4 +91,4 @@ Each of these services has its own privacy policy. Karasu does not send your dat
 
 ## Contact
 
-Questions: open an issue at https://github.com/clevim/Karasu/issues
+Questions: contact the developer through the project page, https://github.com/clevim/Karasu
