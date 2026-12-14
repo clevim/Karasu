@@ -45,9 +45,8 @@ fun KarasuTheme(content: @Composable () -> Unit) {
     val shapes = remember(context) { context.karasuShapes() }
 
     val ink = remember(context) { context.isInkTheme() }
-    val switchOutline = remember(context) { context.switchOutline() }
 
-    CompositionLocalProvider(LocalInkStyle provides ink, LocalSwitchOutline provides switchOutline) {
+    CompositionLocalProvider(LocalInkStyle provides ink) {
         MaterialTheme(
             colorScheme = colourScheme,
             typography = typography,
@@ -60,28 +59,17 @@ fun KarasuTheme(content: @Composable () -> Unit) {
 /** True under the ink (Sumi) theme, for the pieces of design A that are more than colours. */
 val LocalInkStyle = staticCompositionLocalOf { false }
 
-/** The theme's [R.attr.karasuSwitchOutline], or null when it sets none. */
-val LocalSwitchOutline = staticCompositionLocalOf<Color?> { null }
-
 /**
  * Switch colours with the readable "off" outline (rounds 19 and 20), the same colour the XML
  * MaterialSwitch gets through Widget.Karasu.MaterialSwitch, in every theme and both looks.
  */
 @Composable
 fun karasuSwitchColors(base: SwitchColors = SwitchDefaults.colors()): SwitchColors {
-    // Round 20: every theme sets the attribute now (Theme.Base); a context outside the app's
-    // themes still gets the same readable outline from the colour resource.
-    val outline = LocalSwitchOutline.current ?: colorResource(R.color.ink_switch_outline)
+    // Round 22: one source for both toolkits. The XML switch reads this same colour resource
+    // (ThemeOverlay.Karasu.SwitchOutline), so a theme can no longer give Compose one colour and
+    // the XML switch another, as the old theme attribute allowed.
+    val outline = colorResource(R.color.ink_switch_outline)
     return base.copy(uncheckedThumbColor = outline, uncheckedBorderColor = outline)
-}
-
-private fun Context.switchOutline(): Color? {
-    val array = obtainStyledAttributes(intArrayOf(R.attr.karasuSwitchOutline))
-    return try {
-        if (array.hasValue(0)) Color(array.getColor(0, 0)) else null
-    } finally {
-        array.recycle()
-    }
 }
 
 /**

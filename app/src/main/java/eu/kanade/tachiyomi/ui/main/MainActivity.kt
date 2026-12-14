@@ -691,6 +691,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     // the slide ends first, then the change places its pages. The pending look
                     // stays; it checks again who is on top before it acts.
                     finishBackSettleSlide()
+                    // Round 22: the same race one step earlier. A change in the 100 ms before the
+                    // look ran (a tap right after letting go) left both pages as the gesture had
+                    // put them, and the look then found another page on top and did nothing.
+                    // A pop of that same page is left alone: it is what the gesture's own pop
+                    // does, and the change handler takes both pages from where they are.
+                    applyPendingPutBack(poppedPage = if (isPush) null else from)
                     to?.view?.alpha = 1f
                     syncActivityViewWithController(to, from, isPush)
                     binding.appBar.isVisible = !hideAppBar
@@ -804,6 +810,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     /** The pending look after a back gesture (see [putBackIfStayed]), so a new gesture can drop it. */
     private var backSettle: Runnable? = null
 
+    /**
+     * Round 22: where [putBackIfStayed] would put the two pages, kept while its look is pending,
+     * so a change that comes first can put them there at once.
+     */
+    private var pendingPutBack: (() -> Unit)? = null
+
+    /** The page [pendingPutBack] would put back in place. */
+    private var pendingPutBackPage: Controller? = null
+
     /** Views the settle slide is animating right now. */
     private val backSettleViews = mutableSetOf<View>()
 
@@ -822,7 +837,23 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     private fun cancelBackSettle() {
         backSettle?.let { binding.root.removeCallbacks(it) }
         backSettle = null
+        // A new gesture takes the pages from where they are, so nothing is applied here.
+        pendingPutBack = null
+        pendingPutBackPage = null
         finishBackSettleSlide()
+    }
+
+    /**
+     * Puts the pages where a pending [putBackIfStayed] would, if one is pending, unless the change
+     * pops that very page ([poppedPage]).
+     */
+    private fun applyPendingPutBack(poppedPage: Controller?) {
+        val apply = pendingPutBack ?: return
+        val page = pendingPutBackPage
+        pendingPutBack = null
+        pendingPutBackPage = null
+        if (page != null && page === poppedPage) return
+        apply()
     }
 
     /** Stops a running settle slide, if any, and applies its end state at once. */
@@ -892,7 +923,19 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         cancelBackSettle()
         if (router.backstack.lastOrNull()?.controller !== slid) return
         val under = router.backstack.getOrNull(router.backstackSize - 2)?.controller
+        val slidView = slid.view
+        val underAtRelease = under?.view
+        pendingPutBackPage = slid
+        pendingPutBack = {
+            slidView?.x = 0f
+            slidView?.alpha = 1f
+            underAtRelease?.x = 0f
+            underAtRelease?.alpha = 0f
+            resetBackShadow()
+        }
         postBackSettle(100) {
+            pendingPutBack = null
+            pendingPutBackPage = null
             val top = router.backstack.lastOrNull()?.controller
             if (top !== slid) {
                 // The slid page left after letting go, by another road than the gesture's pop
@@ -910,17 +953,20 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 underView?.let { SettleMove(it) { alpha(0f) } },
             )
             settleSlide(
+                // Round 22: the end state comes from the two views caught above, never from the
+                // backstack. Conductor's Router changes the backstack before onChangeStarted runs,
+                // and that is where a push or a pop stops this slide (finishBackSettleSlide). The
+                // page's own handleOnBackCancelled read router.backstack[size - 2] at that moment:
+                // after a push it is the slid page itself (faded to 0 as it left, its fade then
+                // ran over nothing), and the real page under it kept the gesture's look (x -150,
+                // alpha 0.52) behind the new one. Also right for a dialog pushed in that window and
+                // for a pop under FadeChangeHandler, which no longer fades the page in shifted.
                 finish = {
                     view.x = 0f
                     view.alpha = 1f
-                    val handler = slid as? BackHandlerControllerInterface
-                    if (handler != null) {
-                        handler.handleOnBackCancelled()
-                    } else {
-                        underView?.alpha = 0f
-                        underView?.x = 0f
-                        resetBackShadow()
-                    }
+                    underView?.x = 0f
+                    underView?.alpha = 0f
+                    resetBackShadow()
                 },
                 *moves.toTypedArray(),
             )

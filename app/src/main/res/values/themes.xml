@@ -40,7 +40,6 @@
         <!-- Round 20: every theme, both looks. The theme's colorOutline is too faint for a switch
              that is off; the switch reads its own outline (values/color_ink_switch.xml). -->
         <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
-        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="materialCardViewOutlinedStyle">@style/Widget.Tachiyomi.CardView.Outlined</item>
         <item name="materialCardViewFilledStyle">@style/Widget.Tachiyomi.CardView.Filled</item>
         <item name="materialCardViewElevatedStyle">@style/Widget.Tachiyomi.CardView.Elevated</item>
@@ -402,9 +401,8 @@
         <item name="materialThemeOverlay">@style/ThemeOverlay.Karasu.SwitchOutline</item>
     </style>
     <style name="ThemeOverlay.Karasu.SwitchOutline" parent="">
-        <!-- Round 21: the colour itself, not ?attr/karasuSwitchOutline, so a context whose theme
-             lacks the attribute (one that does not descend from Theme.Base) still gets a colour.
-             Same value Theme.Base gives the attribute, which Compose reads. -->
+        <!-- Round 21/22: the colour itself, so any context gets it. Compose's karasuSwitchColors()
+             reads the same resource; there is no theme attribute that could tell them apart. -->
         <item name="colorOutline">@color/ink_switch_outline</item>
     </style>
 </resources>

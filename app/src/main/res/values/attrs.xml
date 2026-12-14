@@ -23,10 +23,6 @@
     <!-- True under themes that use the ink language (Sumi): hanko badges, Mincho section titles.
          Read it with Context.isInkStyle(). -->
     <attr name="karasuInkStyle" format="boolean"/>
-    <!-- Opaque outline for a switch that is off (ring and thumb), readable at 3:1 and up. Set by
-         the new look and by Washi/Sumi; unset means the theme's own colorOutline. Read by
-         Widget.Karasu.MaterialSwitch and, in Compose, by karasuSwitchColors(). -->
-    <attr name="karasuSwitchOutline" format="color"/>
     <!-- Section/heading text appearances. Theme.Base maps them to the Material 3 styles of the same
          size, so swapping a layout to these changes nothing outside the Sumi theme. -->
     <attr name="textAppearanceKarasuTitleLarge" format="reference"/>
