@@ -78,10 +78,28 @@ android {
         }
     }
 
+    // Round 26: the test APK built in CI is signed by Gradle with the fixed test key
+    // (karasu-teste.jks) when the workflow passes it, the same way the debug APK was always
+    // signed, only with that key. Without the variables the debug build keeps the debug key.
+    val testKeystore = System.getenv("KARASU_TEST_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (testKeystore != null) {
+            create("karasuTest") {
+                storeFile = testKeystore
+                storeType = "pkcs12"
+                storePassword = System.getenv("KARASU_TEST_KEY_STORE_PASSWORD")
+                keyAlias = System.getenv("KARASU_TEST_ALIAS")
+                // PKCS12: the key's password is the store's.
+                keyPassword = System.getenv("KARASU_TEST_KEY_STORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             applicationIdSuffix = ".debugKarasu"
             versionNameSuffix = "-d${commitCount}"
+            if (testKeystore != null) signingConfig = signingConfigs.getByName("karasuTest")
         }
         getByName("release") {
             applicationIdSuffix = ".karasu"

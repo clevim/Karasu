@@ -43,42 +43,46 @@ jobs:
           mkdir -p ~/.gradle
           cp .github/runner-files/ci-gradle.properties ~/.gradle/gradle.properties
 
+      # Round 26: Gradle signs the test APK with the fixed test key (karasu-teste.jks, PKCS12),
+      # the same way it signed the debug APK before. Signing it again afterwards with apksigner
+      # (07cfe7b) gave an APK the phone refused, so the APK is signed once, by Gradle, as before.
+      - name: Prepare the test key
+        env:
+          TEST_SIGNING_KEY: ${{ secrets.TEST_SIGNING_KEY }}
+        run: |
+          if [ -n "$TEST_SIGNING_KEY" ]; then
+            echo "$TEST_SIGNING_KEY" | base64 -d -i > "$RUNNER_TEMP/karasu-teste.jks"
+            echo "KARASU_TEST_KEYSTORE=$RUNNER_TEMP/karasu-teste.jks" >> "$GITHUB_ENV"
+          else
+            echo "No TEST_SIGNING_KEY secret: the APK keeps the runner's debug key." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build debug APK
+        env:
+          KARASU_TEST_ALIAS: ${{ secrets.TEST_ALIAS }}
+          KARASU_TEST_KEY_STORE_PASSWORD: ${{ secrets.TEST_KEY_STORE_PASSWORD }}
         run: ./gradlew assembleStandardDebug
+
+      - name: Remove the test key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/karasu-teste.jks"
 
       - name: Collect APK
         run: |
           apk=$(find app/build/outputs/apk/standard/debug -name '*universal*.apk' | head -1)
           cp "$apk" karasu-teste-design.apk
 
-      # Round 26: the test APK is signed with the fixed test key (karasu-teste.jks, PKCS12, so the
-      # key password is the store password). A fixed key lets each new test APK update the last
-      # one, and its SHA-1 is the one the Google sign-in client for the test app is tied to.
-      - name: Sign APK with the test key
-        env:
-          TEST_SIGNING_KEY: ${{ secrets.TEST_SIGNING_KEY }}
-          TEST_ALIAS: ${{ secrets.TEST_ALIAS }}
-          TEST_KEY_STORE_PASSWORD: ${{ secrets.TEST_KEY_STORE_PASSWORD }}
+      # The published file is checked as Android checks it; a failure stops the release.
+      - name: Check the APK
+        shell: bash
         run: |
-          if [ -z "$TEST_SIGNING_KEY" ]; then
-            echo "No TEST_SIGNING_KEY secret: the APK keeps the runner's debug signature." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
+          set -o pipefail
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          echo "$TEST_SIGNING_KEY" | base64 -d -i > "$RUNNER_TEMP/karasu-teste.jks"
-          "$tools/apksigner" sign \
-            --ks "$RUNNER_TEMP/karasu-teste.jks" \
-            --ks-key-alias "$TEST_ALIAS" \
-            --ks-pass env:TEST_KEY_STORE_PASSWORD \
-            --key-pass env:TEST_KEY_STORE_PASSWORD \
-            --out karasu-teste-design-signed.apk \
-            karasu-teste-design.apk
-          rm -f "$RUNNER_TEMP/karasu-teste.jks"
-          mv karasu-teste-design-signed.apk karasu-teste-design.apk
+          "$tools/zipalign" -c -P 16 4 karasu-teste-design.apk
           {
-            echo '### Test APK signature'
+            echo '### Test APK check'
             echo '```'
-            "$tools/apksigner" verify --print-certs karasu-teste-design.apk
+            "$tools/apksigner" verify --verbose --print-certs karasu-teste-design.apk
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 

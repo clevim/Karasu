@@ -32,3 +32,10 @@ dava histórico. O login liga o app ao cliente OAuth Android pelo pacote + SHA-1
 3. Restaurar: abre a lista com data, origem e tamanho; restaurar funciona.
 4. Desconectar e entrar de novo: o envio fica pausado e o app oferece restaurar.
 5. Backup automático: chega no Drive sem abrir a tela.
+
+## Correção: APK de 07cfe7b não instalava ("pacote parece ser inválido")
+- O APK publicado conferido fora do CI: assinaturas v1 (jarsigner), v2 e v3 (apksigtool) válidas,
+  alinhamento 4 bytes e .so em 16 KB certo, resources.arsc sem compressão, manifesto normal.
+- A única diferença de processo para os APKs que instalavam: o APK saía do Gradle assinado e era
+  assinado de novo com apksigner (acrescentando v3). Agora o Gradle assina uma vez com a chave de
+  teste, como antes, e o CI roda zipalign -c -P 16 e apksigner verify --verbose antes de publicar.
