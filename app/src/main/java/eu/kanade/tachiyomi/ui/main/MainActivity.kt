@@ -798,9 +798,22 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     /** The pending look after a back gesture (see [putBackIfStayed]), so a new gesture can drop it. */
     private var backSettle: Runnable? = null
 
+    /** Views a settle is animating right now, so a new gesture can stop them where they are. */
+    private val backSettleViews = mutableListOf<View>()
+
     private fun cancelBackSettle() {
         backSettle?.let { binding.root.removeCallbacks(it) }
         backSettle = null
+        // Round 20: the 150 ms slides already running stop too, or they would keep pulling the
+        // page while the new gesture moves it. The gesture's own progress places it from here.
+        backSettleViews.forEach { it.animate().cancel() }
+        backSettleViews.clear()
+    }
+
+    /** Starts a settle animation on [view] and remembers it until it ends. */
+    private fun settleAnimate(view: View): android.view.ViewPropertyAnimator {
+        backSettleViews.add(view)
+        return view.animate().setDuration(150).withEndAction { backSettleViews.remove(view) }
     }
 
     private fun postBackSettle(delay: Long, block: () -> Unit) {
@@ -841,10 +854,13 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
             val view = slid.view ?: return@postBackSettle
             if (view.x == 0f && view.alpha == 1f) return@postBackSettle
-            under?.view?.animate()?.alpha(0f)?.setDuration(150)?.start()
-            binding.backShadow.animate().alpha(0f).setDuration(150).start()
-            view.animate().x(0f).alpha(1f).setDuration(150)
-                .withEndAction { (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled() }
+            under?.view?.let { settleAnimate(it).alpha(0f).start() }
+            settleAnimate(binding.backShadow).alpha(0f).start()
+            settleAnimate(view).x(0f).alpha(1f)
+                .withEndAction {
+                    backSettleViews.remove(view)
+                    (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled()
+                }
                 .start()
         }
     }
@@ -860,13 +876,14 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             if (router.backstack.lastOrNull()?.controller !== page) return@postBackSettle
             val top = page.view ?: return@postBackSettle
             if (top.x == 0f && top.alpha == 1f) return@postBackSettle
-            binding.backShadow.animate().alpha(0f).setDuration(150)
+            settleAnimate(binding.backShadow).alpha(0f)
                 .withEndAction {
+                    backSettleViews.remove(binding.backShadow)
                     binding.backShadow.isVisible = false
                     binding.backShadow.alpha = 0.25f
                 }
                 .start()
-            top.animate().x(0f).alpha(1f).setDuration(150).start()
+            settleAnimate(top).x(0f).alpha(1f).start()
         }
     }
 

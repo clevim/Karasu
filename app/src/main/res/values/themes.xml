@@ -37,7 +37,10 @@
         <item name="android:listDivider">@drawable/line_divider</item>
         <item name="colorControlHighlight">@color/rippleColorTachiyomi</item>
         <item name="actionModeStyle">@style/Widget.Tachiyomi.ActionMode</item>
-        <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <!-- Round 20: every theme, both looks. The theme's colorOutline is too faint for a switch
+             that is off; the switch reads its own outline (values/color_ink_switch.xml). -->
+        <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
+        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="materialCardViewOutlinedStyle">@style/Widget.Tachiyomi.CardView.Outlined</item>
         <item name="materialCardViewFilledStyle">@style/Widget.Tachiyomi.CardView.Filled</item>
         <item name="materialCardViewElevatedStyle">@style/Widget.Tachiyomi.CardView.Elevated</item>
@@ -277,10 +280,6 @@
          ink shapes, sheets, menus, pills) is ThemeOverlay.Karasu.Ink, which goes on top of any
          colour theme while Settings > Appearance > New look is on. See docs/design/sumi.md. -->
     <style name="Theme.Tachiyomi.Sumi">
-        <!-- Washi/Sumi outlines are hairlines; a switch that is off needs a stronger ring, in
-             the old look too (round 18). -->
-        <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
-        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="colorPrimary">@color/sumi_primary</item>
         <item name="colorPrimaryInverse">@color/sumi_primary_inverse</item>
         <item name="colorPrimaryVariant">@color/sumi_primary_variant</item>
@@ -317,8 +316,6 @@
          ThemeUtil.applyKarasuLook puts it on top of the chosen colour theme while
          Settings > Appearance > New look is on; with it off the app keeps the old Material look. -->
     <style name="ThemeOverlay.Karasu.Ink" parent="">
-        <item name="materialSwitchStyle">@style/Widget.Karasu.MaterialSwitch</item>
-        <item name="karasuSwitchOutline">@color/ink_switch_outline</item>
         <item name="textAppearanceDisplayLarge">@style/TextAppearance.Karasu.Sumi.DisplayLarge</item>
         <item name="textAppearanceDisplayMedium">@style/TextAppearance.Karasu.Sumi.DisplayMedium</item>
         <item name="textAppearanceDisplaySmall">@style/TextAppearance.Karasu.Sumi.DisplaySmall</item>

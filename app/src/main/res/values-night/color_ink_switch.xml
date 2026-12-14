@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark side of values/color_ink_switch.xml: opaque light grey, 3.3:1 or more on every dark
-     paper and raised surface, Dracula's included. -->
+<!-- Dark side of values/color_ink_switch.xml: opaque light grey, 3.76:1 or more on every dark
+     paper and raised surface, Dracula's included (round 20: was #9E9E9E, 3.06:1 at the edge). -->
 <resources>
-    <color name="ink_switch_outline">#FF9E9E9E</color>
+    <color name="ink_switch_outline">#FFA6A6A6</color>
 </resources>

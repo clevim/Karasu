@@ -529,8 +529,12 @@ private class SansEllipsisText(context: android.content.Context, private val cha
     private var full: CharSequence = ""
     private var shown: CharSequence? = null
 
+    private var graphemes: android.icu.text.BreakIterator =
+        android.icu.text.BreakIterator.getCharacterInstance().apply { setText("") }
+
     fun setFull(text: CharSequence) {
         full = text
+        graphemes = android.icu.text.BreakIterator.getCharacterInstance().apply { setText(text.toString()) }
         shown = text
         setText(text)
     }
@@ -570,8 +574,10 @@ private class SansEllipsisText(context: android.content.Context, private val cha
     private fun cut(end: Int, titleEnd: Int): CharSequence {
         var e = end
         // No ellipsis after a space or the "·" between the title and the chapter.
-        // Never split an emoji or other character made of two chars.
-        if (e in 1 until full.length && Character.isHighSurrogate(full[e - 1])) e--
+        // Never split what reads as one character. Round 20: a surrogate pair was not enough
+        // (a family emoji joined by ZWJ was cut after its first person, a keycap "1⃣" lost its
+        // keycap), so the cut snaps back to the previous grapheme boundary.
+        if (e in 1 until full.length && !graphemes.isBoundary(e)) e = graphemes.preceding(e).coerceAtLeast(0)
         while (e > 0 && (full[e - 1].isWhitespace() || full[e - 1] == '·')) e--
         val out = android.text.SpannableStringBuilder(full, 0, e)
         val at = out.length

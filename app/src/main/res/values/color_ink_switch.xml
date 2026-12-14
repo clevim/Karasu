@@ -4,9 +4,11 @@
   ~ is a hairline colour, too faint for a control: 1.5:1 to 2.8:1.
   ~ Round 19: opaque. A translucent value is applied twice to the ring (the track decoration
   ~ drawable's stroke is already ?attr/colorOutline, then trackDecorationTint tints it with the
-  ~ same colour in SRC_IN, so the alphas multiply: 55 % x 55 % = 30 %). Neutral grey that reads
-  ~ at 3.6:1 or more on every light paper and on the off track (#E6E0E9), Washi included.
+  ~ same colour in SRC_IN, so the alphas multiply: 55 % x 55 % = 30 %).
+  ~ Round 20: darker (#737373 gave 2.75:1 on Alucard's raised card #C4C4D2). Neutral grey,
+  ~ 3.33:1 on that card and 4.4:1 or more on every paper and on the off track (#E6E0E9).
+  ~ Set for every theme in Theme.Base, old look and new.
 -->
 <resources>
-    <color name="ink_switch_outline">#FF737373</color>
+    <color name="ink_switch_outline">#FF666666</color>
 </resources>

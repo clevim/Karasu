@@ -16,6 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -63,13 +64,14 @@ val LocalInkStyle = staticCompositionLocalOf { false }
 val LocalSwitchOutline = staticCompositionLocalOf<Color?> { null }
 
 /**
- * Switch colours with the readable "off" outline of the new look and of Washi/Sumi (round 19),
- * the same colour the XML MaterialSwitch gets through Widget.Karasu.MaterialSwitch. Without that
- * theme attribute it is the plain Material switch.
+ * Switch colours with the readable "off" outline (rounds 19 and 20), the same colour the XML
+ * MaterialSwitch gets through Widget.Karasu.MaterialSwitch, in every theme and both looks.
  */
 @Composable
 fun karasuSwitchColors(base: SwitchColors = SwitchDefaults.colors()): SwitchColors {
-    val outline = LocalSwitchOutline.current ?: return base
+    // Round 20: every theme sets the attribute now (Theme.Base); a context outside the app's
+    // themes still gets the same readable outline from the colour resource.
+    val outline = LocalSwitchOutline.current ?: colorResource(R.color.ink_switch_outline)
     return base.copy(uncheckedThumbColor = outline, uncheckedBorderColor = outline)
 }
 

@@ -679,13 +679,29 @@ class MangaHeaderHolder(
             shift = { backdrop.translationY },
         )
         var drawnFor = backdrop.translationY
-        backdrop.viewTreeObserver.addOnPreDrawListener {
+        val preDraw = android.view.ViewTreeObserver.OnPreDrawListener {
             if (backdrop.translationY != drawnFor) {
                 drawnFor = backdrop.translationY
                 scrim.invalidateSelf()
             }
             true
         }
+        // Round 20: the listener lives only while the backdrop is on screen. Added once to the
+        // window's observer, it outlived the page (one more per page opened, each holding the
+        // backdrop, the fade and the cover, and running every frame). Same pattern as InkGooView.
+        var observer: android.view.ViewTreeObserver? = null
+        val attach = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                observer = v.viewTreeObserver.also { it.addOnPreDrawListener(preDraw) }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                observer?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDraw)
+                observer = null
+            }
+        }
+        backdrop.addOnAttachStateChangeListener(attach)
+        if (backdrop.isAttachedToWindow) attach.onViewAttachedToWindow(backdrop)
         backdrop.overlay.add(scrim)
         scrim.setBounds(0, 0, backdrop.width, backdrop.height)
         backdrop.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
