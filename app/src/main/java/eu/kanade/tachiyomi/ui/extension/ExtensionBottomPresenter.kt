@@ -345,6 +345,17 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
             extensionManager.trust(pkgName, versionCode, signatureHash)
         }
     }
+
+    /** The extensions still waiting to be trusted, by name, for the batch dialog. */
+    fun untrustedExtensions(): List<Extension.Untrusted> =
+        extensionManager.untrustedExtensionsFlow.value.sortedBy { it.name.lowercase() }
+
+    /** Trusts every extension the user ticked in the batch dialog, one after another. */
+    fun trustExtensions(extensions: List<Extension.Untrusted>) {
+        presenterScope.launch {
+            extensions.forEach { extensionManager.trust(it.pkgName, it.versionCode, it.signatureHash) }
+        }
+    }
 }
 
 /** Stable collapse keys for the two groups whose titles are built rather than fixed. */

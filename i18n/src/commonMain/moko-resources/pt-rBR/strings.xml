@@ -483,6 +483,12 @@
     <string name="ext_installer_packageinstaller">Padrão</string>
     <string name="ext_installer_legacy">Legado</string>
     <string name="untrusted_extension">Extensão não confiável</string>
+    <string name="untrusted_extensions">Extensões não confiáveis</string>
+    <string name="untrusted_extensions_message">Extensões maliciosas podem ler qualquer credencial de login armazenada ou executar código arbitrário.\n\nMarque as que você quer confiar. Ao confiar nelas, você aceita esses riscos para cada uma.</string>
+    <string name="extension_signature">Assinatura %1$s</string>
+    <string name="trust_count">Confiar (%1$d)</string>
+    <string name="trust_check_all">Marcar todas</string>
+    <string name="trust_uncheck_all">Desmarcar todas</string>
     <string name="obsolete_extension_message">Esta extensão não está mais disponível.</string>
     <string name="version_">Versão: %1$s</string>
     <string name="language_">Idioma: %1$s</string>

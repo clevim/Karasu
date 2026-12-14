@@ -564,6 +564,12 @@
     <string name="ext_installer_summary">Allows extensions to be installed without user prompts and enables automatic updates for devices under Android 12</string>
     <string name="ext_installer_summary_legacy">Legacy installer is not yet implemented, currently falling back to PackageInstaller (Default)</string>
     <string name="untrusted_extension">Untrusted extension</string>
+    <string name="untrusted_extensions">Untrusted extensions</string>
+    <string name="untrusted_extensions_message">Malicious extensions can read any stored login credentials or execute arbitrary code.\n\nTick the ones you want to trust. By trusting them you accept these risks for each one.</string>
+    <string name="extension_signature">Signature %1$s</string>
+    <string name="trust_count">Trust (%1$d)</string>
+    <string name="trust_check_all">Tick all</string>
+    <string name="trust_uncheck_all">Untick all</string>
     <string name="untrusted_extension_message">Malicious extensions can read any stored login credentials or execute arbitrary code.\n\nBy trusting this extension you accept these risks.</string>
     <string name="obsolete_extension_message">This extension is no longer available.</string>
     <string name="unofficial_extension_message">This extension does not come from a known extension repository.</string>

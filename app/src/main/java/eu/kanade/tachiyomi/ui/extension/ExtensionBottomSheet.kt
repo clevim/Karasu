@@ -1,6 +1,16 @@
 package eu.kanade.tachiyomi.ui.extension
 
 import android.content.Context
+import android.content.DialogInterface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import androidx.appcompat.app.AlertDialog
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
+import eu.kanade.tachiyomi.util.view.setNeutralButton
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -355,6 +365,11 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
 
     private fun openTrustDialog(extension: Extension.Untrusted) {
         val activity = controller.activity ?: return
+        val untrusted = presenter.untrustedExtensions()
+        if (untrusted.size > 1) {
+            openBatchTrustDialog(untrusted, extension)
+            return
+        }
         activity.materialAlertDialog()
             .setTitle(MR.strings.untrusted_extension)
             .setMessage(MR.strings.untrusted_extension_message)
@@ -364,6 +379,60 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             .setNegativeButton(MR.strings.uninstall) { _, _ ->
                 uninstallExtension(extension.pkgName)
             }.show()
+    }
+
+    /**
+     * Clevs: with several extensions waiting, one warning covers them all. Every untrusted extension
+     * is listed with its signature, the one that was tapped already ticked, and only the ticked
+     * ones are trusted.
+     */
+    private fun openBatchTrustDialog(untrusted: List<Extension.Untrusted>, tapped: Extension.Untrusted) {
+        val activity = controller.activity ?: return
+        val checked = BooleanArray(untrusted.size) { untrusted[it].pkgName == tapped.pkgName }
+        val secondary = activity.getResourceColor(R.attr.colorOnSurfaceVariant)
+        val rows = untrusted.map { ext ->
+            val signature = activity.getString(MR.strings.extension_signature, ext.signatureHash.take(8))
+            SpannableStringBuilder(ext.name).append('\n').apply {
+                val start = length
+                append(signature)
+                setSpan(RelativeSizeSpan(0.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(secondary), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }.toTypedArray<CharSequence>()
+        var dialog: AlertDialog? = null
+        val refresh = {
+            val count = checked.count { it }
+            dialog?.getButton(DialogInterface.BUTTON_POSITIVE)?.apply {
+                text = activity.getString(MR.strings.trust_count, count)
+                isEnabled = count > 0
+            }
+            dialog?.getButton(DialogInterface.BUTTON_NEUTRAL)?.text = activity.getString(
+                if (checked.all { it }) MR.strings.trust_uncheck_all else MR.strings.trust_check_all,
+            )
+        }
+        val shown = activity.materialAlertDialog()
+            .setCustomTitleAndMessage(MR.strings.untrusted_extensions, activity.getString(MR.strings.untrusted_extensions_message))
+            .setMultiChoiceItems(rows, checked) { _, which, isChecked ->
+                checked[which] = isChecked
+                refresh()
+            }
+            .setPositiveButton(activity.getString(MR.strings.trust_count, checked.count { it })) { _, _ ->
+                presenter.trustExtensions(untrusted.filterIndexed { i, _ -> checked[i] })
+            }
+            .setNeutralButton(MR.strings.trust_check_all, null)
+            .setNegativeButton(MR.strings.cancel, null)
+            .show()
+        dialog = shown
+        // Replaced after show: the default neutral button would close the dialog.
+        shown.getButton(DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
+            val target = !checked.all { it }
+            checked.indices.forEach {
+                checked[it] = target
+                shown.listView?.setItemChecked(it, target)
+            }
+            refresh()
+        }
+        refresh()
     }
 
     fun setExtensions(extensions: List<IFlexible<*>>, updateController: Boolean = true) {
