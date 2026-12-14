@@ -139,7 +139,7 @@ class MangaDetailsAdapter(
         fun startDownloadRange(position: Int)
         fun readNextChapter(readingButton: View)
         fun topCoverHeight(): Int
-        fun showFloatingActionMode(view: TextView, content: String? = null, isTag: Boolean = false)
+        fun showFloatingActionMode(view: TextView, content: String? = null)
         fun showChapterFilter()
         fun favoriteManga(longPress: Boolean)
         fun copyContentToClipboard(content: String, label: StringResource, useToast: Boolean = false)
@@ -152,7 +152,8 @@ class MangaDetailsAdapter(
         fun updateScroll()
         fun setFavButtonPopup(popupView: View)
         fun showPersonalNotesDialog()
-        fun onQuickAction(action: MangaQuickAction)
+        /** [anchor] is the chip that was tapped, for an action that opens a menu from it. */
+        fun onQuickAction(action: MangaQuickAction, anchor: View? = null)
 
         /** Where to look for more of this author ([tag] null) or of this genre, as an ink menu on [anchor]. */
         fun showSearchMenu(anchor: View, tag: String? = null)

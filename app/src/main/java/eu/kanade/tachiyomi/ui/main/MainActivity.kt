@@ -922,7 +922,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
      * Round 19: this only watches when letting go did not pop the page itself. When the gesture's
      * own pop ran (the page is already gone right after [backCallback]), the change handler
      * places both pages and nothing here acts, so a quick second gesture is never pulled back.
-     * A new gesture also drops whatever is still pending ([cancelBackSettle]).
+     * Round 22: the end state uses the two views captured here, never the backstack (which a
+     * push has already changed when the change starts), and a change during the 100 ms wait applies
+     * it at once ([applyPendingPutBack]).
+     * Round 23: a new gesture that slides the page takes it from where it is and drops what is
+     * pending ([cancelBackSettle]); one that slides nothing applies it first.
      */
     private fun putBackIfStayed(slid: Controller) {
         cancelBackSettle()

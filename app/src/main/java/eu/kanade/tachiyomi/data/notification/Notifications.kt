@@ -101,6 +101,8 @@ object Notifications {
     const val CHANNEL_BACKUP_RESTORE_COMPLETE = "backup_restore_complete_channel"
     const val ID_BACKUP_PROGRESS = -502
     const val ID_BACKUP_COMPLETE = -503
+    /** Round 24: its own id, so it never replaces "Backup created" and its Share button. */
+    const val ID_BACKUP_DRIVE_ERROR = -504
 
     /**
      * Notification channel used for crash log file sharing.

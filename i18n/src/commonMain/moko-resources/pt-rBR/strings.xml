@@ -1684,6 +1684,9 @@
     <string name="drive_backup_lost_access">O Karasu não consegue mais escrever no arquivo do Drive. Escolha o arquivo de novo.</string>
     <string name="drive_backup_pick_existing">Usar um arquivo que já está no Drive</string>
     <string name="drive_backup_pick_existing_summary">Para um backup que o Karasu já salvou no Drive, neste celular ou em outro</string>
+    <string name="drive_backup_file_chosen">O arquivo escolhido no Drive</string>
+    <string name="drive_backup_paused">Pausado: este arquivo já tinha um backup. Restaure-o ou toque em Fazer backup no Drive agora para começar a escrever nele.</string>
+    <string name="drive_backup_reading">Lendo o backup do Drive</string>
     <!-- Rodada 23: outras obras do mesmo autor ou do mesmo gênero -->
     <string name="same_author">Mesmo autor</string>
     <string name="works_by_">Obras de %1$s</string>

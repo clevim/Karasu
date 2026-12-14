@@ -21,6 +21,15 @@ class BackupPreferences(private val preferenceStore: PreferenceStore) {
 
     fun lastDriveBackupTimestamp() = preferenceStore.getLong(Preference.appStateKey("last_drive_backup_timestamp"), 0L)
 
+    /** The Drive file's name as Drive showed it last, so the settings never wait for it. */
+    fun driveBackupName() = preferenceStore.getString(Preference.appStateKey("drive_backup_name"), "")
+
+    /**
+     * True while a Drive file picked with "use a file already in Drive" may still hold a backup
+     * worth restoring: nothing is written to it until it is restored or a backup is made by hand.
+     */
+    fun driveBackupPaused() = preferenceStore.getBoolean(Preference.appStateKey("drive_backup_paused"), false)
+
     /** Why the last copy to Drive failed; empty after a copy that worked. */
     fun lastDriveBackupError() = preferenceStore.getString(Preference.appStateKey("last_drive_backup_error"), "")
 }

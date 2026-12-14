@@ -42,6 +42,7 @@ suspend fun DialogHostState.awaitRestoreBackup(
     context: Context,
     uri: Uri,
     pair: Pair<Results?, Exception?>,
+    onRestore: () -> Unit = {},
 ): Unit = dialog { cont ->
     val (results, e) = pair
     if (results != null) {
@@ -68,6 +69,7 @@ suspend fun DialogHostState.awaitRestoreBackup(
                     onClick = {
                         context.toast(MR.strings.restoring_backup)
                         BackupRestoreJob.start(context, uri)
+                        onRestore()
                         cont.cancel()
                     },
                 ) {

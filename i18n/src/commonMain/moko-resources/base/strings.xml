@@ -1780,6 +1780,9 @@
     <string name="drive_backup_lost_access">Karasu can no longer write to the Drive file. Pick it again.</string>
     <string name="drive_backup_pick_existing">Use a file already in Drive</string>
     <string name="drive_backup_pick_existing_summary">For a backup Karasu saved to Drive before, on this phone or another one</string>
+    <string name="drive_backup_file_chosen">The file chosen in Drive</string>
+    <string name="drive_backup_paused">Paused: this file already had a backup. Restore it, or tap Back up to Drive now to start writing to it.</string>
+    <string name="drive_backup_reading">Reading the backup from Drive</string>
     <!-- Round 23: other works by the same author or with the same genre -->
     <string name="same_author">Same author</string>
     <string name="works_by_">Works by %1$s</string>

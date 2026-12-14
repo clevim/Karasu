@@ -32,20 +32,42 @@ class DriveBackup(
 
     val isSet: Boolean get() = uri != null
 
-    /** Keeps [newUri] as the Drive file, with a permission that survives a restart. */
-    fun set(newUri: Uri) {
+    /**
+     * Keeps [newUri] as the Drive file, with a permission that survives a restart. Blocking (it
+     * asks the provider for the name), so call it off the main thread.
+     *
+     * [existing] is a file picked with "use a file already in Drive": it may hold the backup the
+     * user came to restore (a new phone, a reinstall), so writing to it waits ([isPaused]) until
+     * it is restored or a backup is made by hand. A new file starts being written right away.
+     */
+    fun set(newUri: Uri, existing: Boolean) {
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         context.contentResolver.takePersistableUriPermission(newUri, flags)
         val old = uri
         if (old != null && old != newUri) release(old)
         preferences.driveBackupUri().set(newUri.toString())
+        preferences.driveBackupPaused().set(existing)
+        // The last copy and its error were about the file before.
+        preferences.lastDriveBackupTimestamp().delete()
         preferences.lastDriveBackupError().delete()
+        preferences.driveBackupName().set(displayName().orEmpty())
+    }
+
+    /** Writing waits for a restore or a backup made by hand (see [set]). */
+    val isPaused: Boolean get() = preferences.driveBackupPaused().get()
+
+    /** The file in Drive is in use now: it was restored, or a backup is being made by hand. */
+    fun resume() {
+        preferences.driveBackupPaused().delete()
     }
 
     /** Stops writing to Drive. The file stays in Drive. */
     fun clear() {
         uri?.let(::release)
         preferences.driveBackupUri().delete()
+        preferences.driveBackupName().delete()
+        preferences.driveBackupPaused().delete()
+        preferences.lastDriveBackupTimestamp().delete()
         preferences.lastDriveBackupError().delete()
     }
 
@@ -66,6 +88,7 @@ class DriveBackup(
      */
     fun copyFrom(source: UniFile): String? {
         val target = uri ?: return null
+        if (isPaused) return null
         return try {
             val input = source.openInputStream()
             input.use { from ->
@@ -73,12 +96,16 @@ class DriveBackup(
             }
             preferences.lastDriveBackupTimestamp().set(System.currentTimeMillis())
             preferences.lastDriveBackupError().delete()
+            // A file renamed in Drive shows its new name.
+            displayName()?.let { preferences.driveBackupName().set(it) }
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Logger.w(e) { "Unable to copy the backup to Drive" }
-            val message = if (e is SecurityException) {
+            // Round 24: a file deleted in Drive is a FileNotFoundException, not a permission
+            // error; both mean the file has to be picked again.
+            val message = if (e is SecurityException || e is FileNotFoundException) {
                 LOST_ACCESS
             } else {
                 e.message ?: e::class.simpleName.orEmpty()

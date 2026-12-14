@@ -59,7 +59,6 @@ import coil3.request.allowHardware
 import coil3.size.SizeResolver
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
-import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
 import dev.icerock.moko.resources.StringResource
@@ -78,7 +77,6 @@ import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.databinding.MangaDetailsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.bookmarks.PageBookmarksController
@@ -1792,35 +1790,22 @@ class MangaDetailsController :
         router.pushController(GlobalSearchController(text).withFadeTransaction())
     }
 
-    override fun showFloatingActionMode(view: TextView, content: String?, isTag: Boolean) {
+    /**
+     * Tapping the title. Round 24: the author and the genres open [showSearchMenu] now, so this
+     * keeps only the title's own choices (search the library, search everywhere).
+     */
+    override fun showFloatingActionMode(view: TextView, content: String?) {
         finishFloatingActionMode()
         val previousController = previousController
-        val hasDifferentAuthors = view.id == R.id.manga_author &&
-            manga?.hasSameAuthorAndArtist == false && manga?.author != null
-        val isInSource = !isTag && previousController !is LibraryController &&
-            previousController !is RecentsController
-        if (!hasDifferentAuthors && isInSource) {
+        val isInSource = previousController !is LibraryController && previousController !is RecentsController
+        if (isInSource) {
             globalSearch(content ?: view.text.toString())
             return
         }
         val actionModeCallback = if (content != null) {
-            FloatingMangaDetailsActionModeCallback(
-                content,
-                showCopy = view is Chip,
-                searchSource = isTag,
-            )
+            FloatingMangaDetailsActionModeCallback(content, showCopy = false)
         } else {
-            FloatingMangaDetailsActionModeCallback(view, isTag = isTag)
-        }
-        if (hasDifferentAuthors) {
-            actionModeCallback.authorText = manga?.author
-            actionModeCallback.artistText = manga?.artist
-            if (isInSource) {
-                actionModeCallback.isGlobalSearch = true
-            }
-        }
-        if (view is Chip) {
-            view.isActivated = true
+            FloatingMangaDetailsActionModeCallback(view)
         }
         floatingActionMode =
             view.startActionMode(actionModeCallback, android.view.ActionMode.TYPE_FLOATING)
@@ -1990,7 +1975,7 @@ class MangaDetailsController :
         }.show()
     }
 
-    override fun onQuickAction(action: MangaQuickAction) {
+    override fun onQuickAction(action: MangaQuickAction, anchor: View?) {
         when (action) {
             MangaQuickAction.MISSING_CHAPTERS -> showMissingChaptersDialog()
             MangaQuickAction.NOTES -> showPersonalNotesDialog()
@@ -1998,7 +1983,7 @@ class MangaDetailsController :
             MangaQuickAction.TRANSLATE -> translateDownloaded()
             MangaQuickAction.MIGRATE -> migrateManga()
             MangaQuickAction.RELEASE_INTERVAL -> showReleaseIntervalDialog()
-            MangaQuickAction.SAME_AUTHOR -> getHeader()?.binding?.mangaAuthor?.let { showSearchMenu(it) }
+            MangaQuickAction.SAME_AUTHOR -> (anchor ?: getHeader()?.binding?.mangaAuthor)?.let { showSearchMenu(it) }
         }
     }
 
@@ -2421,22 +2406,17 @@ class MangaDetailsController :
     inner class FloatingMangaDetailsActionModeCallback(
         private val textView: TextView?,
         private val showCopy: Boolean = true,
-        private val isTag: Boolean = false,
         private val closeMode: Boolean = true,
     ) : android.view.ActionMode.Callback {
         constructor(
             text: String,
             showCopy: Boolean = true,
-            searchSource: Boolean = false,
             closeMode: Boolean = true,
-        ) : this(null, showCopy, searchSource, closeMode) {
+        ) : this(null, showCopy, closeMode) {
             customText = text
         }
 
         private var customText: String? = null
-        var authorText: String? = null
-        var artistText: String? = null
-        var isGlobalSearch: Boolean? = null
         val text: String
             get() {
                 return customText ?: if (textView?.isTextSelectable == true) {
@@ -2447,35 +2427,13 @@ class MangaDetailsController :
                 }
             }
         override fun onCreateActionMode(mode: android.view.ActionMode?, menu: Menu?): Boolean {
-            mode?.menuInflater?.inflate(
-                if (isTag) R.menu.manga_details_tag else R.menu.manga_details_title,
-                menu,
-            )
+            mode?.menuInflater?.inflate(R.menu.manga_details_title, menu)
             menu?.findItem(R.id.action_copy)?.isVisible = showCopy
-            var sourceMenuItem = menu?.findItem(R.id.action_source_search)
-            sourceMenuItem?.isVisible = isTag && presenter.source is CatalogueSource
             val context = view?.context ?: return false
             val localItem = menu?.findItem(R.id.action_local_search) ?: return true
             localItem.isVisible = previousController !is FilteredLibraryController
             val library = context.getString(MR.strings.library).lowercase(Locale.getDefault())
             localItem.title = context.getString(MR.strings.search_, library)
-            sourceMenuItem?.title = context.getString(MR.strings.search_, presenter.source.name)
-            menu.findItem(R.id.action_search_author)?.title = context.getString(
-                MR.strings.search_,
-                context.getString(MR.strings.author).lowercase(Locale.getDefault()),
-            )
-            menu.findItem(R.id.action_search_artist)?.title = context.getString(
-                MR.strings.search_,
-                context.getString(MR.strings.artist).lowercase(Locale.getDefault()),
-            )
-            if (isTag) {
-                if (previousController is BrowseSourceController) {
-                    menu.removeItem(R.id.action_source_search)
-                    sourceMenuItem = menu.add(0, R.id.action_source_search, 1, sourceMenuItem?.title)
-                    sourceMenuItem?.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                }
-                sourceMenuItem?.icon = presenter.source.icon()
-            }
             return true
         }
 
@@ -2489,34 +2447,8 @@ class MangaDetailsController :
         ): Boolean {
             when (item?.itemId) {
                 R.id.action_copy -> copyContentToClipboard(text, null)
-                R.id.action_source_search -> sourceSearch(text)
-                R.id.action_global_search, R.id.action_local_search -> {
-                    if (authorText != null) {
-                        mode?.menu?.findItem(R.id.action_copy)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_local_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_source_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_global_search)?.isVisible = false
-                        mode?.menu?.findItem(R.id.action_search_author)?.isVisible = true
-                        mode?.menu?.findItem(R.id.action_search_artist)?.isVisible = true
-                        isGlobalSearch = item.itemId == R.id.action_global_search
-                        mode?.invalidate()
-                        return true
-                    } else if (item.itemId == R.id.action_global_search) {
-                        globalSearch(text)
-                    } else {
-                        localSearch(text, isTag)
-                    }
-                }
-                R.id.action_search_artist, R.id.action_search_author -> {
-                    val subText =
-                        (if (item.itemId == R.id.action_search_author) authorText else artistText)
-                            ?: return false
-                    if (isGlobalSearch == true) {
-                        globalSearch(subText)
-                    } else {
-                        localSearch(subText, isTag)
-                    }
-                }
+                R.id.action_global_search -> globalSearch(text)
+                R.id.action_local_search -> localSearch(text, isTag = false)
                 else -> return false
             }
             if (closeMode) {
@@ -2528,9 +2460,6 @@ class MangaDetailsController :
         override fun onDestroyActionMode(mode: android.view.ActionMode?) {
             if (showCopy) {
                 floatingActionMode = null
-            }
-            if (textView is Chip) {
-                textView.isActivated = false
             }
         }
     }

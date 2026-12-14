@@ -928,14 +928,7 @@ class MangaHeaderHolder(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 36.dpToPx,
             ).apply { marginEnd = 8.dpToPx }
-            setOnClickListener { chip ->
-                // The author's menu opens from the chip that was tapped, as the ink does elsewhere.
-                if (action == MangaQuickAction.SAME_AUTHOR) {
-                    adapter.delegate.showSearchMenu(chip)
-                } else {
-                    adapter.delegate.onQuickAction(action)
-                }
-            }
+            setOnClickListener { chip -> adapter.delegate.onQuickAction(action, chip) }
         }
     }
 

@@ -8,7 +8,8 @@
   ~ Round 20: darker (#737373 gave 2.75:1 on Alucard's raised card #C4C4D2). Neutral grey,
   ~ 3.33:1 on that card and 4.4:1 or more on every paper and on the off track (#E6E0E9).
   ~ Round 22: read straight from this colour (karasuSwitchColors in Compose and
-  ~ ThemeOverlay.Karasu.SwitchOutline for views), the same for every theme, old look and new.
+  ~ ThemeOverlay.Karasu.SwitchOutline for views): this value in light mode and the one in
+  ~ values-night in dark mode, for every theme, old look and new.
 -->
 <resources>
     <color name="ink_switch_outline">#FF666666</color>

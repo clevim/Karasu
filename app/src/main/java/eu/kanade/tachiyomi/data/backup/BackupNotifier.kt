@@ -62,15 +62,19 @@ class BackupNotifier(private val context: Context) {
         }
     }
 
-    /** Round 23: the backup was made, only its copy to Google Drive failed. */
+    /**
+     * Round 23: the backup was made, only its copy to Google Drive failed. Round 24: a notification
+     * of its own (the "Backup created" one keeps its Share button) with the whole reason readable.
+     */
     fun showDriveBackupError(error: String?) {
-        with(completeNotificationBuilder) {
+        context.notificationBuilder(Notifications.CHANNEL_BACKUP_RESTORE_COMPLETE) {
+            setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
+            setSmallIcon(R.drawable.ic_karasu)
+            setAutoCancel(true)
             setContentTitle(context.getString(MR.strings.drive_backup_failed))
             setContentText(error)
-            clearActions()
-
-            show(Notifications.ID_BACKUP_COMPLETE)
-        }
+            setStyle(NotificationCompat.BigTextStyle().bigText(error))
+        }.show(Notifications.ID_BACKUP_DRIVE_ERROR)
     }
 
     fun showBackupComplete(unifile: UniFile) {

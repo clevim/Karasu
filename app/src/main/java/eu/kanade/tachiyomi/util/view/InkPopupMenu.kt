@@ -75,6 +75,9 @@ object InkPopupMenu {
 
         // Set once the card is placed; a submenu opens from the same edge.
         var opensUpward = false
+        var placeX = 0
+        // Tallest a card gets; past it the list scrolls.
+        val maxH = (anchor.resources.displayMetrics.heightPixels * 0.7f).toInt()
 
         fun fill(items: Menu) {
             list.removeAllViews()
@@ -90,7 +93,16 @@ object InkPopupMenu {
                                 View.MeasureSpec.makeMeasureSpec(window.width, View.MeasureSpec.EXACTLY),
                                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                             )
-                            window.update(window.width, min(card.measuredHeight, window.height))
+                            // Round 24: the submenu gets its own height, up to the same cap as
+                            // the first list. It was held to the first list's height, so a longer
+                            // submenu lost its last rows below the card's edge. Placed again from
+                            // the button, so a card that opened upward keeps its bottom edge there.
+                            // A taller submenu that would now run under the bottom bar opens
+                            // upward, as the first list would have at that height.
+                            val newH = min(card.measuredHeight, maxH)
+                            if (!opensUpward && opensUp(anchor, newH)) opensUpward = true
+                            val y = if (opensUpward) -newH else -anchor.height
+                            window.update(anchor, placeX, y, window.width, newH)
                             card.doOnPreDraw { InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = opensUpward || window.isAboveAnchor) }
                         } else {
                             window.dismiss()
@@ -110,8 +122,7 @@ object InkPopupMenu {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         window.width = card.measuredWidth.coerceIn(minW, maxW)
-        val screenH = anchor.resources.displayMetrics.heightPixels
-        window.height = min(card.measuredHeight, (screenH * 0.7f).toInt())
+        window.height = min(card.measuredHeight, maxH)
 
         val dropGravity = if (gravity.isEnd()) Gravity.END else Gravity.START
         // Over the button, like the main menu, so the ink seems to come out of it. Near the
@@ -120,7 +131,8 @@ object InkPopupMenu {
         val up = opensUp(anchor, window.height)
         opensUpward = up
         val dropY = if (up) -window.height else -anchor.height
-        window.showAsDropDown(anchor, edgeShift(anchor, gravity.isEnd()), dropY, dropGravity)
+        placeX = edgeShift(anchor, gravity.isEnd())
+        window.showAsDropDown(anchor, placeX, dropY, dropGravity)
         card.doOnPreDraw {
             InkReveal.menu(card, scroll, fromEnd = gravity.isEnd(), fromBottom = up || window.isAboveAnchor)
         }

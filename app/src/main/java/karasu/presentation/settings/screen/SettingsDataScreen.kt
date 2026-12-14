@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -47,7 +46,6 @@ import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -508,31 +506,68 @@ object SettingsDataScreen : ComposableSettings() {
         val extensionManager = remember { Injekt.get<ExtensionManager>() }
 
         val driveUri by backupPreferences.driveBackupUri().collectAsState()
+        val driveName by backupPreferences.driveBackupName().collectAsState()
+        val paused by backupPreferences.driveBackupPaused().collectAsState()
         val lastCopy by backupPreferences.lastDriveBackupTimestamp().collectAsState()
         val lastError by backupPreferences.lastDriveBackupError().collectAsState()
-        val fileName by produceState<String?>(null, driveUri) {
-            value = if (driveUri.isBlank()) null else withIOContext { driveBackup.displayName() }
+
+        /** Reads the Drive file and offers to restore it, as the usual restore does. */
+        fun offerRestore(uri: Uri) {
+            if (BackupRestoreJob.isRunning(context)) {
+                context.toast(MR.strings.restore_in_progress)
+                return
+            }
+            if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
+                context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG)
+            }
+            // Round 24: reading a file through Drive can take a moment; say it started.
+            context.toast(MR.strings.drive_backup_reading)
+            scope.launch { extensionManager.getExtensionUpdates(true) }
+            scope.launchIO {
+                val results = try {
+                    Pair(BackupFileValidator().validate(context, uri), null)
+                } catch (e: Exception) {
+                    Pair(null, e)
+                }
+                withUIContext {
+                    alertDialog.awaitRestoreBackup(
+                        context = context,
+                        uri = uri,
+                        pair = results,
+                        onRestore = { driveBackup.resume() },
+                    )
+                }
+            }
         }
 
-        fun keep(uri: Uri?) {
+        fun keep(uri: Uri?, existing: Boolean) {
             if (uri == null) return
-            try {
-                driveBackup.set(uri)
-                scope.launchIO {
-                    val name = driveBackup.displayName() ?: uri.lastPathSegment.orEmpty()
-                    withUIContext { context.toast(context.getString(MR.strings.drive_backup_set, name)) }
+            scope.launchIO {
+                try {
+                    driveBackup.set(uri, existing)
+                } catch (e: SecurityException) {
+                    withUIContext { context.toast(MR.strings.drive_backup_lost_access) }
+                    return@launchIO
                 }
-            } catch (e: SecurityException) {
-                context.toast(MR.strings.drive_backup_lost_access)
+                withUIContext {
+                    if (existing) {
+                        // A file already in Drive is most likely a backup to bring back.
+                        offerRestore(uri)
+                    } else {
+                        val name = backupPreferences.driveBackupName().get()
+                            .ifBlank { context.getString(MR.strings.drive_backup_file_chosen) }
+                        context.toast(context.getString(MR.strings.drive_backup_set, name))
+                    }
+                }
             }
         }
 
         val createFile = rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/octet-stream"),
-        ) { keep(it) }
+        ) { keep(it, existing = false) }
         val openFile = rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
-        ) { keep(it) }
+        ) { keep(it, existing = true) }
 
         fun launchPicker(block: () -> Unit) {
             try {
@@ -549,10 +584,12 @@ object SettingsDataScreen : ComposableSettings() {
                 add(
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.drive_backup_file),
-                        subtitle = if (isSet) {
-                            fileName ?: Uri.parse(driveUri).lastPathSegment
-                        } else {
-                            stringResource(MR.strings.drive_backup_file_off)
+                        // Round 24: a saved name or a fixed line, never the document's raw id
+                        // while the name loads (it showed, changed and moved the rows below).
+                        subtitle = when {
+                            !isSet -> stringResource(MR.strings.drive_backup_file_off)
+                            driveName.isNotBlank() -> driveName
+                            else -> stringResource(MR.strings.drive_backup_file_chosen)
                         },
                         onClick = { launchPicker { createFile.launch(DRIVE_FILENAME) } },
                     ),
@@ -580,6 +617,8 @@ object SettingsDataScreen : ComposableSettings() {
                                 context.toast(MR.strings.invalid_location_generic)
                                 return@TextPreference
                             }
+                            // Asked for by hand: the Drive file is to be written now.
+                            driveBackup.resume()
                             BackupCreatorJob.startNow(context, dir.uri, BackupOptions())
                             context.toast(MR.strings.drive_backup_started)
                         },
@@ -589,31 +628,7 @@ object SettingsDataScreen : ComposableSettings() {
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.drive_backup_restore),
                         subtitle = stringResource(MR.strings.drive_backup_restore_summary),
-                        onClick = {
-                            if (BackupRestoreJob.isRunning(context)) {
-                                context.toast(MR.strings.restore_in_progress)
-                                return@TextPreference
-                            }
-                            if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
-                                context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG)
-                            }
-                            val uri = driveBackup.uri ?: return@TextPreference
-                            scope.launch { extensionManager.getExtensionUpdates(true) }
-                            scope.launchIO {
-                                val results = try {
-                                    Pair(BackupFileValidator().validate(context, uri), null)
-                                } catch (e: Exception) {
-                                    Pair(null, e)
-                                }
-                                withUIContext {
-                                    alertDialog.awaitRestoreBackup(
-                                        context = context,
-                                        uri = uri,
-                                        pair = results,
-                                    )
-                                }
-                            }
-                        },
+                        onClick = { driveBackup.uri?.let { offerRestore(it) } },
                     ),
                 )
                 add(
@@ -625,6 +640,7 @@ object SettingsDataScreen : ComposableSettings() {
                 )
                 val status = when {
                     lastError == DriveBackup.LOST_ACCESS -> stringResource(MR.strings.drive_backup_lost_access)
+                    paused -> stringResource(MR.strings.drive_backup_paused)
                     lastError.isNotBlank() -> stringResource(MR.strings.drive_backup_error, lastError)
                     lastCopy > 0L -> stringResource(MR.strings.drive_backup_last, relativeTimeSpanString(lastCopy))
                     else -> null
