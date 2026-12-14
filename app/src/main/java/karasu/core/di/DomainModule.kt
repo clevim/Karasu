@@ -146,6 +146,7 @@ fun domainModule() = module {
     single { MergeSuggestionsStore(get<Application>()) }
     factory { MangaAliases(get(), get(), get()) }
     factory { FindMergeCandidates(get(), get(), get(), get(), get(), get(), get()) }
+    factory { karasu.domain.manga.covers.FindAlternativeCovers(get(), get(), get(), get(), get(), get(), get()) }
     factory { RecalculateReleaseEstimates(get(), get(), get()) }
     // In-memory, so every reader and the broken-sources screen have to be looking at the same one.
     single { ReadFailures() }

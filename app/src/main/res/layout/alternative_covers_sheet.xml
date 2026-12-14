@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alternative covers: the rounded Sumi sheet around a Compose grid. Its height is set in code to
+     most of the window, so the grid scrolls inside it and nothing is cut at the bottom. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/alternative_covers_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bottom_sheet_rounded_background"
+    android:backgroundTint="?attr/background">
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/alternative_covers_compose"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+</FrameLayout>

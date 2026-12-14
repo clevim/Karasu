@@ -153,6 +153,11 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
         binding.btnShare.setOnClickListener {
             controller.shareCover()
         }
+        // Only an entry whose cover can be changed (in the library, or a local one) offers others.
+        binding.btnCovers.isVisible = controller.presenter.canChangeCover
+        binding.btnCovers.setOnClickListener { button ->
+            AlternativeCoversSheet(controller, this).apply { inkAnchor = button }.show()
+        }
 
         val expandedImageView = binding.mangaCoverFull
         expandedImageView.shapeAppearanceModel =
@@ -180,8 +185,7 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
             verticalBias = 0.0f
         }
         expandedImageView.requestLayout()
-        binding.btnShare.alpha = 0f
-        binding.btnSave.alpha = 0f
+        binding.buttonContainer.alpha = 0f
 
         expandedImageView.post {
             // Hide the thumbnail and show the zoomed-in view. When the animation
@@ -225,10 +229,9 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
                     }
                     duration = shortAnimationDuration
                 }
-                val saveAnimator = ValueAnimator.ofFloat(binding.btnShare.alpha, 1f).apply {
+                val saveAnimator = ValueAnimator.ofFloat(binding.buttonContainer.alpha, 1f).apply {
                     addUpdateListener {
-                        binding.btnShare.alpha = it.animatedValue as Float
-                        binding.btnSave.alpha = it.animatedValue as Float
+                        binding.buttonContainer.alpha = it.animatedValue as Float
                     }
                 }
                 playTogether(radiusAnimator, saveAnimator)
@@ -251,6 +254,12 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
             wic.isAppearanceLightStatusBars = false
             wic.isAppearanceLightNavigationBars = false
         }
+    }
+
+    /** Swaps the cover on show for the one just picked, so the change is seen without closing. */
+    fun showCover(drawable: Drawable) {
+        binding.mangaCoverFull.setImageDrawable(drawable)
+        binding.mangaCoverZoom.setImageDrawable(drawable)
     }
 
     override fun cancel() {
@@ -341,10 +350,9 @@ class FullCoverDialog(val controller: MangaDetailsController, drawable: Drawable
                 }
             }
 
-            val saveAnimator = ValueAnimator.ofFloat(binding.btnShare.alpha, 0f).apply {
+            val saveAnimator = ValueAnimator.ofFloat(binding.buttonContainer.alpha, 0f).apply {
                 addUpdateListener {
-                    binding.btnShare.alpha = it.animatedValue as Float
-                    binding.btnSave.alpha = it.animatedValue as Float
+                    binding.buttonContainer.alpha = it.animatedValue as Float
                 }
             }
             playTogether(radiusAnimator, dimAnimator, saveAnimator)

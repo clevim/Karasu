@@ -53,35 +53,54 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/button_container"/>
     
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <!-- Three equal slots with the icon over the label, so the longest label still fits a
+         narrow phone in one line instead of being cut. -->
+    <LinearLayout
         android:id="@+id/button_container"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintVertical_bias="1.0"
-        app:layout_constraintStart_toStartOf="parent"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
         android:layout_marginBottom="4dp"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent">
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_save"
-            style="@style/Widget.Tachiyomi.Button.ActionButton.White.Landscape"
-            android:layout_width="wrap_content"
+            style="@style/Widget.Tachiyomi.Button.ActionButton.White"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/btn_share"
-            app:layout_constraintStart_toStartOf="parent"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="@string/save"
             app:icon="@drawable/ic_save_24dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_share"
-            style="@style/Widget.Tachiyomi.Button.ActionButton.White.Landscape"
-            app:layout_constraintStart_toEndOf="@id/btn_save"
-            android:layout_width="wrap_content"
+            style="@style/Widget.Tachiyomi.Button.ActionButton.White"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:text="@string/share"
             app:icon="@drawable/ic_share_24dp" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_covers"
+            style="@style/Widget.Tachiyomi.Button.ActionButton.White"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:visibility="gone"
+            tools:visibility="visible"
+            android:text="@string/alternative_covers"
+            app:icon="@drawable/ic_image_search_24dp" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

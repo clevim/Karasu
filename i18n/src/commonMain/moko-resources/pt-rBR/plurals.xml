@@ -275,4 +275,9 @@
         <item quantity="many">%1$d capítulos</item>
         <item quantity="other">%1$d capítulos</item>
     </plurals>
+    <plurals name="alternative_covers_found">
+        <item quantity="one">%1$d capa encontrada</item>
+        <item quantity="many">%1$d capas encontradas</item>
+        <item quantity="other">%1$d capas encontradas</item>
+    </plurals>
 </resources>
