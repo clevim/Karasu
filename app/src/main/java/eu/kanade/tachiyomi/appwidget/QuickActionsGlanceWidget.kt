@@ -16,9 +16,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.background
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
@@ -32,8 +30,10 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.appwidget.components.RaisedCard
 import eu.kanade.tachiyomi.appwidget.components.WidgetContainer
 import eu.kanade.tachiyomi.appwidget.components.appIntent
+import eu.kanade.tachiyomi.appwidget.components.isInk
 import eu.kanade.tachiyomi.appwidget.util.WidgetPadding
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -104,28 +104,28 @@ class QuickActionsGlanceWidget : KarasuGlanceWidget<List<QuickActionsGlanceWidge
     private fun RowScope.Tiles(tiles: List<Tile>, labels: Boolean) {
         tiles.forEachIndexed { i, tile ->
             if (i > 0) Spacer(GlanceModifier.width(6.dp))
-            Column(
+            val ink = isInk()
+            val onTile = if (ink) GlanceTheme.colors.onSurface else GlanceTheme.colors.onSecondaryContainer
+            RaisedCard(
                 modifier = GlanceModifier
                     .defaultWeight()
                     .fillMaxHeight()
-                    .background(
-                        imageProvider = ImageProvider(R.drawable.appwidget_background),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.secondaryContainer),
-                    )
                     .clickable(actionStartActivity(tile.intent)),
+                fallback = GlanceTheme.colors.secondaryContainer,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
                     provider = ImageProvider(tile.icon),
                     contentDescription = if (labels) null else tile.label,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSecondaryContainer),
+                    // The new look keeps its icons in the accent, as the app's ink menus do.
+                    colorFilter = ColorFilter.tint(if (ink) GlanceTheme.colors.primary else onTile),
                     modifier = GlanceModifier.size(24.dp),
                 )
                 if (labels) {
                     Text(
                         tile.label,
-                        style = TextStyle(color = GlanceTheme.colors.onSecondaryContainer, fontSize = 12.sp, textAlign = TextAlign.Center),
+                        style = TextStyle(color = onTile, fontSize = 12.sp, textAlign = TextAlign.Center),
                         maxLines = 1,
                         modifier = GlanceModifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
                     )

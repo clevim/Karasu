@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The crow's head on its sun for the widget picker and the loading frame, which the launcher
+     draws with its own theme: fixed Washi/Sumi colours instead of theme attributes. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_head_sun"
+            android:tint="@color/sumi_primary" />
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/karasu_emblem_head_body"
+            android:tint="@color/sumi_on_background" />
+    </item>
+</layer-list>

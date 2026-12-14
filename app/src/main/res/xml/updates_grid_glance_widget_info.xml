@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/appwidget_updates_description"
-    android:previewImage="@drawable/updates_grid_widget_preview"
     android:previewLayout="@layout/appwidget_preview"
     android:initialLayout="@layout/appwidget_loading"
     android:minWidth="240dp"

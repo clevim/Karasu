@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Shown for the moment before the first load: the emblem on paper, no text to flash past. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/appwidget_background">
+    android:background="@drawable/appwidget_paper">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <ImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:layout_gravity="center"
-        android:text="@string/loading"
-        android:textColor="?android:attr/textColorPrimary" />
+        android:alpha="0.6"
+        android:contentDescription="@string/loading"
+        android:src="@drawable/appwidget_emblem" />
 
 </FrameLayout>

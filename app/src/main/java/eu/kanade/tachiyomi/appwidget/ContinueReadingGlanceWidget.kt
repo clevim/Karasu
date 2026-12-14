@@ -49,6 +49,7 @@ import eu.kanade.tachiyomi.appwidget.components.titleStyle
 import eu.kanade.tachiyomi.appwidget.util.CoverGap
 import eu.kanade.tachiyomi.appwidget.util.ContinueLayout
 import eu.kanade.tachiyomi.appwidget.util.HeroDecodeSize
+import eu.kanade.tachiyomi.appwidget.util.LocalWidgetInk
 import eu.kanade.tachiyomi.appwidget.util.appWidgetBackgroundRadius
 import eu.kanade.tachiyomi.appwidget.util.continueLayoutFor
 import eu.kanade.tachiyomi.appwidget.util.inner
@@ -224,7 +225,7 @@ class ContinueReadingGlanceWidget : KarasuGlanceWidget<ContinueReadingGlanceWidg
             progress = page.toFloat() / total,
             modifier = GlanceModifier.fillMaxWidth().height(4.dp),
             color = GlanceTheme.colors.primary,
-            backgroundColor = GlanceTheme.colors.surfaceVariant,
+            backgroundColor = LocalWidgetInk.current?.hairline ?: GlanceTheme.colors.surfaceVariant,
         )
     }
 

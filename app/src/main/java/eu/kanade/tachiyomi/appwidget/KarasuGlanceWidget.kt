@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.appwidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
@@ -11,11 +12,12 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.color.ColorProviders
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.appwidget.components.ErrorWidget
 import eu.kanade.tachiyomi.appwidget.components.LockedWidget
-import eu.kanade.tachiyomi.appwidget.util.widgetColors
+import eu.kanade.tachiyomi.appwidget.util.LocalWidgetInk
+import eu.kanade.tachiyomi.appwidget.util.WidgetTheme
+import eu.kanade.tachiyomi.appwidget.util.widgetTheme
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import kotlinx.coroutines.Dispatchers
@@ -57,11 +59,13 @@ abstract class KarasuGlanceWidget<T> : GlanceAppWidget() {
 
             provideContent {
                 val current by state.collectAsState()
-                GlanceTheme(colors = current.colors ?: GlanceTheme.colors) {
-                    when (val data = current.data) {
-                        Locked -> LockedWidget()
-                        Failed -> ErrorWidget()
-                        else -> @Suppress("UNCHECKED_CAST") Content(data as T)
+                GlanceTheme(colors = current.theme?.colors ?: GlanceTheme.colors) {
+                    CompositionLocalProvider(LocalWidgetInk provides current.theme?.ink) {
+                        when (val data = current.data) {
+                            Locked -> LockedWidget()
+                            Failed -> ErrorWidget()
+                            else -> @Suppress("UNCHECKED_CAST") Content(data as T)
+                        }
                     }
                 }
             }
@@ -69,20 +73,20 @@ abstract class KarasuGlanceWidget<T> : GlanceAppWidget() {
     }
 
     private suspend fun load(context: Context, manager: GlanceAppWidgetManager, id: GlanceId): Loaded {
-        val colors = runCatching { widgetColors(context, preferences) }
+        val theme = runCatching { widgetTheme(context, preferences) }
             .onFailure { Logger.e(it) { "Could not build the widget colours" } }
             .getOrNull()
-        if (lockable && securityPreferences.useBiometrics().get()) return Loaded(colors, Locked)
+        if (lockable && securityPreferences.useBiometrics().get()) return Loaded(theme, Locked)
         val data = runCatching {
             val size = manager.getAppWidgetSizes(id).maxByOrNull { it.width.value * it.height.value } ?: DpSize.Zero
             load(context, size)
         }
             .onFailure { Logger.e(it) { "Could not load ${this::class.simpleName}" } }
             .getOrElse { Failed }
-        return Loaded(colors, data)
+        return Loaded(theme, data)
     }
 
-    private class Loaded(val colors: ColorProviders?, val data: Any?)
+    private class Loaded(val theme: WidgetTheme?, val data: Any?)
     private object Locked
     private object Failed
 }

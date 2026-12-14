@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.appwidget.util.CoverGap
 import eu.kanade.tachiyomi.appwidget.util.CoverGrid
 import eu.kanade.tachiyomi.appwidget.util.DayLabelHeight
 import eu.kanade.tachiyomi.appwidget.util.HeaderHeight
+import eu.kanade.tachiyomi.appwidget.util.LocalWidgetInk
 import eu.kanade.tachiyomi.appwidget.util.coverGrid
 import eu.kanade.tachiyomi.appwidget.util.inner
 import eu.kanade.tachiyomi.appwidget.util.isWeekLayout
@@ -80,6 +81,7 @@ fun ReleasesWidget(data: ReleasesWidgetData) {
         Header(
             stringResource(if (data.today) MR.strings.release_widget_today else MR.strings.release_widget_soon),
             data.date?.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())),
+            accent = data.today,
         )
         CoverGridView(data.covers, coverGrid(inner.width, inner.height - HeaderHeight))
     }
@@ -87,26 +89,40 @@ fun ReleasesWidget(data: ReleasesWidgetData) {
 
 /** The title on the left and a small chip on the right. */
 @Composable
-private fun Header(title: String, chip: String?) {
+private fun Header(title: String, chip: String?, accent: Boolean = false) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().height(HeaderHeight).padding(bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = titleStyle(), maxLines = 1, modifier = GlanceModifier.defaultWeight())
-        if (chip != null) Chip(chip)
+        if (chip != null) Chip(chip, accent = accent)
     }
 }
 
+/**
+ * A small pill of text. [highlighted] gives it a fill; [accent] makes that fill the accent colour
+ * in the new look, which keeps raised paper for the rest so the accent marks one thing only.
+ */
 @Composable
-fun Chip(text: String, highlighted: Boolean = true) {
+fun Chip(text: String, highlighted: Boolean = true, accent: Boolean = false) {
+    val ink = LocalWidgetInk.current
+    val fill = when {
+        !highlighted -> null
+        ink == null -> GlanceTheme.colors.secondaryContainer
+        accent -> GlanceTheme.colors.primary
+        else -> ink.raised
+    }
+    val textColor = when {
+        !highlighted -> GlanceTheme.colors.onSurfaceVariant
+        ink == null -> GlanceTheme.colors.onSecondaryContainer
+        accent -> GlanceTheme.colors.onPrimary
+        else -> GlanceTheme.colors.onSurface
+    }
     Box(
         modifier = GlanceModifier
             .let {
-                if (highlighted) {
-                    it.background(
-                        imageProvider = ImageProvider(R.drawable.appwidget_pill),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.secondaryContainer),
-                    )
+                if (fill != null) {
+                    it.background(imageProvider = ImageProvider(R.drawable.appwidget_pill), colorFilter = ColorFilter.tint(fill))
                 } else {
                     it
                 }
@@ -116,12 +132,7 @@ fun Chip(text: String, highlighted: Boolean = true) {
     ) {
         Text(
             text,
-            style = TextStyle(
-                color = if (highlighted) GlanceTheme.colors.onSecondaryContainer else GlanceTheme.colors.onSurfaceVariant,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            ),
+            style = TextStyle(color = textColor, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
             maxLines = 1,
         )
     }
@@ -141,6 +152,7 @@ private fun WeekStrip(week: List<Pair<LocalDate, List<CoverItem>>>, grid: CoverG
                     Chip(
                         "${date.dayOfWeek.getDisplayName(DayStyle.SHORT, Locale.getDefault())} ${date.dayOfMonth}",
                         highlighted = i == 0,
+                        accent = i == 0,
                     )
                 }
                 covers.take(grid.rows).forEachIndexed { row, item ->

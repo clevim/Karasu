@@ -60,14 +60,15 @@ class TachiyomiWidgetManager {
             }
         }
 
-        /** Redraws every widget at startup and again whenever the theme changes. */
+        /** Redraws every widget at startup and again whenever the theme or the look changes. */
         fun watchTheme(context: Context, scope: CoroutineScope, preferences: PreferencesHelper) {
             combine(
                 preferences.lightTheme().changes(),
                 preferences.darkTheme().changes(),
                 preferences.themeDarkAmoled().changes(),
                 preferences.nightMode().changes(),
-            ) { _, _, _, _ -> }
+                preferences.inkLook().changes(),
+            ) { _, _, _, _, _ -> }
                 .onEach { with(TachiyomiWidgetManager()) { context.init(force = true) } }
                 .launchIn(scope)
         }

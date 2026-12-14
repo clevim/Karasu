@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.appwidget.components.WidgetContainer
 import eu.kanade.tachiyomi.appwidget.components.appIntent
 import eu.kanade.tachiyomi.appwidget.components.bodyStyle
 import eu.kanade.tachiyomi.appwidget.components.titleStyle
+import eu.kanade.tachiyomi.appwidget.util.LocalWidgetInk
 import eu.kanade.tachiyomi.appwidget.util.inner
 import eu.kanade.tachiyomi.appwidget.util.stringResource
 import eu.kanade.tachiyomi.appwidget.util.weekBuckets
@@ -112,7 +113,11 @@ class WeekGlanceWidget : KarasuGlanceWidget<WeekGlanceWidget.Data>() {
                             .background(
                                 imageProvider = ImageProvider(R.drawable.appwidget_pill),
                                 colorFilter = ColorFilter.tint(
-                                    if (i == days.lastIndex) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant,
+                                    if (i == days.lastIndex) {
+                                        GlanceTheme.colors.primary
+                                    } else {
+                                        LocalWidgetInk.current?.hairline ?: GlanceTheme.colors.surfaceVariant
+                                    },
                                 ),
                             ),
                     ) {}
