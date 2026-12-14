@@ -92,7 +92,7 @@ open class WebViewActivity : BaseWebViewActivity() {
 
     private fun clearCookies(url: String) {
         val cleared = network.cookieJar.remove(url.toHttpUrl())
-        toast("Cleared $cleared cookies for: $url")
+        toast(getString(MR.strings.cookies_cleared_for, cleared, url))
     }
 
     companion object {

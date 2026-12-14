@@ -16,12 +16,18 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import karasu.domain.backup.BackupPreferences
+import karasu.i18n.MR
+import karasu.util.lang.getString
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -237,13 +243,34 @@ class DriveBackup(
         } catch (e: NeedsSignIn) {
             Logger.w(e) { "Drive needs the user to sign in again" }
             preferences.lastDriveBackupError().set(LOST_ACCESS)
-            LOST_ACCESS
+            describe(e)
         } catch (e: Exception) {
             Logger.w(e) { "Unable to upload the backup to Drive" }
-            val message = e.message ?: e::class.simpleName.orEmpty()
+            val message = describe(e)
             preferences.lastDriveBackupError().set(message)
             message
         }
+    }
+
+    /**
+     * Round 27: what went wrong, in the reader's language. Drive's own messages are in English
+     * and written for developers, so they only go to the log.
+     */
+    fun describe(e: Throwable): String {
+        val http = e as? DriveHttpException
+        val reason = http?.reason.orEmpty()
+        val text = when {
+            e is NeedsSignIn || http?.code == 401 -> MR.strings.drive_backup_lost_access
+            reason in FULL_REASONS -> MR.strings.drive_error_full
+            reason in API_OFF_REASONS -> MR.strings.drive_error_api_off
+            reason in BUSY_REASONS || http?.code == 429 || (http?.code ?: 0) >= 500 ->
+                MR.strings.drive_error_busy
+            http?.code == 403 -> MR.strings.drive_error_denied
+            e is UnknownHostException || e is ConnectException || e is SocketTimeoutException ->
+                MR.strings.drive_error_offline
+            else -> MR.strings.drive_error_unknown
+        }
+        return context.localeContext.getString(text)
     }
 
     /**
@@ -296,12 +323,15 @@ class DriveBackup(
     /** The background backup has no screen to ask on: the user has to sign in again in the settings. */
     class NeedsSignIn(cause: Throwable?) : Exception("Google sign-in needed", cause)
 
-    class DriveHttpException(val code: Int, message: String) : IOException(message)
+    class DriveHttpException(val code: Int, val reason: String?, message: String) : IOException(message)
 
     companion object {
         const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
         private const val ACCOUNT_TYPE = "com.google"
         const val FOLDER_NAME = "Karasu"
+        private val FULL_REASONS = setOf("storageQuotaExceeded", "quotaExceeded")
+        private val API_OFF_REASONS = setOf("accessNotConfigured", "SERVICE_DISABLED")
+        private val BUSY_REASONS = setOf("rateLimitExceeded", "userRateLimitExceeded", "backendError")
 
         /** Stored instead of a message, so the settings can say what to do. */
         const val LOST_ACCESS = "lost_access"
@@ -463,13 +493,19 @@ private class DriveApi {
         } catch (e: IOException) {
             ""
         }
-        val message = try {
-            (json.parseToJsonElement(text) as? JsonObject)
-                ?.get("error")?.jsonObject?.get("message")?.jsonPrimitive?.content
+        val error = try {
+            (json.parseToJsonElement(text) as? JsonObject)?.get("error")?.jsonObject
         } catch (e: Exception) {
             null
         }
-        return DriveBackup.DriveHttpException(code, message ?: "HTTP $code")
+        val message = error?.get("message")?.jsonPrimitive?.content
+        val reason = try {
+            error?.get("errors")?.jsonArray?.firstOrNull()?.jsonObject?.get("reason")?.jsonPrimitive?.content
+                ?: error?.get("status")?.jsonPrimitive?.content
+        } catch (e: Exception) {
+            null
+        }
+        return DriveBackup.DriveHttpException(code, reason, message ?: "HTTP $code")
     }
 
     companion object {

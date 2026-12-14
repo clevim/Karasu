@@ -248,4 +248,9 @@
         <item quantity="one">%d source</item>
         <item quantity="other">%d sources</item>
     </plurals>
+
+    <plurals name="duplicates_chapters">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
 </resources>

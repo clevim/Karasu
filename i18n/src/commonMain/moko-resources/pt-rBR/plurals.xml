@@ -269,4 +269,10 @@
         <item quantity="one">%d fonte</item>
         <item quantity="other">%d fontes</item>
     </plurals>
+
+    <plurals name="duplicates_chapters">
+        <item quantity="one">%1$d capítulo</item>
+        <item quantity="many">%1$d capítulos</item>
+        <item quantity="other">%1$d capítulos</item>
+    </plurals>
 </resources>

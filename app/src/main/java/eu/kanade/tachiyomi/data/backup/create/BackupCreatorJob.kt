@@ -19,6 +19,7 @@ import androidx.work.workDataOf
 import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.e
@@ -26,6 +27,7 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.workManager
+import java.io.File
 import java.util.concurrent.TimeUnit
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -48,31 +50,37 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
 
         if (isAutoBackup && BackupRestoreJob.isRunning(context)) return Result.retry()
 
+        val options = inputData.getBooleanArray(BACKUP_FLAGS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
+            ?: BackupOptions()
+        val drive = Injekt.get<DriveBackup>()
+
+        // Round 27: the Drive card's "Back up" button makes a backup only for Drive. It used to
+        // hand this job the local backups folder as if it were a file, which failed with
+        // "Invalid backup destination", and it needed a local folder that Drive doesn't need.
+        if (inputData.getBoolean(DRIVE_ONLY_KEY, false)) {
+            tryToSetForeground()
+            return backUpToDriveOnly(drive, options, isAutoBackup = false)
+        }
+
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: getAutomaticBackupLocation()
-            ?: return Result.failure()
+        if (uri == null) {
+            // No local folder chosen yet: an automatic backup still goes to Drive when it is set.
+            if (!isAutoBackup || !drive.isSet || drive.isPaused) return Result.failure()
+            tryToSetForeground()
+            return backUpToDriveOnly(drive, options, isAutoBackup = true)
+        }
 
         tryToSetForeground()
 
-        val options = inputData.getBooleanArray(BACKUP_FLAGS_KEY)?.let { BackupOptions.fromBooleanArray(it) }
-            ?: BackupOptions()
-
         return try {
-            val location = BackupCreator(context).createBackup(uri, options, isAutoBackup)
+            val location = BackupCreator(context.localeContext).createBackup(uri, options, isAutoBackup)
             val createdFile = UniFile.fromUri(context, location.toUri())
             if (!isAutoBackup && createdFile != null) notifier.showBackupComplete(createdFile)
             if (createdFile != null) {
                 // Round 26: the same file is also uploaded to the Karasu folder in Google Drive.
                 // A failed copy keeps the local backup and says so, it never fails the job.
-                Injekt.get<DriveBackup>().upload(createdFile)?.let { error ->
-                    notifier.showDriveBackupError(
-                        if (error == DriveBackup.LOST_ACCESS) {
-                            context.localeContext.getString(MR.strings.drive_backup_lost_access)
-                        } else {
-                            error
-                        },
-                    )
-                }
+                drive.upload(createdFile)?.let { notifier.showDriveBackupError(it) }
                 val koreaderApi = Injekt.get<KoreaderApi>()
                 val koreaderPreferences = Injekt.get<KoreaderPreferences>()
                 if (koreaderApi.isConfigured && koreaderPreferences.autoUploadBackups().get()) {
@@ -90,12 +98,58 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
             throw e
         } catch (e: Exception) {
             Logger.e(e) { "Unable to create backup" }
-            if (!isAutoBackup) notifier.showBackupError(e.message)
+            if (!isAutoBackup) notifier.showBackupError(readableError(e))
             Result.failure()
         } finally {
             context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)
         }
     }
+
+    /**
+     * Writes the backup to a file in the app's cache, uploads it to the Karasu folder in Drive
+     * and deletes the cache copy, so no local folder is needed. The upload keeps the file's
+     * name, which starts with the application id, so pruning old Drive backups still works.
+     */
+    private suspend fun backUpToDriveOnly(drive: DriveBackup, options: BackupOptions, isAutoBackup: Boolean): Result {
+        val localeContext = context.localeContext
+        if (!drive.isSet) {
+            if (!isAutoBackup) notifier.showDriveBackupError(localeContext.getString(MR.strings.drive_backup_lost_access))
+            return Result.failure()
+        }
+        val dir = File(context.cacheDir, DRIVE_CACHE_DIR)
+        return try {
+            dir.deleteRecursively()
+            dir.mkdirs()
+            val file = File(dir, Backup.getBackupFilename())
+            file.createNewFile()
+            BackupCreator(localeContext).createBackup(Uri.fromFile(file), options, isAutoBackup = false)
+            val error = drive.upload(UniFile.fromFile(file)!!)
+            if (error != null) {
+                notifier.showDriveBackupError(error)
+                return Result.failure()
+            }
+            if (isAutoBackup) {
+                Injekt.get<BackupPreferences>().lastAutoBackupTimestamp().set(System.currentTimeMillis())
+            } else {
+                notifier.showDriveBackupComplete()
+            }
+            Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(e) { "Unable to create the backup for Drive" }
+            if (!isAutoBackup) notifier.showBackupError(readableError(e))
+            Result.failure()
+        } finally {
+            dir.deleteRecursively()
+            context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)
+        }
+    }
+
+    /** Messages written for the reader are shown as they are, anything else gets a plain line. */
+    private fun readableError(e: Exception): String =
+        (e as? BackupCreatorException)?.message
+            ?: context.localeContext.getString(MR.strings.backup_failed_unknown)
 
     private fun getAutomaticBackupLocation(): Uri? {
         val storageManager = Injekt.get<StorageManager>()
@@ -147,6 +201,20 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
             }
         }
 
+        /** A backup made only for Google Drive, with no local folder involved. */
+        fun startDriveNow(context: Context) {
+            val inputData = workDataOf(
+                IS_AUTO_BACKUP_KEY to false,
+                DRIVE_ONLY_KEY to true,
+                BACKUP_FLAGS_KEY to BackupOptions().asBooleanArray(),
+            )
+            val request = OneTimeWorkRequestBuilder<BackupCreatorJob>()
+                .addTag(TAG_MANUAL)
+                .setInputData(inputData)
+                .build()
+            context.workManager.enqueueUniqueWork(TAG_MANUAL, ExistingWorkPolicy.KEEP, request)
+        }
+
         fun startNow(context: Context, uri: Uri, options: BackupOptions) {
             val inputData = workDataOf(
                 IS_AUTO_BACKUP_KEY to false,
@@ -168,3 +236,5 @@ private const val TAG_MANUAL = "$TAG_AUTO:manual"
 private const val IS_AUTO_BACKUP_KEY = "is_auto_backup" // Boolean
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val BACKUP_FLAGS_KEY = "backup_flags" // Int
+private const val DRIVE_ONLY_KEY = "drive_only" // Boolean
+private const val DRIVE_CACHE_DIR = "drive_backup"

@@ -109,13 +109,29 @@ class DuplicatesController : BaseComposeController() {
         }
     }
 
+    /**
+     * Round 27: an uninstalled extension's source used to show as its bare numeric id. Now it
+     * reads "Source not installed", with the name when Karasu still remembers it.
+     */
+    private fun sourceLabel(context: android.content.Context, sourceId: Long): String {
+        val source = sourceManager.getOrStub(sourceId)
+        if (source !is SourceManager.StubSource) return source.toString()
+        val name = source.name.takeUnless { it == sourceId.toString() }
+        return if (name != null) {
+            context.getString(MR.strings.source_not_installed_, name)
+        } else {
+            context.getString(MR.strings.source_not_installed)
+        }
+    }
+
     private suspend fun reload() {
+        val activity = activity ?: return
         groups = withIOContext {
             findDuplicates.await().map { group ->
                 val entries = group.entries.map { manga ->
                     DuplicateEntry(
                         manga = manga,
-                        sourceName = sourceManager.getOrStub(manga.source).toString(),
+                        sourceName = sourceLabel(activity, manga.source),
                         chapters = getChapter.awaitAll(manga.id!!, false).size,
                         mergedSources = mergedSources.await(manga.id!!).map { it.source }.toSet(),
                     )

@@ -212,7 +212,7 @@
     <string name="allow_notifications_recommended">Allowing notifications is recommended to keep your library and app up to date.</string>
     <string name="new_chapters_found">New chapters found</string>
     <string name="notification_size_warning">Large updates may lead to increased battery usage and sources becoming slower. Tap to learn more.</string>
-    <string name="download_queue_size_warning">Warning: large bulk downloads may lead to sources becoming slower and/or blocking Tachiyomi. Tap to learn more.</string>
+    <string name="download_queue_size_warning">Warning: very large batches of downloads may slow sources down or get Karasu blocked. Tap to learn more.</string>
     <string name="notification_update_error">%1$d update(s) failed</string>
     <string name="notification_update_skipped">%1$d update(s) skipped</string>
     <string name="skipped_reason_completed">Skipped because series is complete</string>
@@ -566,7 +566,7 @@
     <string name="untrusted_extension">Untrusted extension</string>
     <string name="untrusted_extension_message">Malicious extensions can read any stored login credentials or execute arbitrary code.\n\nBy trusting this extension you accept these risks.</string>
     <string name="obsolete_extension_message">This extension is no longer available.</string>
-    <string name="unofficial_extension_message">This extension is not from the official Tachiyomi extensions list.</string>
+    <string name="unofficial_extension_message">This extension does not come from a known extension repository.</string>
     <string name="version_">Version: %1$s</string>
     <string name="language_">Language: %1$s</string>
     <string name="nsfw_short">18+</string>
@@ -824,10 +824,12 @@
     <string name="duplicates">Duplicates in library</string>
     <string name="duplicates_none">No series appears twice in your library.</string>
     <string name="duplicates_explainer">These look like the same series. Check before acting: pick the one to keep, then merge or remove the others. Downloads are not deleted.</string>
-    <string name="duplicates_same_id">Same id</string>
+    <string name="duplicates_same_id">Same series on your trackers</string>
     <string name="duplicates_same_title">Same title</string>
     <string name="duplicates_keep">Kept</string>
     <string name="duplicates_merge">Merge into kept</string>
+    <string name="duplicates_pick">Keep</string>
+    <string name="duplicates_remove">Remove</string>
     <string name="duplicates_same_source">The kept entry already has this source, so this one can only be removed.</string>
     <string name="duplicates_merge_confirm">Merge “%1$s” (%2$s) into “%3$s” (%4$s)? It leaves the library and its source is added to the kept entry.</string>
     <string name="duplicates_remove_confirm">Remove “%1$s” (%2$s) from the library? Downloads are kept.</string>
@@ -1528,7 +1530,7 @@
     <string name="information_webview_required">WebView is required for the app to function</string>
     <string name="information_webview_crashed">The page stopped responding and was closed</string>
     <!-- Do not translate "WebView" -->
-    <string name="webview_is_required">WebView is required for Tachiyomi</string>
+    <string name="webview_is_required">WebView is required for Karasu</string>
     <string name="action_webview_back">Back</string>
     <string name="action_webview_forward">Forward</string>
     <string name="action_webview_refresh">Refresh</string>
@@ -1767,7 +1769,7 @@
     <string name="drive_backup_sign_in">Continue with Google</string>
     <string name="drive_backup_account">Google account</string>
     <string name="drive_backup_connected">Backups will be saved to the Karasu folder in Drive</string>
-    <string name="drive_backup_sign_in_failed">Could not sign in to Google Drive: %1$s</string>
+    <string name="drive_backup_sign_in_failed">Could not sign in to Google. Try again</string>
     <string name="drive_backup_now_short">Back up</string>
     <string name="drive_backup_restore_short">Restore</string>
     <string name="drive_backup_upload_now">Back up to Drive now</string>
@@ -1791,10 +1793,35 @@
     <string name="drive_backup_lost_access">Karasu lost access to Google Drive. Sign in again in Settings, Data and storage.</string>
     <string name="drive_backup_paused">Paused: the Karasu folder already had backups. Restore one, or tap Back up to start sending from this phone.</string>
     <string name="drive_backup_reading">Reading the backup from Drive</string>
+    <string name="backup_destination_missing">Choose a folder for backups in Settings, Data and storage</string>
+    <string name="backup_destination_invalid">Could not create the backup file in the chosen place</string>
+    <string name="backup_failed_unknown">Something went wrong while creating the backup. Try again</string>
+    <string name="drive_backup_done">Backup sent to Google Drive</string>
+    <string name="drive_backup_done_text">Saved in the Karasu folder</string>
+    <string name="drive_error_full">Your Google Drive is out of space</string>
+    <string name="drive_error_api_off">Google Drive is not enabled for this app yet. Try again later</string>
+    <string name="drive_error_busy">Google Drive is not responding right now. Try again in a few minutes</string>
+    <string name="drive_error_denied">Google Drive refused access. Sign in again in Settings, Data and storage</string>
+    <string name="drive_error_offline">No internet connection</string>
+    <string name="drive_error_unknown">Could not reach Google Drive. Try again</string>
+    <string name="drive_error_setup">This version of Karasu is not registered with Google yet</string>
     <!-- Round 23: other works by the same author or with the same genre -->
     <string name="same_author">Same author</string>
     <string name="works_by_">Works by %1$s</string>
     <string name="search_in_library">In the library</string>
     <string name="search_in_">In %1$s</string>
     <string name="search_in_all_sources">In all sources</string>
+    <string name="cookies_cleared_for">Cleared %1$d cookies from %2$s</string>
+    <string name="crash_logs_failed">Could not collect the logs</string>
+    <string name="settings_opening_legacy_data">Opening the old version of Data and storage</string>
+    <string name="settings_opening_experimental_advanced">Opening the experimental version of Advanced</string>
+    <string name="app_icon_change">Change app icon</string>
+    <string name="app_icon_change_summary">Still experimental</string>
+    <string name="app_icon_change_confirm_title">Change the app icon?</string>
+    <string name="app_icon_change_confirm">This is still experimental: the app may close while the icon changes.</string>
+    <string name="app_icon_default">Default</string>
+    <string name="app_icon_blue">Blue</string>
+    <string name="app_icon_orange">Orange</string>
+    <string name="app_icon_gray">Gray</string>
+    <string name="app_icon_classic">Classic</string>
 </resources>

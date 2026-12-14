@@ -512,7 +512,6 @@ object SettingsDataScreen : ComposableSettings() {
         val scope = rememberCoroutineScope()
         val alertDialog = LocalDialogHostState.currentOrThrow
         val driveBackup = remember { Injekt.get<DriveBackup>() }
-        val storageManager = remember { Injekt.get<StorageManager>() }
         val extensionManager = remember { Injekt.get<ExtensionManager>() }
 
         val folderId by backupPreferences.driveFolderId().collectAsState()
@@ -529,10 +528,16 @@ object SettingsDataScreen : ComposableSettings() {
 
         fun showFailure(e: Throwable) {
             Logger.w(e) { "Google Drive sign-in or call failed" }
-            val reason = (e as? ApiException)?.statusCode?.let { CommonStatusCodes.getStatusCodeString(it) }
-                ?: e.message
-                ?: e::class.simpleName.orEmpty()
-            context.toast(context.getString(MR.strings.drive_backup_sign_in_failed, reason), Toast.LENGTH_LONG)
+            // Round 27: Google's codes and Drive's messages are English developer text, so the
+            // toast says what happened in the reader's words and the details go to the log.
+            val message = when ((e as? ApiException)?.statusCode) {
+                null -> driveBackup.describe(e)
+                CommonStatusCodes.CANCELED -> return
+                CommonStatusCodes.NETWORK_ERROR -> context.getString(MR.strings.drive_error_offline)
+                CommonStatusCodes.DEVELOPER_ERROR -> context.getString(MR.strings.drive_error_setup)
+                else -> context.getString(MR.strings.drive_backup_sign_in_failed)
+            }
+            context.toast(message, Toast.LENGTH_LONG)
         }
 
         suspend fun runWithToken(token: String, action: suspend (String) -> Unit) {
@@ -691,17 +696,13 @@ object SettingsDataScreen : ComposableSettings() {
                                     context.toast(MR.strings.backup_in_progress)
                                     return@DriveAccountCard
                                 }
-                                val dir = storageManager.getBackupsDirectory()
-                                if (dir == null) {
-                                    context.toast(MR.strings.invalid_location_generic)
-                                    return@DriveAccountCard
-                                }
                                 // The token is asked for here, in the foreground, so a revoked access
-                                // is fixed now and not found later by the background upload.
+                                // is fixed now and not found later by the background upload. The
+                                // backup is made for Drive alone: no local folder is needed.
                                 withToken {
                                     withUIContext {
                                         driveBackup.resume()
-                                        BackupCreatorJob.startNow(context, dir.uri, BackupOptions())
+                                        BackupCreatorJob.startDriveNow(context)
                                         context.toast(MR.strings.drive_backup_started)
                                     }
                                 }

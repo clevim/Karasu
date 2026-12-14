@@ -69,10 +69,10 @@ class BackupCreator(
                 dir?.createFile(Backup.getBackupFilename())
             } else {
                 UniFile.fromUri(context, uri)
-            } ?: throw IllegalStateException("Unable to retrieve backup destination")
+            } ?: throw BackupCreatorException(context.getString(MR.strings.backup_destination_missing))
 
             if (!file.isFile) {
-                throw IllegalStateException("Invalid backup destination")
+                throw BackupCreatorException(context.getString(MR.strings.backup_destination_invalid))
             }
 
             val readNotFavorites = if (options.readManga) getManga.awaitReadNotFavorites() else emptyList()
@@ -89,7 +89,7 @@ class BackupCreator(
 
             val byteArray = parser.encodeToByteArray(Backup.serializer(), backup)
             if (byteArray.isEmpty()) {
-                throw IllegalStateException(context.getString(MR.strings.empty_backup_error))
+                throw BackupCreatorException(context.getString(MR.strings.empty_backup_error))
             }
 
             file.openOutputStream().also {
@@ -141,3 +141,6 @@ class BackupCreator(
         return preferenceBackupCreator.createSource(includePrivatePreferences = options.includePrivate)
     }
 }
+
+/** A backup failure whose message is already written for the reader, in their language. */
+class BackupCreatorException(message: String) : IllegalStateException(message)

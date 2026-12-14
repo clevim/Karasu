@@ -466,7 +466,7 @@
     <string name="source_hidden">Fonte oculta</string>
     <string name="last_used">Usado por último</string>
     <string name="local_source_help_guide">Guia sobre a fonte local</string>
-    <string name="check_site_in_web">Verifique o site no WebView</string>
+    <string name="check_site_in_web">Verifique o site na WebView</string>
     <!-- Other Screens -->
     <!-- Extensions -->
     <string name="extensions">Extensões</string>
@@ -810,7 +810,7 @@
     <string name="select_backup_file">Selecionar arquivo de backup</string>
     <!-- Webview -->
     <string name="failed_to_bypass_cloudflare">Falha ao ignorar o Cloudflare</string>
-    <string name="please_update_webview">Atualize o aplicativo WebView para obter melhor compatibilidade</string>
+    <string name="please_update_webview">Atualize o app WebView do Android para o Karasu funcionar melhor</string>
     <!-- Miscellaneous -->
     <string name="add">Adicionar</string>
     <string name="all">Todas</string>
@@ -861,7 +861,7 @@
     <string name="normal">Normal</string>
     <string name="oldest">Mais antigo</string>
     <string name="open_in_browser">Abrir no navegador</string>
-    <string name="open_in_webview">Abrir no WebView</string>
+    <string name="open_in_webview">Abrir na WebView</string>
     <string name="options">Opções</string>
     <string name="pause">Pausar</string>
     <string name="picture_saved">Imagem salva</string>
@@ -919,7 +919,7 @@
     <string name="cover_saved">Capa salva</string>
     <string name="reset_tags">Redefinir tags</string>
     <string name="enable_zoom_out">Ativar zoom para fora</string>
-    <string name="unofficial_extension_message">Esta extensão não é da lista oficial de extensões do Tachiyomi.</string>
+    <string name="unofficial_extension_message">Esta extensão não vem de um repositório de extensões conhecido.</string>
     <string name="nsfw_short">+18</string>
     <string name="unofficial">Não oficial</string>
     <string name="may_contain_nsfw">Pode haver conteúdo NSFW (+18)</string>
@@ -1006,7 +1006,7 @@
     <string name="beta">BETA</string>
     <string name="added_to_">Adicionado em %1$s</string>
     <string name="add_to_">Adicionar em %1$s</string>
-    <string name="webview_is_required">A WebView é necessária para o Tachiyomi</string>
+    <string name="webview_is_required">A WebView é necessária para o Karasu</string>
     <string name="couldnt_download_low_space">Não é possível baixar capítulos devido ao pouco espaço em disco</string>
     <string name="whats_new_this_release">O que há de novo neste lançamento</string>
     <string name="disabled">Desativado</string>
@@ -1285,10 +1285,12 @@
     <string name="duplicates">Duplicados na biblioteca</string>
     <string name="duplicates_none">Nenhuma série aparece duas vezes na sua biblioteca.</string>
     <string name="duplicates_explainer">Parecem ser a mesma série. Confira antes: escolha qual manter e depois junte ou remova as outras. Os downloads não são apagados.</string>
-    <string name="duplicates_same_id">Mesmo id</string>
+    <string name="duplicates_same_id">Mesma obra nos monitoramentos</string>
     <string name="duplicates_same_title">Mesmo título</string>
     <string name="duplicates_keep">Mantido</string>
     <string name="duplicates_merge">Juntar ao mantido</string>
+    <string name="duplicates_pick">Manter</string>
+    <string name="duplicates_remove">Remover</string>
     <string name="duplicates_same_source">O item mantido já tem esta fonte, então este só pode ser removido.</string>
     <string name="duplicates_merge_confirm">Juntar “%1$s” (%2$s) a “%3$s” (%4$s)? Ele sai da biblioteca e a fonte dele é adicionada ao item mantido.</string>
     <string name="duplicates_remove_confirm">Remover “%1$s” (%2$s) da biblioteca? Os downloads são mantidos.</string>
@@ -1298,7 +1300,7 @@
     <string name="show_outline_around_covers">Mostrar contorno ao redor da capa</string>
     <string name="ext_installer_shizuku_stopped">O Shizuku não está em execução</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instale e inicie o Shizuku para utilizá-lo como o instalador de extensões.</string>
-    <string name="download_queue_size_warning">Aviso: grandes downloads em massa podem levar as fontes a ficarem lentas e/ou começarem a bloquear o Tachiyomi. Toque para saber mais.</string>
+    <string name="download_queue_size_warning">Aviso: baixar muita coisa de uma vez pode deixar as fontes lentas ou fazer elas bloquearem o Karasu. Toque para saber mais.</string>
     <string name="every_3_days">A cada 3 dias</string>
     <string name="save_chapters_as_cbz">Salvar como arquivo CBZ</string>
     <string name="classic_blue">Azul Clássico</string>
@@ -1370,7 +1372,7 @@
     <string name="clear_history_confirmation">Você tem certeza\? Todo o histórico será perdido.</string>
     <string name="backup_restore_invalid_uri">Erro: URI vazia</string>
     <string name="backup_info">Backups automáticos são altamente recomendados. Você deve manter cópias em outros locais também.</string>
-    <string name="download_ahead">Fazer download a frente</string>
+    <string name="download_ahead">Baixar os próximos capítulos antes</string>
     <string name="download_ahead_info">Funciona somente em itens na biblioteca e se o capítulo atual e próximo já estão disponíveis offline</string>
     <string name="pref_manage_notifications">Gerenciar notificações</string>
     <string name="battery_not_low">Bateria não fraca</string>
@@ -1535,7 +1537,7 @@
     <string name="pref_external_local_source">Scannear entradas no armazenamento externo</string>
     <string name="enable_source_swipe_action">Habilitar função de “Swipe” das fontes</string>
     <string name="information_cloudflare_help">Toque aqui para receber ajuda com Cloudflare</string>
-    <string name="information_webview_required">WebView é necessário para o funcionamento do app</string>
+    <string name="information_webview_required">A WebView é necessária para o app funcionar</string>
     <string name="information_webview_crashed">A página parou de responder e foi fechada</string>
     <string name="action_webview_back">Voltar</string>
     <string name="action_webview_forward">Avançar</string>
@@ -1665,13 +1667,13 @@
     <string name="ink_source_down">fora</string>
     <string name="site_http_error_reason">O site respondeu com erro %1$d (%2$s)</string>
     <string name="site_http_error">O site respondeu com erro %d</string>
-    <!-- Rodada 23: backup num arquivo do Google Drive, pelo seletor de arquivos do sistema -->
+    <!-- Rodada 26: backup no Google Drive com login Google, pasta Karasu e histórico -->
     <string name="drive_backup">Google Drive</string>
     <string name="drive_backup_signed_out">Entre para guardar cópias da sua biblioteca numa pasta Karasu no seu Drive</string>
     <string name="drive_backup_sign_in">Continuar com o Google</string>
     <string name="drive_backup_account">Conta Google</string>
     <string name="drive_backup_connected">Os backups vão ser salvos na pasta Karasu do Drive</string>
-    <string name="drive_backup_sign_in_failed">Não deu para entrar no Google Drive: %1$s</string>
+    <string name="drive_backup_sign_in_failed">Não foi possível entrar na conta Google. Tente de novo</string>
     <string name="drive_backup_now_short">Fazer backup</string>
     <string name="drive_backup_restore_short">Restaurar</string>
     <string name="drive_backup_upload_now">Fazer backup no Drive agora</string>
@@ -1686,7 +1688,7 @@
     <string name="drive_backup_kept">Backups guardados no Drive</string>
     <string name="drive_backup_kept_summary">Os últimos %1$s. Os mais antigos deste app são apagados a cada backup</string>
     <string name="drive_backup_disconnect">Desconectar a conta Google</string>
-    <string name="drive_backup_disconnect_summary">Para os backups no Drive. A pasta Karasu e os backups continuam no seu Drive</string>
+    <string name="drive_backup_disconnect_summary">Os backups no Drive param. A pasta Karasu e o que já foi enviado continuam no seu Drive</string>
     <string name="drive_backup_disconnected">Google Drive desconectado</string>
     <string name="drive_backup_info">Todo backup, automático ou manual, também é enviado para a pasta Karasu do seu Drive. O Karasu só enxerga os arquivos que ele mesmo criou lá.</string>
     <string name="drive_backup_last">Último backup no Drive: %1$s</string>
@@ -1695,10 +1697,35 @@
     <string name="drive_backup_lost_access">O Karasu perdeu o acesso ao Google Drive. Entre de novo em Configurações, Dados e armazenamento.</string>
     <string name="drive_backup_paused">Pausado: a pasta Karasu já tinha backups. Restaure um, ou toque em Fazer backup para começar a enviar deste celular.</string>
     <string name="drive_backup_reading">Lendo o backup do Drive</string>
+    <string name="backup_destination_missing">Escolha uma pasta para os backups em Configurações, Dados e armazenamento</string>
+    <string name="backup_destination_invalid">Não foi possível criar o arquivo de backup no local escolhido</string>
+    <string name="backup_failed_unknown">Algo deu errado ao criar o backup. Tente de novo</string>
+    <string name="drive_backup_done">Backup enviado ao Google Drive</string>
+    <string name="drive_backup_done_text">Salvo na pasta Karasu</string>
+    <string name="drive_error_full">Seu Google Drive está sem espaço</string>
+    <string name="drive_error_api_off">O Google Drive ainda não está liberado para este app. Tente de novo mais tarde</string>
+    <string name="drive_error_busy">O Google Drive não está respondendo agora. Tente de novo em alguns minutos</string>
+    <string name="drive_error_denied">O Google Drive recusou o acesso. Entre de novo em Configurações, Dados e armazenamento</string>
+    <string name="drive_error_offline">Sem conexão com a internet</string>
+    <string name="drive_error_unknown">Não foi possível falar com o Google Drive. Tente de novo</string>
+    <string name="drive_error_setup">Esta versão do Karasu ainda não está registrada no Google</string>
     <!-- Rodada 23: outras obras do mesmo autor ou do mesmo gênero -->
     <string name="same_author">Mesmo autor</string>
     <string name="works_by_">Obras de %1$s</string>
     <string name="search_in_library">Na biblioteca</string>
     <string name="search_in_">Em %1$s</string>
     <string name="search_in_all_sources">Em todas as fontes</string>
+    <string name="cookies_cleared_for">%1$d cookies apagados de %2$s</string>
+    <string name="crash_logs_failed">Não foi possível juntar os registros</string>
+    <string name="settings_opening_legacy_data">Abrindo a versão antiga de Dados e armazenamento</string>
+    <string name="settings_opening_experimental_advanced">Abrindo a versão experimental de Avançado</string>
+    <string name="app_icon_change">Trocar o ícone do app</string>
+    <string name="app_icon_change_summary">Ainda é experimental</string>
+    <string name="app_icon_change_confirm_title">Trocar o ícone do app?</string>
+    <string name="app_icon_change_confirm">Isso ainda é experimental: o app pode fechar enquanto o ícone muda.</string>
+    <string name="app_icon_default">Padrão</string>
+    <string name="app_icon_blue">Azul</string>
+    <string name="app_icon_orange">Laranja</string>
+    <string name="app_icon_gray">Cinza</string>
+    <string name="app_icon_classic">Clássico</string>
 </resources>

@@ -141,7 +141,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsDataController()) }
             onLongClick {
                 navigateTo(SettingsDataLegacyController())
-                context.toast("You're entering legacy version of 'Data and storage'")
+                context.toast(context.getString(MR.strings.settings_opening_legacy_data))
             }
         }
         preference {
@@ -158,7 +158,7 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
             onClick { navigateTo(SettingsAdvancedLegacyController()) }
             onLongClick {
                 navigateTo(SettingsAdvancedController())
-                context.toast("You're entering experimental version of 'Advanced'")
+                context.toast(context.getString(MR.strings.settings_opening_experimental_advanced))
             }
         }
         preference {

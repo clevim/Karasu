@@ -77,18 +77,18 @@ class SettingsAppearanceController : SettingsLegacyController() {
             // FIXME: Don't use dropdown, use something similar to Theme
             dropDownPreference {
                 bindTo(basePreferences.appIcon())
-                title = "Change App Icon".addBetaTag(context)
-                summary = "This feature is still very experimental!"
+                title = context.getString(MR.strings.app_icon_change).addBetaTag(context)
+                summary = context.getString(MR.strings.app_icon_change_summary)
 
                 val values = BasePreferences.AppIcons.entries.toList()
-                entries = values.map { it.displayName }.toTypedArray()
+                entries = values.map { context.getString(it.iconNameRes()) }.toTypedArray()
                 entryValues = values.map { it.name }.toTypedArray()
 
                 onChange {
                     it as String
                     context.materialAlertDialog()
-                        .setTitle("Change App Icon?")
-                        .setMessage("[Very Experimental] This may kill the app!")
+                        .setTitle(context.getString(MR.strings.app_icon_change_confirm_title))
+                        .setMessage(context.getString(MR.strings.app_icon_change_confirm))
                         .setPositiveButton(android.R.string.ok) { _, _ ->
                             value = it
                             context.setAppIcon(basePreferences, BasePreferences.AppIcons.valueOf(it))
@@ -237,4 +237,13 @@ class SettingsAppearanceController : SettingsLegacyController() {
         themePreference?.lastScrollPostionLight = lastThemeXLight
         themePreference?.lastScrollPostionDark = lastThemeXDark
     }
+}
+
+/** Round 27: the icon names were English words written in the code. */
+private fun BasePreferences.AppIcons.iconNameRes() = when (this) {
+    BasePreferences.AppIcons.DEFAULT -> MR.strings.app_icon_default
+    BasePreferences.AppIcons.BLUE -> MR.strings.app_icon_blue
+    BasePreferences.AppIcons.ORANGE -> MR.strings.app_icon_orange
+    BasePreferences.AppIcons.GRAY -> MR.strings.app_icon_gray
+    BasePreferences.AppIcons.CLASSIC -> MR.strings.app_icon_classic
 }

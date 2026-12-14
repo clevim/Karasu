@@ -222,7 +222,7 @@ private fun SignedIn(email: String, name: String, photo: String, status: DriveSt
 private fun StatusLine(status: DriveStatus) {
     val color = when (status.tone) {
         DriveStatus.Tone.Ok -> MaterialTheme.colorScheme.tertiary
-        DriveStatus.Tone.Waiting -> MaterialTheme.colorScheme.secondary
+        DriveStatus.Tone.Waiting -> MaterialTheme.colorScheme.outline
         DriveStatus.Tone.Problem -> MaterialTheme.colorScheme.error
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

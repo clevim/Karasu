@@ -77,6 +77,20 @@ class BackupNotifier(private val context: Context) {
         }.show(Notifications.ID_BACKUP_DRIVE_ERROR)
     }
 
+    /** Round 27: a backup made only for Drive has no local file to share, so no Share button. */
+    fun showDriveBackupComplete() {
+        context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)
+        context.notificationManager.cancel(Notifications.ID_BACKUP_DRIVE_ERROR)
+
+        with(completeNotificationBuilder) {
+            setContentTitle(context.getString(MR.strings.drive_backup_done))
+            setContentText(context.getString(MR.strings.drive_backup_done_text))
+            clearActions()
+
+            show(Notifications.ID_BACKUP_COMPLETE)
+        }
+    }
+
     fun showBackupComplete(unifile: UniFile) {
         context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)
 

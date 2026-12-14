@@ -38,7 +38,7 @@ class CrashLogUtil(private val context: Context) {
 
             showNotification(file.getUriCompat(context))
         } catch (e: IOException) {
-            withUIContext { context.toast("Failed to get logs") }
+            withUIContext { context.toast(context.getString(MR.strings.crash_logs_failed)) }
         }
     }
 
