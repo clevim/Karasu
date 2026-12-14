@@ -685,6 +685,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     container: ViewGroup,
                     handler: ControllerChangeHandler,
                 ) {
+                    // Round 21: a change that does not come from a gesture (the toolbar arrow,
+                    // three-button back, a push) during a settle slide would race it: the slide
+                    // kept fading the new top towards 0 after the line below set it to 1. So
+                    // the slide ends first, then the change places its pages. The pending look
+                    // stays; it checks again who is on top before it acts.
+                    finishBackSettleSlide()
                     to?.view?.alpha = 1f
                     syncActivityViewWithController(to, from, isPush)
                     binding.appBar.isVisible = !hideAppBar
@@ -798,22 +804,65 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     /** The pending look after a back gesture (see [putBackIfStayed]), so a new gesture can drop it. */
     private var backSettle: Runnable? = null
 
-    /** Views a settle is animating right now, so a new gesture can stop them where they are. */
-    private val backSettleViews = mutableListOf<View>()
+    /** Views the settle slide is animating right now. */
+    private val backSettleViews = mutableSetOf<View>()
 
+    /** Where the running settle slide puts every page when it ends; null when none runs. */
+    private var backSettleFinish: (() -> Unit)? = null
+
+    /**
+     * Drops the pending look and stops a settle slide that is running (round 20).
+     *
+     * Round 21: stopping is not enough. ViewPropertyAnimator.cancel() skips the end action, and
+     * that end action was what reset the pages ([BackHandlerControllerInterface.handleOnBackCancelled]
+     * and the shadow). When the new gesture then did not slide anything (keyboard up, a selection,
+     * an open search field, the root page, a sheet), the pages stayed half way, the round 17 bug
+     * by another road. So the pages are put straight where the slide was taking them.
+     */
     private fun cancelBackSettle() {
         backSettle?.let { binding.root.removeCallbacks(it) }
         backSettle = null
-        // Round 20: the 150 ms slides already running stop too, or they would keep pulling the
-        // page while the new gesture moves it. The gesture's own progress places it from here.
-        backSettleViews.forEach { it.animate().cancel() }
-        backSettleViews.clear()
+        finishBackSettleSlide()
     }
 
-    /** Starts a settle animation on [view] and remembers it until it ends. */
-    private fun settleAnimate(view: View): android.view.ViewPropertyAnimator {
-        backSettleViews.add(view)
-        return view.animate().setDuration(150).withEndAction { backSettleViews.remove(view) }
+    /** Stops a running settle slide, if any, and applies its end state at once. */
+    private fun finishBackSettleSlide() {
+        val finish = backSettleFinish ?: return
+        backSettleFinish = null
+        backSettleViews.toList().forEach { it.animate().cancel() }
+        backSettleViews.clear()
+        finish()
+    }
+
+    /** The back shadow hidden and ready for the next gesture, as handleOnBackCancelled leaves it. */
+    private fun resetBackShadow() {
+        binding.backShadow.isVisible = false
+        binding.backShadow.alpha = 0.25f
+    }
+
+    /**
+     * Runs the 150 ms settle slide: each view moves as given, and [finish] puts every page in its
+     * end state once the last one arrives, or at once if the slide is stopped.
+     */
+    private fun settleSlide(
+        finish: () -> Unit,
+        vararg moves: SettleMove,
+    ) {
+        finishBackSettleSlide()
+        backSettleFinish = finish
+        moves.forEach { (view, move) ->
+            backSettleViews.add(view)
+            view.animate().setDuration(150).move()
+                .withEndAction {
+                    backSettleViews.remove(view)
+                    if (backSettleViews.isEmpty()) {
+                        val end = backSettleFinish
+                        backSettleFinish = null
+                        end?.invoke()
+                    }
+                }
+                .start()
+        }
     }
 
     private fun postBackSettle(delay: Long, block: () -> Unit) {
@@ -854,14 +903,27 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
             val view = slid.view ?: return@postBackSettle
             if (view.x == 0f && view.alpha == 1f) return@postBackSettle
-            under?.view?.let { settleAnimate(it).alpha(0f).start() }
-            settleAnimate(binding.backShadow).alpha(0f).start()
-            settleAnimate(view).x(0f).alpha(1f)
-                .withEndAction {
-                    backSettleViews.remove(view)
-                    (slid as? BackHandlerControllerInterface)?.handleOnBackCancelled()
-                }
-                .start()
+            val underView = under?.view
+            val moves = listOfNotNull(
+                SettleMove(view) { x(0f).alpha(1f) },
+                SettleMove(binding.backShadow) { alpha(0f) },
+                underView?.let { SettleMove(it) { alpha(0f) } },
+            )
+            settleSlide(
+                finish = {
+                    view.x = 0f
+                    view.alpha = 1f
+                    val handler = slid as? BackHandlerControllerInterface
+                    if (handler != null) {
+                        handler.handleOnBackCancelled()
+                    } else {
+                        underView?.alpha = 0f
+                        underView?.x = 0f
+                        resetBackShadow()
+                    }
+                },
+                *moves.toTypedArray(),
+            )
         }
     }
 
@@ -876,14 +938,15 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             if (router.backstack.lastOrNull()?.controller !== page) return@postBackSettle
             val top = page.view ?: return@postBackSettle
             if (top.x == 0f && top.alpha == 1f) return@postBackSettle
-            settleAnimate(binding.backShadow).alpha(0f)
-                .withEndAction {
-                    backSettleViews.remove(binding.backShadow)
-                    binding.backShadow.isVisible = false
-                    binding.backShadow.alpha = 0.25f
-                }
-                .start()
-            settleAnimate(top).x(0f).alpha(1f).start()
+            settleSlide(
+                finish = {
+                    top.x = 0f
+                    top.alpha = 1f
+                    resetBackShadow()
+                },
+                SettleMove(top) { x(0f).alpha(1f) },
+                SettleMove(binding.backShadow) { alpha(0f) },
+            )
         }
     }
 
@@ -1924,3 +1987,9 @@ interface BottomSheetController {
     fun hideSheet()
     fun toggleSheet()
 }
+
+/** One view of a back settle slide and how it moves. */
+private data class SettleMove(
+    val view: View,
+    val move: android.view.ViewPropertyAnimator.() -> android.view.ViewPropertyAnimator,
+)

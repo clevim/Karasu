@@ -402,6 +402,9 @@
         <item name="materialThemeOverlay">@style/ThemeOverlay.Karasu.SwitchOutline</item>
     </style>
     <style name="ThemeOverlay.Karasu.SwitchOutline" parent="">
-        <item name="colorOutline">?attr/karasuSwitchOutline</item>
+        <!-- Round 21: the colour itself, not ?attr/karasuSwitchOutline, so a context whose theme
+             lacks the attribute (one that does not descend from Theme.Base) still gets a colour.
+             Same value Theme.Base gives the attribute, which Compose reads. -->
+        <item name="colorOutline">@color/ink_switch_outline</item>
     </style>
 </resources>
