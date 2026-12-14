@@ -34,6 +34,8 @@ class ExtensionAdapter(val listener: OnButtonClickListener) :
 
     interface OnButtonClickListener {
         fun onButtonClick(position: Int)
+        /** A long press on the row's button; true when it was handled. */
+        fun onButtonLongClick(position: Int): Boolean = false
         fun onCancelClick(position: Int)
         fun onUpdateAllClicked(position: Int)
         fun onExtSortClicked(view: TextView, position: Int)

@@ -1,7 +1,15 @@
 package eu.kanade.tachiyomi.ui.extension
 
 import android.content.Context
-import android.content.DialogInterface
+import android.content.res.ColorStateList
+import android.util.TypedValue
+import android.view.Gravity
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.updateLayoutParams
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.checkbox.MaterialCheckBox
+import eu.kanade.tachiyomi.util.system.dpToPx
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -9,8 +17,6 @@ import android.text.style.RelativeSizeSpan
 import androidx.appcompat.app.AlertDialog
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
-import eu.kanade.tachiyomi.util.view.setNeutralButton
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -240,10 +246,19 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             is Extension.Available -> {
                 presenter.installExtension(extension)
             }
+            // Clevs: a quick tap on Trust trusts that one extension right away; holding it opens
+            // the batch list. A tap on the row itself still shows the warning with Uninstall.
             is Extension.Untrusted -> {
-                openTrustDialog(extension)
+                trustExtension(extension.pkgName, extension.versionCode, extension.signatureHash)
             }
         }
+    }
+
+    override fun onButtonLongClick(position: Int): Boolean {
+        val extension = (extAdapter?.getItem(position) as? ExtensionItem)?.extension as? Extension.Untrusted
+            ?: return false
+        openBatchTrustDialog(presenter.untrustedExtensions(), extension)
+        return true
     }
 
     override fun onCancelClick(position: Int) {
@@ -365,11 +380,6 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
 
     private fun openTrustDialog(extension: Extension.Untrusted) {
         val activity = controller.activity ?: return
-        val untrusted = presenter.untrustedExtensions()
-        if (untrusted.size > 1) {
-            openBatchTrustDialog(untrusted, extension)
-            return
-        }
         activity.materialAlertDialog()
             .setTitle(MR.strings.untrusted_extension)
             .setMessage(MR.strings.untrusted_extension_message)
@@ -382,57 +392,142 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     }
 
     /**
-     * Clevs: with several extensions waiting, one warning covers them all. Every untrusted extension
-     * is listed with its signature, the one that was tapped already ticked, and only the ticked
-     * ones are trusted.
+     * Clevs: holding Trust opens every untrusted extension in one list, under one warning, the held
+     * one already ticked. The list scrolls inside a height worked out from the window, so the
+     * buttons always sit on screen above the bottom bar; the buttons are part of the view, side by
+     * side, because the dialog's own three buttons stacked and ran off the bottom. "Select all"
+     * heads the list.
      */
-    private fun openBatchTrustDialog(untrusted: List<Extension.Untrusted>, tapped: Extension.Untrusted) {
+    private fun openBatchTrustDialog(untrusted: List<Extension.Untrusted>, held: Extension.Untrusted) {
         val activity = controller.activity ?: return
-        val checked = BooleanArray(untrusted.size) { untrusted[it].pkgName == tapped.pkgName }
-        val secondary = activity.getResourceColor(R.attr.colorOnSurfaceVariant)
-        val rows = untrusted.map { ext ->
-            val signature = activity.getString(MR.strings.extension_signature, ext.signatureHash.take(8))
-            SpannableStringBuilder(ext.name).append('\n').apply {
-                val start = length
-                append(signature)
-                setSpan(RelativeSizeSpan(0.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(ForegroundColorSpan(secondary), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }.toTypedArray<CharSequence>()
-        var dialog: AlertDialog? = null
+        if (untrusted.isEmpty()) return
+        val dp = { v: Int -> v.dpToPx }
+        val checked = BooleanArray(untrusted.size) { untrusted[it].pkgName == held.pkgName }
+        val accent = activity.getResourceColor(R.attr.colorSecondary)
+        val quiet = activity.getResourceColor(R.attr.colorOnSurfaceVariant)
+        val textColor = activity.getResourceColor(AR.attr.textColorPrimary)
+        val boxTint = ColorStateList(
+            arrayOf(intArrayOf(AR.attr.state_checked), intArrayOf()),
+            intArrayOf(accent, quiet),
+        )
+        lateinit var dialog: AlertDialog
+        lateinit var selectAll: MaterialCheckBox
+        lateinit var trustButton: MaterialButton
+        val boxes = mutableListOf<MaterialCheckBox>()
+        var syncing = false
         val refresh = {
             val count = checked.count { it }
-            dialog?.getButton(DialogInterface.BUTTON_POSITIVE)?.apply {
-                text = activity.getString(MR.strings.trust_count, count)
-                isEnabled = count > 0
-            }
-            dialog?.getButton(DialogInterface.BUTTON_NEUTRAL)?.text = activity.getString(
-                if (checked.all { it }) MR.strings.trust_uncheck_all else MR.strings.trust_check_all,
-            )
+            syncing = true
+            selectAll.isChecked = count == checked.size
+            syncing = false
+            selectAll.text = activity.getString(MR.strings.trust_select_all, count, checked.size)
+            trustButton.text = activity.getString(MR.strings.trust_count, count)
+            trustButton.isEnabled = count > 0
+            trustButton.alpha = if (count > 0) 1f else 0.4f
         }
-        val shown = activity.materialAlertDialog()
-            .setCustomTitleAndMessage(MR.strings.untrusted_extensions, activity.getString(MR.strings.untrusted_extensions_message))
-            .setMultiChoiceItems(rows, checked) { _, which, isChecked ->
-                checked[which] = isChecked
+
+        val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(
+            TextView(activity).apply {
+                setText(MR.strings.untrusted_extensions_message)
+                setTextColor(quiet)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(dp(24), dp(4), dp(24), dp(12))
+            },
+        )
+        selectAll = MaterialCheckBox(activity).apply {
+            buttonTintList = boxTint
+            setTextColor(textColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(dp(12), 0, 0, 0)
+            minHeight = dp(48)
+            setOnCheckedChangeListener { _, isChecked ->
+                if (syncing) return@setOnCheckedChangeListener
+                checked.fill(isChecked)
+                boxes.forEach { it.isChecked = isChecked }
                 refresh()
             }
-            .setPositiveButton(activity.getString(MR.strings.trust_count, checked.count { it })) { _, _ ->
-                presenter.trustExtensions(untrusted.filterIndexed { i, _ -> checked[i] })
-            }
-            .setNeutralButton(MR.strings.trust_check_all, null)
-            .setNegativeButton(MR.strings.cancel, null)
-            .show()
-        dialog = shown
-        // Replaced after show: the default neutral button would close the dialog.
-        shown.getButton(DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
-            val target = !checked.all { it }
-            checked.indices.forEach {
-                checked[it] = target
-                shown.listView?.setItemChecked(it, target)
-            }
-            refresh()
         }
+        root.addView(
+            selectAll,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(14), 0, dp(14), 0)
+            },
+        )
+        root.addView(divider(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dpToPx))
+
+        val list = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(4), dp(14), dp(4))
+        }
+        untrusted.forEachIndexed { index, ext ->
+            val row = SpannableStringBuilder(ext.name).append('\n').apply {
+                val start = length
+                append(activity.getString(MR.strings.extension_signature, ext.signatureHash.take(8)))
+                setSpan(RelativeSizeSpan(0.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(quiet), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            val box = MaterialCheckBox(activity).apply {
+                this.text = row
+                buttonTintList = boxTint
+                setTextColor(textColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setPadding(dp(12), dp(6), 0, dp(6))
+                isChecked = checked[index]
+                setOnCheckedChangeListener { _, isChecked ->
+                    if (syncing) return@setOnCheckedChangeListener
+                    checked[index] = isChecked
+                    refresh()
+                }
+            }
+            boxes += box
+            list.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        // What is left of the window once the title, the warning, the buttons and the bottom bar
+        // have their room; never less than about three rows.
+        val window = activity.resources.displayMetrics.heightPixels
+        val listHeight = (window - dp(500)).coerceAtLeast(dp(170))
+        val scroll = NestedScrollView(activity).apply {
+            isFillViewport = false
+            addView(list)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scroll.doOnPreDraw {
+            if (it.height > listHeight) it.updateLayoutParams<ViewGroup.LayoutParams> { height = listHeight }
+        }
+        root.addView(divider(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1.dpToPx))
+
+        val buttons = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val cancel = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            setText(MR.strings.cancel)
+            setTextColor(quiet)
+            setOnClickListener { dialog.dismiss() }
+        }
+        trustButton = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            setTextColor(accent)
+            setOnClickListener {
+                presenter.trustExtensions(untrusted.filterIndexed { i, _ -> checked[i] })
+                dialog.dismiss()
+            }
+        }
+        buttons.addView(cancel)
+        buttons.addView(trustButton)
+        root.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
         refresh()
+        dialog = activity.materialAlertDialog()
+            .setTitle(MR.strings.untrusted_extensions)
+            .setView(root)
+            .create()
+        dialog.show()
+    }
+
+    private fun divider(context: Context) = View(context).apply {
+        setBackgroundColor(context.getResourceColor(R.attr.colorOutlineVariant))
     }
 
     fun setExtensions(extensions: List<IFlexible<*>>, updateController: Boolean = true) {

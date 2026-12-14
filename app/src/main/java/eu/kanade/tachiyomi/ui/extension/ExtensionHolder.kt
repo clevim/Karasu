@@ -42,6 +42,9 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         binding.extButton.setOnClickListener {
             adapter.buttonClickListener.onButtonClick(flexibleAdapterPosition)
         }
+        binding.extButton.setOnLongClickListener {
+            adapter.buttonClickListener.onButtonLongClick(flexibleAdapterPosition)
+        }
         binding.cancelButton.setOnClickListener {
             adapter.buttonClickListener.onCancelClick(flexibleAdapterPosition)
         }
