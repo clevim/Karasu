@@ -4,14 +4,15 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- The Sumi emblem (crow rising from the sun), traced from the launcher's monochrome layer.
-         It fills the whole viewport: the emblem is round and stays inside the inscribed circle,
-         and the system already pads the icon inside the notification's coloured circle, so any
-         margin here only shrinks it further. -->
+         Scaled so its outermost point (wing tips) sits on a circle of radius 11.5 around the
+         viewport centre: as large as it can be while staying inside the inscribed circle, so no
+         launcher that clips the icon to a circle cuts it. The system pads the icon inside the
+         notification's coloured circle, so any margin here only shrinks it further. -->
     <group
-        android:translateX="0.4252"
-        android:translateY="24"
-        android:scaleX="0.023622"
-        android:scaleY="-0.023622">
+        android:translateX="-2.5905"
+        android:translateY="27.0534"
+        android:scaleX="0.029147"
+        android:scaleY="-0.029147">
         <path
             android:fillColor="#ffffff"
             android:pathData="M429 902 c-45 -9 -76 -22 -106 -44 -9 -7 -27 -24 -32 -30 -2 -3 -5 -7 -7 -10 -2 -2 -5 -7 -7 -10 -2 -3 -4 -6 -4 -7 -6 -9 -15 -34 -18 -50 -3 -11 -4 -47 -2 -58 3 -25 4 -27 9 -19 4 6 14 18 24 29 l10 10 3 14 c2 14 5 27 8 34 6 16 11 28 16 37 27 45 67 79 117 100 5 2 10 4 10 5 0 2 -10 1 -21 -1z" />
