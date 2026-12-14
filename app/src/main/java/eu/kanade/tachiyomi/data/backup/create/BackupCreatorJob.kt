@@ -29,10 +29,13 @@ import eu.kanade.tachiyomi.util.system.workManager
 import java.util.concurrent.TimeUnit
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import karasu.data.backup.DriveBackup
 import karasu.data.koreader.KoreaderApi
 import karasu.domain.backup.BackupPreferences
 import karasu.domain.koreader.KoreaderPreferences
 import karasu.domain.storage.StorageManager
+import karasu.i18n.MR
+import karasu.util.lang.getString
 import kotlinx.coroutines.CancellationException
 
 class BackupCreatorJob(private val context: Context, workerParams: WorkerParameters) :
@@ -59,6 +62,17 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
             val createdFile = UniFile.fromUri(context, location.toUri())
             if (!isAutoBackup && createdFile != null) notifier.showBackupComplete(createdFile)
             if (createdFile != null) {
+                // Round 23: the same file also goes to Google Drive, when a Drive file is set.
+                // A failed copy keeps the local backup and says so, it never fails the job.
+                Injekt.get<DriveBackup>().copyFrom(createdFile)?.let { error ->
+                    notifier.showDriveBackupError(
+                        if (error == DriveBackup.LOST_ACCESS) {
+                            context.localeContext.getString(MR.strings.drive_backup_lost_access)
+                        } else {
+                            error
+                        },
+                    )
+                }
                 val koreaderApi = Injekt.get<KoreaderApi>()
                 val koreaderPreferences = Injekt.get<KoreaderPreferences>()
                 if (koreaderApi.isConfigured && koreaderPreferences.autoUploadBackups().get()) {

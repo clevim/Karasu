@@ -1665,4 +1665,29 @@
     <string name="ink_source_down">fora</string>
     <string name="site_http_error_reason">O site respondeu com erro %1$d (%2$s)</string>
     <string name="site_http_error">O site respondeu com erro %d</string>
+    <!-- Rodada 23: backup num arquivo do Google Drive, pelo seletor de arquivos do sistema -->
+    <string name="drive_backup">Google Drive</string>
+    <string name="drive_backup_file">Arquivo de backup no Google Drive</string>
+    <string name="drive_backup_file_off">Desligado. Toque e escolha o Google Drive no seletor de arquivos</string>
+    <string name="drive_backup_set">Os backups também vão ser salvos em %1$s</string>
+    <string name="drive_backup_upload_now">Fazer backup no Drive agora</string>
+    <string name="drive_backup_upload_now_summary">Cria um backup e salva no arquivo do Drive</string>
+    <string name="drive_backup_started">Criando um backup para o Drive</string>
+    <string name="drive_backup_restore">Restaurar do Drive</string>
+    <string name="drive_backup_restore_summary">Restaura o backup salvo no arquivo do Drive</string>
+    <string name="drive_backup_stop">Parar o backup no Drive</string>
+    <string name="drive_backup_stop_summary">Mantém o arquivo no Drive e para de escrever nele</string>
+    <string name="drive_backup_info">Todo backup, automático ou manual, também é salvo neste arquivo do Drive, no lugar da cópia anterior. O app Google Drive precisa estar instalado e com a conta conectada, e ele envia o arquivo quando houver internet.</string>
+    <string name="drive_backup_last">Última cópia no Drive: %1$s</string>
+    <string name="drive_backup_error">A última cópia no Drive falhou: %1$s</string>
+    <string name="drive_backup_failed">A cópia no Google Drive falhou</string>
+    <string name="drive_backup_lost_access">O Karasu não consegue mais escrever no arquivo do Drive. Escolha o arquivo de novo.</string>
+    <string name="drive_backup_pick_existing">Usar um arquivo que já está no Drive</string>
+    <string name="drive_backup_pick_existing_summary">Para um backup que o Karasu já salvou no Drive, neste celular ou em outro</string>
+    <!-- Rodada 23: outras obras do mesmo autor ou do mesmo gênero -->
+    <string name="same_author">Mesmo autor</string>
+    <string name="works_by_">Obras de %1$s</string>
+    <string name="search_in_library">Na biblioteca</string>
+    <string name="search_in_">Em %1$s</string>
+    <string name="search_in_all_sources">Em todas as fontes</string>
 </resources>

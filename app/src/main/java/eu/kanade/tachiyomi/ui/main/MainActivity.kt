@@ -339,6 +339,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
 
             override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                // Round 23: a new gesture that slides nothing (keyboard up, a selection, an open
+                // search field) must not leave the pages where the last one let go of them.
+                val putBack = pendingPutBack
                 cancelBackSettle()
                 controllerHandlesBackPress = false
                 val controller by lazy { router.backstack.lastOrNull()?.controller }
@@ -362,6 +365,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     velocityTracker.addMovement(motionEvent)
                     motionEvent.recycle()
                     (controller as? BackHandlerControllerInterface)?.handleOnBackStarted(backEvent)
+                } else {
+                    putBack?.invoke()
                 }
             }
 

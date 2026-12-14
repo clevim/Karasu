@@ -7,7 +7,8 @@
   ~ same colour in SRC_IN, so the alphas multiply: 55 % x 55 % = 30 %).
   ~ Round 20: darker (#737373 gave 2.75:1 on Alucard's raised card #C4C4D2). Neutral grey,
   ~ 3.33:1 on that card and 4.4:1 or more on every paper and on the off track (#E6E0E9).
-  ~ Set for every theme in Theme.Base, old look and new.
+  ~ Round 22: read straight from this colour (karasuSwitchColors in Compose and
+  ~ ThemeOverlay.Karasu.SwitchOutline for views), the same for every theme, old look and new.
 -->
 <resources>
     <color name="ink_switch_outline">#FF666666</color>

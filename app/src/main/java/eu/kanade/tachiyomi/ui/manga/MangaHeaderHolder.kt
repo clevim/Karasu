@@ -181,9 +181,7 @@ class MangaHeaderHolder(
                 true
             }
             mangaAuthor.setOnClickListener { view ->
-                mangaAuthor.text?.toString()?.let {
-                    adapter.delegate.showFloatingActionMode(view as TextView, it)
-                }
+                adapter.delegate.showSearchMenu(view)
             }
             mangaAuthor.setOnLongClickListener {
                 mangaAuthor.text?.toString()?.let {
@@ -847,6 +845,9 @@ class MangaHeaderHolder(
                 val label = context.getString(MR.plurals.missing_chapters_count, gaps, gaps)
                 chip(MangaQuickAction.MISSING_CHAPTERS, R.drawable.ic_warning_outline_24dp, label)
             }
+            if (!locked && !manga.author.isNullOrBlank()) {
+                chip(MangaQuickAction.SAME_AUTHOR, R.drawable.ic_author_24dp, context.getString(MR.strings.same_author))
+            }
             if (!locked) {
                 chip(MangaQuickAction.NOTES, R.drawable.ic_edit_note_24dp, context.getString(MR.strings.personal_notes))
                 val saved = context.getString(MR.strings.saved_pages)
@@ -927,7 +928,14 @@ class MangaHeaderHolder(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 36.dpToPx,
             ).apply { marginEnd = 8.dpToPx }
-            setOnClickListener { adapter.delegate.onQuickAction(action) }
+            setOnClickListener { chip ->
+                // The author's menu opens from the chip that was tapped, as the ink does elsewhere.
+                if (action == MangaQuickAction.SAME_AUTHOR) {
+                    adapter.delegate.showSearchMenu(chip)
+                } else {
+                    adapter.delegate.onQuickAction(action)
+                }
+            }
         }
     }
 
@@ -1005,7 +1013,7 @@ class MangaHeaderHolder(
                     chip.setTextColor(textColor)
                     chip.text = genreText
                     chip.setOnClickListener {
-                        adapter.delegate.showFloatingActionMode(chip, isTag = true)
+                        adapter.delegate.showSearchMenu(chip, genreText)
                     }
                     chip.setOnLongClickListener {
                         adapter.delegate.copyContentToClipboard(genreText, genreText)

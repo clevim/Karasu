@@ -1761,4 +1761,29 @@
     <string name="ink_source_down">down</string>
     <string name="site_http_error_reason">The site answered with error %1$d (%2$s)</string>
     <string name="site_http_error">The site answered with error %d</string>
+    <!-- Round 23: backup to a file in Google Drive, through the system file picker -->
+    <string name="drive_backup">Google Drive</string>
+    <string name="drive_backup_file">Backup file in Google Drive</string>
+    <string name="drive_backup_file_off">Off. Tap and pick Google Drive in the file picker</string>
+    <string name="drive_backup_set">Backups will also be saved to %1$s</string>
+    <string name="drive_backup_upload_now">Back up to Drive now</string>
+    <string name="drive_backup_upload_now_summary">Creates a backup and saves it to the Drive file</string>
+    <string name="drive_backup_started">Creating a backup for Drive</string>
+    <string name="drive_backup_restore">Restore from Drive</string>
+    <string name="drive_backup_restore_summary">Restores the backup saved in the Drive file</string>
+    <string name="drive_backup_stop">Stop backing up to Drive</string>
+    <string name="drive_backup_stop_summary">Keeps the file in Drive and stops writing to it</string>
+    <string name="drive_backup_info">Every backup, automatic or manual, is also saved to this file in Drive, replacing the previous copy. The Google Drive app must be installed and signed in, and it uploads the file when there is a connection.</string>
+    <string name="drive_backup_last">Last copy to Drive: %1$s</string>
+    <string name="drive_backup_error">The last copy to Drive failed: %1$s</string>
+    <string name="drive_backup_failed">Copy to Google Drive failed</string>
+    <string name="drive_backup_lost_access">Karasu can no longer write to the Drive file. Pick it again.</string>
+    <string name="drive_backup_pick_existing">Use a file already in Drive</string>
+    <string name="drive_backup_pick_existing_summary">For a backup Karasu saved to Drive before, on this phone or another one</string>
+    <!-- Round 23: other works by the same author or with the same genre -->
+    <string name="same_author">Same author</string>
+    <string name="works_by_">Works by %1$s</string>
+    <string name="search_in_library">In the library</string>
+    <string name="search_in_">In %1$s</string>
+    <string name="search_in_all_sources">In all sources</string>
 </resources>

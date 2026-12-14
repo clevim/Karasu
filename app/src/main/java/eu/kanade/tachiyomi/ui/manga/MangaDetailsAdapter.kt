@@ -153,5 +153,8 @@ class MangaDetailsAdapter(
         fun setFavButtonPopup(popupView: View)
         fun showPersonalNotesDialog()
         fun onQuickAction(action: MangaQuickAction)
+
+        /** Where to look for more of this author ([tag] null) or of this genre, as an ink menu on [anchor]. */
+        fun showSearchMenu(anchor: View, tag: String? = null)
     }
 }

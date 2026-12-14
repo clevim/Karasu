@@ -8,4 +8,5 @@ enum class MangaQuickAction {
     TRANSLATE,
     MIGRATE,
     RELEASE_INTERVAL,
+    SAME_AUTHOR,
 }

@@ -35,6 +35,7 @@ import uy.kohesive.injekt.api.get
 import karasu.data.AndroidDatabaseHandler
 import karasu.data.Database
 import karasu.data.DatabaseHandler
+import karasu.data.backup.DriveBackup
 import karasu.data.manga.MangaNotes
 import karasu.data.manga.PageBookmarks
 import karasu.domain.SplashState
@@ -170,6 +171,7 @@ fun appModule(app: Application) = module {
 
     single { AndroidStorageFolderProvider(app) }
     single { StorageManager(app, get()) }
+    single { DriveBackup(app, get()) }
 
     single { SplashState() }
 }

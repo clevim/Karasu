@@ -1826,6 +1826,68 @@ class MangaDetailsController :
             view.startActionMode(actionModeCallback, android.view.ActionMode.TYPE_FLOATING)
     }
 
+    /**
+     * Sumi: more of this author or of this genre, as an ink menu where the tap was. Each place to
+     * look is one plain entry (the library, this source, every source), instead of the system's
+     * floating text bar; when the series has more than one author or artist, each name gets its
+     * own submenu. The search screens are the ones that were there before.
+     */
+    override fun showSearchMenu(anchor: View, tag: String?) {
+        val context = anchor.context
+        val manga = manga ?: return
+        val source = presenter.source as? CatalogueSource
+        val popup = PopupMenu(context, anchor)
+        // Every entry has its own id: the ink card taps an entry through its id.
+        var nextId = 0
+        fun Menu.option(title: String, run: () -> Unit) {
+            add(Menu.NONE, ++nextId, Menu.NONE, title).setOnMenuItemClickListener {
+                run()
+                true
+            }
+        }
+        fun Menu.searches(text: String, isTag: Boolean) {
+            option(context.getString(MR.strings.search_in_library)) { localSearch(text, isTag) }
+            if (source != null) {
+                option(context.getString(MR.strings.search_in_, source.name)) {
+                    if (source is HttpSource && isNotOnline()) return@option
+                    if (isTag) {
+                        sourceSearch(text)
+                    } else {
+                        router.pushController(BrowseSourceController(source, searchQuery = text).withFadeTransaction())
+                    }
+                }
+            }
+            if (!isTag) {
+                option(context.getString(MR.strings.search_in_all_sources)) { globalSearch(text) }
+            }
+            option(context.getString(MR.strings.copy_value)) {
+                if (isTag) copyContentToClipboard(text, text) else copyContentToClipboard(text, MR.strings.author)
+            }
+        }
+        if (tag != null) {
+            popup.menu.searches(tag, isTag = true)
+        } else {
+            val names = listOfNotNull(manga.author, manga.artist)
+                .flatMap { it.split(',', ';') }
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase(Locale.getDefault()) }
+            when (names.size) {
+                0 -> return
+                1 -> popup.menu.searches(names.first(), isTag = false)
+                else -> names.forEach { name ->
+                    popup.menu.addSubMenu(
+                        Menu.NONE,
+                        ++nextId,
+                        Menu.NONE,
+                        context.getString(MR.strings.works_by_, name),
+                    ).searches(name, isTag = false)
+                }
+            }
+        }
+        popup.showInk(anchor)
+    }
+
     override fun customActionMode(view: TextView): android.view.ActionMode.Callback {
         return FloatingMangaDetailsActionModeCallback(view, false, closeMode = false)
     }
@@ -1936,6 +1998,7 @@ class MangaDetailsController :
             MangaQuickAction.TRANSLATE -> translateDownloaded()
             MangaQuickAction.MIGRATE -> migrateManga()
             MangaQuickAction.RELEASE_INTERVAL -> showReleaseIntervalDialog()
+            MangaQuickAction.SAME_AUTHOR -> getHeader()?.binding?.mangaAuthor?.let { showSearchMenu(it) }
         }
     }
 

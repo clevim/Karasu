@@ -62,6 +62,17 @@ class BackupNotifier(private val context: Context) {
         }
     }
 
+    /** Round 23: the backup was made, only its copy to Google Drive failed. */
+    fun showDriveBackupError(error: String?) {
+        with(completeNotificationBuilder) {
+            setContentTitle(context.getString(MR.strings.drive_backup_failed))
+            setContentText(error)
+            clearActions()
+
+            show(Notifications.ID_BACKUP_COMPLETE)
+        }
+    }
+
     fun showBackupComplete(unifile: UniFile) {
         context.notificationManager.cancel(Notifications.ID_BACKUP_PROGRESS)
 
