@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
@@ -31,6 +30,7 @@ import eu.kanade.tachiyomi.util.system.connectivityManager
 import eu.kanade.tachiyomi.util.system.jobIsRunning
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.notification
+import eu.kanade.tachiyomi.util.system.notificationColor
 import eu.kanade.tachiyomi.util.system.toInt
 import kotlinx.coroutines.coroutineScope
 import rikka.shizuku.Shizuku
@@ -133,7 +133,7 @@ class ExtensionUpdateJob(private val context: Context, workerParams: WorkerParam
                     setContentText(extNames)
                     setStyle(NotificationCompat.BigTextStyle().bigText(extNames))
                     setSmallIcon(R.drawable.ic_extension_update_24dp)
-                    color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                    color = context.notificationColor()
                     setContentIntent(
                         NotificationReceiver.openExtensionsPendingActivity(
                             context,

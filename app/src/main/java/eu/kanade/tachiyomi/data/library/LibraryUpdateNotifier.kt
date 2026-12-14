@@ -13,7 +13,6 @@ import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import coil3.asDrawable
 import coil3.imageLoader
 import coil3.request.CachePolicy
@@ -34,6 +33,7 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterNa
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.notification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import eu.kanade.tachiyomi.util.system.notificationColor
 import eu.kanade.tachiyomi.util.system.notificationManager
 import uy.kohesive.injekt.injectLazy
 import karasu.domain.manga.interactor.GetManga
@@ -78,7 +78,7 @@ class LibraryUpdateNotifier(private val context: Context) {
             setOnlyAlertOnce(true)
             setProgress(0, 0, true)
             setRequestPromotedOngoing(true)
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            color = context.notificationColor()
             addAction(R.drawable.ic_close_24dp, context.getString(AR.string.cancel), cancelIntent)
         }
     }
@@ -266,7 +266,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                             }
                             setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
                             setContentTitle(manga.manga.title)
-                            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                            color = context.notificationColor()
                             val chaptersNames = if (chapterNames.size > MAX_CHAPTERS) {
                                 "${chapterNames.take(MAX_CHAPTERS - 1).joinToString(", ")}, " +
                                     context.getString(
@@ -327,7 +327,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     setSmallIcon(R.drawable.ic_karasu)
                     setLargeIcon(notificationBitmap)
                     setContentTitle(context.getString(MR.strings.new_chapters_found))
-                    color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                    color = context.notificationColor()
                     if (updates.size > 1) {
                         setContentText(
                             context.getString(

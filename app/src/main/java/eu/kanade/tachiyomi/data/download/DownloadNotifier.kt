@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateNotifier
@@ -17,6 +16,7 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterNa
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import eu.kanade.tachiyomi.util.system.notificationColor
 import eu.kanade.tachiyomi.util.system.notificationManager
 import uy.kohesive.injekt.injectLazy
 import karasu.i18n.MR
@@ -87,7 +87,7 @@ internal class DownloadNotifier(private val context: Context) {
                 setOngoing(true)
                 // Open download manager when clicked
                 setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
-                color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                color = context.notificationColor()
                 isDownloading = true
                 // Pause action
                 addAction(
@@ -133,7 +133,7 @@ internal class DownloadNotifier(private val context: Context) {
                 clearActions()
                 setOngoing(true)
                 // Open download manager when clicked
-                color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+                color = context.notificationColor()
                 setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
                 isDownloading = true
                 // Pause action
@@ -181,7 +181,7 @@ internal class DownloadNotifier(private val context: Context) {
             setAutoCancel(false)
             setOngoing(false)
             setProgress(0, 0, false)
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            color = context.notificationColor()
             clearActions()
             // Open download manager when clicked
             setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
@@ -214,7 +214,7 @@ internal class DownloadNotifier(private val context: Context) {
         with(notification) {
             setContentTitle(context.getString(MR.strings.downloads))
             setContentText(reason)
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            color = context.notificationColor()
             setSmallIcon(R.drawable.ic_warning_white_24dp)
             setOngoing(false)
             setAutoCancel(true)
@@ -299,7 +299,7 @@ internal class DownloadNotifier(private val context: Context) {
             } else {
                 setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
             }
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            color = context.notificationColor()
             setProgress(0, 0, false)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_ERROR)

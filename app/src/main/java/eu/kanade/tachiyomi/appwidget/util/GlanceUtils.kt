@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.appwidget.util
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.StringRes
@@ -35,6 +34,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.system.Themes
+import eu.kanade.tachiyomi.util.system.appThemed
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import karasu.domain.manga.models.cover
@@ -115,8 +115,8 @@ fun widgetTheme(context: Context, preferences: PreferencesHelper): WidgetTheme {
     val day = if (mode == AppCompatDelegate.MODE_NIGHT_YES) preferences.darkTheme().get() to true else preferences.lightTheme().get() to false
     val night = if (mode == AppCompatDelegate.MODE_NIGHT_NO) preferences.lightTheme().get() to false else preferences.darkTheme().get() to true
 
-    val dayContext = context.widgetThemed(day.first, day.second, amoled, inkLook)
-    val nightContext = context.widgetThemed(night.first, night.second, amoled, inkLook)
+    val dayContext = context.appThemed(day.first, day.second, amoled, inkLook)
+    val nightContext = context.appThemed(night.first, night.second, amoled, inkLook)
     fun attr(attr: Int) = ColorProvider(day = Color(dayContext.getResourceColor(attr)), night = Color(nightContext.getResourceColor(attr)))
     val ink = if (inkLook) WidgetInk(raised = attr(R.attr.colorPrimaryVariant), hairline = attr(R.attr.colorOutlineVariant)) else null
 
@@ -163,23 +163,6 @@ fun widgetTheme(context: Context, preferences: PreferencesHelper): WidgetTheme {
 
 /** [theme] in day or night as the app draws it: AMOLED black and the new look included. */
 @Suppress("DEPRECATION")
-private fun Context.widgetThemed(theme: Themes, dark: Boolean, amoled: Boolean, inkLook: Boolean): Context {
-    val configuration = Configuration(resources.configuration).apply {
-        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-            if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-    }
-    return createConfigurationContext(configuration).apply {
-        setTheme(theme.styleRes)
-        if (inkLook) {
-            this.theme.applyStyle(R.style.ThemeOverlay_Karasu_Ink, true)
-            if (theme != Themes.SUMI) this.theme.applyStyle(R.style.ThemeOverlay_Karasu_Ink_Neutrals, true)
-        }
-        if (dark && amoled) {
-            this.theme.applyStyle(if (inkLook) R.style.ThemeOverlay_Tachiyomi_Amoled_Sumi else R.style.ThemeOverlay_Tachiyomi_Amoled, true)
-        }
-    }
-}
-
 private fun Context.colorScheme(): ColorScheme = createMdc3Theme(
     context = this,
     layoutDirection = LayoutDirection.Ltr,
