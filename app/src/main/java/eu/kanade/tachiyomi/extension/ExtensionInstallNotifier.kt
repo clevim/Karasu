@@ -2,11 +2,11 @@ package eu.kanade.tachiyomi.extension
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import eu.kanade.tachiyomi.util.system.notificationColor
 import eu.kanade.tachiyomi.util.system.notificationManager
 import karasu.i18n.MR
 import karasu.util.lang.getString
@@ -41,7 +41,7 @@ class ExtensionInstallNotifier(private val context: Context) {
             setOngoing(true)
             setSilent(true)
             setOnlyAlertOnce(true)
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            color = context.notificationColor()
             addAction(R.drawable.ic_close_24dp, context.getString(AR.string.cancel), cancelIntent)
         }
     }
