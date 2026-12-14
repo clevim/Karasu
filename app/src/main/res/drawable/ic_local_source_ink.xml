@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design A: the local source is a red folder on raised paper, not the blue launcher icon. -->
+<!-- Design A: the local source is a red folder on a round plate, not the blue launcher icon. The
+     plate takes the outline colour so it shows on the tile now that the icons have no ring, and the
+     folder fills it like the round extension icons beside it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="?attr/colorPrimaryVariant"
+        android:fillColor="?attr/colorOutlineVariant"
         android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
     <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:scaleX="1.2"
+        android:scaleY="1.2"
         android:translateX="12"
         android:translateY="12">
         <path

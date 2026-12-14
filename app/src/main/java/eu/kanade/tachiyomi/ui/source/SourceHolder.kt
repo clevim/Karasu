@@ -36,7 +36,8 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
     val binding = SourceItemBinding.bind(view)
 
     private val isInk = view.context.isInkStyle()
-    private val inkRing = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+    /** Sumi: the round plate behind an icon that is not round itself (the crow of the windows). */
+    private val inkPlate = GradientDrawable().apply { shape = GradientDrawable.OVAL }
     private var statusDot: View? = null
 
     init {
@@ -84,7 +85,6 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
 
         binding.sourcePin.isVisible = source.id !in ReleasesSource.WINDOWS
         binding.sourcePin.apply {
-            if (isInk) inkRing.setStroke(2.dpToPx, context.getResourceColor(if (isPinned) R.attr.colorPrimary else R.attr.colorOutlineVariant))
             imageTintList = ColorStateList.valueOf(
                 context.getResourceColor(
                     if (isPinned) {
@@ -114,6 +114,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             } else {
                 null
             }
+            if (isInk) inkIconFrame(window = item.source.id in ReleasesSource.WINDOWS)
             when {
                 icon != null -> binding.sourceImage.setImageDrawable(icon)
                 item.source.id == LocalSource.ID -> binding.sourceImage.setImageResource(
@@ -128,6 +129,19 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
             binding.sourceLatest.isInvisible = !source.supportsLatest
         } else {
             binding.sourceLatest.isVisible = source.supportsLatest
+        }
+    }
+
+    /**
+     * Sumi: the extension icons are round already, so they fill the space on their own, with no ring
+     * around them (Clevs). The crow of the built-in windows is not round: it sits on a round plate
+     * of the same size, as the local source's folder does in its own drawable.
+     */
+    private fun inkIconFrame(window: Boolean) {
+        val pad = if (window) 12.dpToPx else 0
+        with(binding.sourceImage) {
+            setPadding(pad, pad, pad, pad)
+            background = if (window) inkPlate else null
         }
     }
 
@@ -164,8 +178,8 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
     }
 
     /**
-     * Sumi browse (design A): each source is a raised tile in a three-column grid, its icon in a
-     * ring (the accent one when pinned), the name under it, then "Latest"; the pin sits in the
+     * Sumi browse (design A): each source is a raised tile in a three-column grid, its round icon
+     * large at the top, the name under it, then "Latest"; the pin sits in the
      * corner. Every action the row had stays on the tile.
      */
     private fun applyInkTile() {
@@ -193,9 +207,9 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         val parent = ConstraintSet.PARENT_ID
         listOf(binding.sourceImage, binding.title, binding.sourceLatest, binding.sourcePin).forEach { set.clear(it.id) }
 
-        set.constrainWidth(binding.sourceImage.id, dp(48))
-        set.constrainHeight(binding.sourceImage.id, dp(48))
-        set.connect(binding.sourceImage.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(14))
+        set.constrainWidth(binding.sourceImage.id, dp(52))
+        set.constrainHeight(binding.sourceImage.id, dp(52))
+        set.connect(binding.sourceImage.id, ConstraintSet.TOP, parent, ConstraintSet.TOP, dp(12))
         set.centerHorizontally(binding.sourceImage.id, parent)
 
         set.constrainWidth(binding.title.id, ConstraintSet.MATCH_CONSTRAINT)
@@ -230,9 +244,18 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         set.connect(dot.id, ConstraintSet.START, parent, ConstraintSet.START, dp(12))
         set.applyTo(binding.card)
 
-        binding.sourceImage.background = inkRing
-        binding.sourceImage.setPadding(dp(11), dp(11), dp(11), dp(11))
-        inkRing.setStroke(dp(2), context.getResourceColor(R.attr.colorOutlineVariant))
+        // A square or soft-cornered icon is cut to the circle, so every tile shows the same shape.
+        with(binding.sourceImage) {
+            setPadding(0, 0, 0, 0)
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        }
+        inkPlate.setColor(context.getResourceColor(R.attr.colorOutlineVariant))
         with(binding.title) {
             setPaddingRelative(0, 0, 0, 0)
             textAlignment = View.TEXT_ALIGNMENT_CENTER

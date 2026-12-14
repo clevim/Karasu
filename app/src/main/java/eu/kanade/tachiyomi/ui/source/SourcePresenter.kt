@@ -83,8 +83,11 @@ class SourcePresenter(
                 val header = LangItem(SOURCES_KEY)
                 sourceItems = sources
                     .map { SourceItem(it, header, it.id.toString() in pinned) }
+                    // The local source always leads the list (Clevs): in the alphabetical order it
+                    // landed among the sites and pushed them around.
                     .sortedWith(
-                        compareByDescending<SourceItem> { it.isPinned == true }
+                        compareByDescending<SourceItem> { it.source.id == LocalSource.ID }
+                            .thenByDescending { it.isPinned == true }
                             .thenBy { it.source.name.lowercase() }
                             .thenBy { it.source.lang },
                     )
