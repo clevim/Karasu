@@ -226,6 +226,8 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.VERSION_TAG }}
+          # Tag the commit that was built, not the default branch, when the draft is published.
+          target_commitish: ${{ github.sha }}
           name: Karasu ${{ env.VERSION_TAG }}
           body: |
             ${{ github.event.inputs.message }}
