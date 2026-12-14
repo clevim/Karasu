@@ -1369,6 +1369,49 @@ class MangaDetailsPresenter(
         return tags.toTypedArray()
     }
 
+    /** Whether the cover can be swapped: the reader's own copy for a library entry, the file for a local one. */
+    val canChangeCover: Boolean
+        get() = manga.favorite || manga.isLocal()
+
+    /** A cover the reader picked over the source's, which "restore" can take back. */
+    val hasCustomCover: Boolean
+        get() = !manga.isLocal() && coverCache.getCustomCoverFile(manga).exists()
+
+    /**
+     * Makes [bytes], an image already checked to be one, this entry's cover: the same path as a
+     * cover picked from the gallery, written off the main thread, then the header and its colours
+     * are redrawn from it.
+     */
+    suspend fun applyCover(bytes: ByteArray): Boolean {
+        val changed = withContext(Dispatchers.IO) {
+            val written = when {
+                manga.isLocal() -> LocalSource.updateCover(manga, bytes.inputStream()) != null
+                manga.favorite -> {
+                    coverCache.setCustomCoverToCache(manga, bytes.inputStream())
+                    true
+                }
+                else -> false
+            }
+            if (written) manga.updateCoverLastModified()
+            written
+        }
+        if (changed) {
+            view?.setPaletteColor()
+            view?.updateHeader()
+        }
+        return changed
+    }
+
+    /** Drops the reader's own cover, so the source's shows again. */
+    suspend fun restoreOriginalCover() {
+        withContext(Dispatchers.IO) {
+            coverCache.deleteCustomCover(manga)
+            manga.updateCoverLastModified()
+        }
+        view?.setPaletteColor()
+        view?.updateHeader()
+    }
+
     fun editCoverWithStream(uri: Uri): Boolean {
         val inputStream =
             downloadManager.context.contentResolver.openInputStream(uri) ?: return false

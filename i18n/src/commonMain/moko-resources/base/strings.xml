@@ -1837,4 +1837,13 @@
     <string name="app_icon_orange">Orange</string>
     <string name="app_icon_gray">Gray</string>
     <string name="app_icon_classic">Classic</string>
+    <string name="alternative_covers">Covers</string>
+    <string name="alternative_covers_title">Alternative covers</string>
+    <string name="alternative_covers_searching">Looking in %1$d places by every title this series goes by</string>
+    <string name="alternative_covers_none">No other cover found for this series</string>
+    <string name="alternative_covers_restore">Restore the original cover</string>
+    <string name="alternative_covers_applied">Cover updated</string>
+    <string name="alternative_covers_restored">Original cover restored</string>
+    <string name="alternative_covers_failed">Couldn\'t download this cover. Try another one</string>
+    <string name="alternative_covers_in_library">Add the series to your library to change its cover</string>
 </resources>

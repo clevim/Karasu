@@ -1741,4 +1741,13 @@
     <string name="app_icon_orange">Laranja</string>
     <string name="app_icon_gray">Cinza</string>
     <string name="app_icon_classic">Clássico</string>
+    <string name="alternative_covers">Capas</string>
+    <string name="alternative_covers_title">Capas alternativas</string>
+    <string name="alternative_covers_searching">Procurando em %1$d lugares por todos os títulos da obra</string>
+    <string name="alternative_covers_none">Nenhuma outra capa encontrada para esta obra</string>
+    <string name="alternative_covers_restore">Restaurar a capa original</string>
+    <string name="alternative_covers_applied">Capa atualizada</string>
+    <string name="alternative_covers_restored">Capa original restaurada</string>
+    <string name="alternative_covers_failed">Não foi possível baixar esta capa. Tente outra</string>
+    <string name="alternative_covers_in_library">Adicione a obra à biblioteca para trocar a capa</string>
 </resources>

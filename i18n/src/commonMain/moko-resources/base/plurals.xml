@@ -253,4 +253,8 @@
         <item quantity="one">%1$d chapter</item>
         <item quantity="other">%1$d chapters</item>
     </plurals>
+    <plurals name="alternative_covers_found">
+        <item quantity="one">%1$d cover found</item>
+        <item quantity="other">%1$d covers found</item>
+    </plurals>
 </resources>
