@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupMergedSource
+import karasu.domain.manga.interval.FetchInterval
+import karasu.domain.manga.interval.ReleaseEstimate
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.create
@@ -59,6 +61,7 @@ class MangaBackupRestorer(
     private val extrasStore: TrackerExtrasStore = Injekt.get(),
     private val mangaNotes: MangaNotes = Injekt.get(),
     private val pageBookmarks: PageBookmarks = Injekt.get(),
+    private val fetchInterval: FetchInterval = Injekt.get(),
 ) {
     suspend fun restoreManga(
         backupManga: BackupManga,
@@ -106,6 +109,14 @@ class MangaBackupRestorer(
                 mangaNotes.setIfAbsent(id, backupManga.notes, backupManga.notesUpdatedAt)
                 backupManga.pageBookmarks.forEach {
                     pageBookmarks.insert(PageBookmark(id, it.chapterUrl, it.page, it.note, it.createdAt))
+                }
+                backupManga.releaseRhythm?.takeIf { it.interval > 0 }?.let { rhythm ->
+                    fetchInterval.restore(
+                        id,
+                        ReleaseEstimate(rhythm.nextRelease, rhythm.interval, rhythm.spread),
+                        rhythm.manualIntervalDays,
+                        chapters = { getChapter.awaitAll(id, false) },
+                    )
                 }
             }
         } catch (e: Exception) {

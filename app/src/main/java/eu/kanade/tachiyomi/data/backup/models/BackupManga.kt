@@ -76,6 +76,11 @@ data class BackupManga(
     @ProtoNumber(809) var pageBookmarks: List<BackupPageBookmark> = emptyList(),
     /** When [notes] last changed, 0 if never. */
     @ProtoNumber(810) var notesUpdatedAt: Long = 0,
+    /**
+     * The release calendar's learning for the entry. Absent in backups from before it was
+     * carried, which restore as they always did: the calendar learns again from the chapters.
+     */
+    @ProtoNumber(811) var releaseRhythm: BackupReleaseRhythm? = null,
 ) {
     fun getMangaImpl(): MangaImpl {
         return MangaImpl(

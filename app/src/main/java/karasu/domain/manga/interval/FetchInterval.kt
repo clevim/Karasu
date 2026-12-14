@@ -67,6 +67,47 @@ class FetchInterval(
         return write(mangaId, manualDays, uploadDates, fetchDates, now)
     }
 
+    /** [mangaId]'s estimate and the days between releases the user set, for the backup. */
+    suspend fun awaitOne(mangaId: Long): Pair<ReleaseEstimate, Int?>? = runCatching {
+        handler.awaitOneOrNull {
+            manga_fetch_stateQueries.findOne(mangaId) { nextRelease, interval, spread, manual ->
+                ReleaseEstimate(nextRelease, interval, spread) to manual?.toInt()
+            }
+        }
+    }.getOrNull()
+
+    /**
+     * Puts back what a backup learned about [mangaId], so a restored library does not start its
+     * calendar from nothing. Where this install already has an estimate, its own one stays: it was
+     * measured more recently. The reader's own interval comes back either way, unless one is set
+     * here already.
+     */
+    suspend fun restore(
+        mangaId: Long,
+        estimate: ReleaseEstimate,
+        manualDays: Int?,
+        chapters: suspend () -> List<Chapter>,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        val local = awaitOne(mangaId)
+        if (local == null) {
+            runCatching {
+                handler.await {
+                    manga_fetch_stateQueries.upsert(
+                        manga_id = mangaId,
+                        next_check = estimate.nextCheck(now),
+                        next_release = estimate.nextRelease,
+                        interval = estimate.interval,
+                        spread = estimate.spread,
+                        manual_interval = manualDays?.toLong(),
+                    )
+                }
+            }
+        } else if (local.second == null && manualDays != null && manualDays > 0) {
+            setManualIntervalDays(mangaId, manualDays, chapters(), now)
+        }
+    }
+
     /** Days between releases the user set for [mangaId], or null when it goes by the measured rhythm. */
     suspend fun manualIntervalDays(mangaId: Long): Int? = runCatching {
         handler.awaitOneOrNull { manga_fetch_stateQueries.findManualInterval(mangaId) }?.manual_interval?.toInt()

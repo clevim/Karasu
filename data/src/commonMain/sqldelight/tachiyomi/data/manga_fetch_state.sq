@@ -25,6 +25,10 @@ SELECT manga_id, next_check FROM manga_fetch_state;
 findAll:
 SELECT manga_id, next_check, next_release, interval, spread FROM manga_fetch_state;
 
+-- One manga's rhythm, for the backup, which carries it with the entry.
+findOne:
+SELECT next_release, interval, spread, manual_interval FROM manga_fetch_state WHERE manga_id = :manga_id;
+
 findManualInterval:
 SELECT manual_interval FROM manga_fetch_state WHERE manga_id = :manga_id;
 
