@@ -502,12 +502,12 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
-        val cancel = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+        val cancel = MaterialButton(activity, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             setText(MR.strings.cancel)
             setTextColor(quiet)
             setOnClickListener { dialog.dismiss() }
         }
-        trustButton = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+        trustButton = MaterialButton(activity, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             setTextColor(accent)
             setOnClickListener {
                 presenter.trustExtensions(untrusted.filterIndexed { i, _ -> checked[i] })
