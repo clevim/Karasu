@@ -316,5 +316,24 @@ fun ViewGroup.inkOverflowMenus() {
         }
     }
     hook(this)
-    viewTreeObserver.addOnGlobalLayoutListener { hook(this) }
+    // One watcher per bar, and only while the bar is on screen. Before, every call added one more
+    // listener to the window's observer and none was ever taken off: Browse calls this on each
+    // switch between Extensions and Migration, the selection bar on each long press, and Browse
+    // and Recents again on each rebuild of their view. The listeners piled up, kept the old
+    // toolbars alive, and all walked their bars on every layout of the whole window.
+    if (getTag(R.id.ink_overflow_watched) != null) return
+    setTag(R.id.ink_overflow_watched, true)
+    val onLayout = android.view.ViewTreeObserver.OnGlobalLayoutListener { hook(this) }
+    addOnAttachStateChangeListener(
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.viewTreeObserver.addOnGlobalLayoutListener(onLayout)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                v.viewTreeObserver.removeOnGlobalLayoutListener(onLayout)
+            }
+        },
+    )
+    if (isAttachedToWindow) viewTreeObserver.addOnGlobalLayoutListener(onLayout)
 }
