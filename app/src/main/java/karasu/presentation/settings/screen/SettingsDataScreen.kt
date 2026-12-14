@@ -1,11 +1,13 @@
 package karasu.presentation.settings.screen
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.RowScope
@@ -21,12 +23,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import co.touchlab.kermit.Logger
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.hippo.unifile.UniFile
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
@@ -46,6 +51,7 @@ import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -74,6 +80,9 @@ import karasu.presentation.settings.screen.data.StorageInfo
 import karasu.presentation.settings.screen.data.awaitCreateBackup
 import karasu.presentation.settings.screen.data.awaitRestoreBackup
 import karasu.presentation.settings.screen.data.awaitSelectRemoteBackup
+import karasu.presentation.settings.screen.data.awaitSelectDriveBackup
+import karasu.presentation.settings.screen.data.DriveAccountCard
+import karasu.presentation.settings.screen.data.DriveStatus
 import karasu.presentation.settings.screen.data.storageLocationPicker
 import karasu.util.lang.getString
 import java.io.File
@@ -492,9 +501,10 @@ object SettingsDataScreen : ComposableSettings() {
     }
 
     /**
-     * Round 23: backup to Google Drive. One file in Drive, picked in the system picker (the Drive
-     * app is the provider), that every backup also writes to. See [DriveBackup] for why a file
-     * and not a folder, and why there is no Google sign-in here.
+     * Round 26: backup to Google Drive with the user's Google account. The head row signs in with
+     * Google's own button, then shows the account, the last backup's state and the two actions;
+     * the rows under it set how many backups the Karasu folder keeps and sign out. See
+     * [DriveBackup] for the scope and the folder.
      */
     @Composable
     private fun getDriveBackupGroup(backupPreferences: BackupPreferences): Preference.PreferenceGroup {
@@ -505,151 +515,224 @@ object SettingsDataScreen : ComposableSettings() {
         val storageManager = remember { Injekt.get<StorageManager>() }
         val extensionManager = remember { Injekt.get<ExtensionManager>() }
 
-        val driveUri by backupPreferences.driveBackupUri().collectAsState()
-        val driveName by backupPreferences.driveBackupName().collectAsState()
+        val folderId by backupPreferences.driveFolderId().collectAsState()
+        val account by backupPreferences.driveAccount().collectAsState()
+        val accountName by backupPreferences.driveAccountName().collectAsState()
+        val accountPhoto by backupPreferences.driveAccountPhoto().collectAsState()
         val paused by backupPreferences.driveBackupPaused().collectAsState()
         val lastCopy by backupPreferences.lastDriveBackupTimestamp().collectAsState()
         val lastError by backupPreferences.lastDriveBackupError().collectAsState()
 
-        /** Reads the Drive file and offers to restore it, as the usual restore does. */
-        fun offerRestore(uri: Uri) {
+        var busy by remember { mutableStateOf(false) }
+        // What to do with the token once Google's account or consent screen comes back.
+        var pending by remember { mutableStateOf<(suspend (String) -> Unit)?>(null) }
+
+        fun showFailure(e: Throwable) {
+            Logger.w(e) { "Google Drive sign-in or call failed" }
+            val reason = (e as? ApiException)?.statusCode?.let { CommonStatusCodes.getStatusCodeString(it) }
+                ?: e.message
+                ?: e::class.simpleName.orEmpty()
+            context.toast(context.getString(MR.strings.drive_backup_sign_in_failed, reason), Toast.LENGTH_LONG)
+        }
+
+        suspend fun runWithToken(token: String, action: suspend (String) -> Unit) {
+            try {
+                action(token)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                withUIContext { showFailure(e) }
+            } finally {
+                busy = false
+            }
+        }
+
+        val consent = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartIntentSenderForResult(),
+        ) { result ->
+            val action = pending
+            pending = null
+            if (result.resultCode != Activity.RESULT_OK || action == null) {
+                busy = false
+                return@rememberLauncherForActivityResult
+            }
+            scope.launch {
+                val token = try {
+                    driveBackup.resultFromIntent(result.data).accessToken
+                } catch (e: Exception) {
+                    showFailure(e)
+                    null
+                }
+                if (token == null) {
+                    busy = false
+                    return@launch
+                }
+                runWithToken(token, action)
+            }
+        }
+
+        /**
+         * Gets a Drive token in the foreground, showing Google's screens when they are needed
+         * (the first sign-in, a revoked access), then runs [action] with it.
+         */
+        fun withToken(signIn: Boolean = false, action: suspend (String) -> Unit) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                val result = try {
+                    driveBackup.authorize(if (signIn) null else driveBackup.account)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    showFailure(e)
+                    busy = false
+                    return@launch
+                }
+                val intent = result.pendingIntent
+                if (result.hasResolution() && intent != null) {
+                    pending = action
+                    try {
+                        consent.launch(IntentSenderRequest.Builder(intent.intentSender).build())
+                    } catch (e: Exception) {
+                        pending = null
+                        busy = false
+                        showFailure(e)
+                    }
+                    return@launch
+                }
+                val token = result.accessToken
+                if (token == null) {
+                    busy = false
+                    return@launch
+                }
+                runWithToken(token, action)
+            }
+        }
+
+        /** Lists the Drive backups, lets the user pick one and offers it as the usual restore does. */
+        suspend fun restoreFromDrive(token: String, backups: List<DriveBackup.DriveFile>? = null) {
             if (BackupRestoreJob.isRunning(context)) {
-                context.toast(MR.strings.restore_in_progress)
+                withUIContext { context.toast(MR.strings.restore_in_progress) }
                 return
             }
-            if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
-                context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG)
+            val list = backups ?: driveBackup.listBackups(token)
+            if (list.isEmpty()) {
+                withUIContext { context.toast(MR.strings.drive_backup_none) }
+                return
             }
-            // Round 24: reading a file through Drive can take a moment; say it started.
-            context.toast(MR.strings.drive_backup_reading)
+            val picked = withUIContext { alertDialog.awaitSelectDriveBackup(context, list) } ?: return
+            if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
+                withUIContext { context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG) }
+            }
+            withUIContext { context.toast(MR.strings.drive_backup_reading) }
             scope.launch { extensionManager.getExtensionUpdates(true) }
-            scope.launchIO {
-                val results = try {
+            val uri = driveBackup.download(token, picked)
+            val results = withIOContext {
+                try {
                     Pair(BackupFileValidator().validate(context, uri), null)
                 } catch (e: Exception) {
                     Pair(null, e)
                 }
-                withUIContext {
-                    alertDialog.awaitRestoreBackup(
-                        context = context,
-                        uri = uri,
-                        pair = results,
-                        onRestore = { driveBackup.resume() },
-                    )
-                }
+            }
+            withUIContext {
+                alertDialog.awaitRestoreBackup(
+                    context = context,
+                    uri = uri,
+                    pair = results,
+                    onRestore = { driveBackup.resume() },
+                )
             }
         }
 
-        fun keep(uri: Uri?, existing: Boolean) {
-            if (uri == null) return
-            scope.launchIO {
-                try {
-                    driveBackup.set(uri, existing)
-                } catch (e: SecurityException) {
-                    withUIContext { context.toast(MR.strings.drive_backup_lost_access) }
-                    return@launchIO
-                }
-                withUIContext {
-                    if (existing) {
-                        // A file already in Drive is most likely a backup to bring back.
-                        offerRestore(uri)
-                    } else {
-                        val name = backupPreferences.driveBackupName().get()
-                            .ifBlank { context.getString(MR.strings.drive_backup_file_chosen) }
-                        context.toast(context.getString(MR.strings.drive_backup_set, name))
-                    }
-                }
-            }
+        val signedIn = folderId.isNotBlank()
+        val status = when {
+            !signedIn -> null
+            lastError == DriveBackup.LOST_ACCESS ->
+                DriveStatus(stringResource(MR.strings.drive_backup_lost_access), DriveStatus.Tone.Problem)
+            paused -> DriveStatus(stringResource(MR.strings.drive_backup_paused), DriveStatus.Tone.Waiting)
+            lastError.isNotBlank() ->
+                DriveStatus(stringResource(MR.strings.drive_backup_error, lastError), DriveStatus.Tone.Problem)
+            lastCopy > 0L ->
+                DriveStatus(
+                    stringResource(MR.strings.drive_backup_last, relativeTimeSpanString(lastCopy)),
+                    DriveStatus.Tone.Ok,
+                )
+            else -> DriveStatus(stringResource(MR.strings.drive_backup_none_yet), DriveStatus.Tone.Waiting)
         }
 
-        val createFile = rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/octet-stream"),
-        ) { keep(it, existing = false) }
-        val openFile = rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
-        ) { keep(it, existing = true) }
-
-        fun launchPicker(block: () -> Unit) {
-            try {
-                block()
-            } catch (e: ActivityNotFoundException) {
-                context.toast(MR.strings.file_picker_error)
-            }
-        }
-
-        val isSet = driveUri.isNotBlank()
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.drive_backup),
             preferenceItems = buildList<Preference.PreferenceItem<out Any>> {
                 add(
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.drive_backup_file),
-                        // Round 24: a saved name or a fixed line, never the document's raw id
-                        // while the name loads (it showed, changed and moved the rows below).
-                        subtitle = when {
-                            !isSet -> stringResource(MR.strings.drive_backup_file_off)
-                            driveName.isNotBlank() -> driveName
-                            else -> stringResource(MR.strings.drive_backup_file_chosen)
-                        },
-                        onClick = { launchPicker { createFile.launch(DRIVE_FILENAME) } },
-                    ),
+                    Preference.PreferenceItem.CustomPreference(
+                        title = stringResource(MR.strings.drive_backup),
+                    ) {
+                        DriveAccountCard(
+                            signedIn = signedIn,
+                            email = account,
+                            name = accountName,
+                            photo = accountPhoto,
+                            status = status,
+                            busy = busy,
+                            onSignIn = {
+                                withToken(signIn = true) { token ->
+                                    val existing = driveBackup.connect(token)
+                                    if (existing.isEmpty()) {
+                                        withUIContext { context.toast(MR.strings.drive_backup_connected) }
+                                    } else {
+                                        // A new phone or a reinstall: offer the backups already
+                                        // there before this phone sends anything (it waits, paused).
+                                        restoreFromDrive(token, existing)
+                                    }
+                                }
+                            },
+                            onBackupNow = {
+                                if (BackupCreatorJob.isManualJobRunning(context)) {
+                                    context.toast(MR.strings.backup_in_progress)
+                                    return@DriveAccountCard
+                                }
+                                val dir = storageManager.getBackupsDirectory()
+                                if (dir == null) {
+                                    context.toast(MR.strings.invalid_location_generic)
+                                    return@DriveAccountCard
+                                }
+                                // The token is asked for here, in the foreground, so a revoked access
+                                // is fixed now and not found later by the background upload.
+                                withToken {
+                                    withUIContext {
+                                        driveBackup.resume()
+                                        BackupCreatorJob.startNow(context, dir.uri, BackupOptions())
+                                        context.toast(MR.strings.drive_backup_started)
+                                    }
+                                }
+                            },
+                            onRestore = { withToken { token -> restoreFromDrive(token) } },
+                        )
+                    },
                 )
-                add(
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.drive_backup_pick_existing),
-                        subtitle = stringResource(MR.strings.drive_backup_pick_existing_summary),
-                        onClick = { launchPicker { openFile.launch(arrayOf("*/*")) } },
-                    ),
-                )
-                if (!isSet) return@buildList
+                if (!signedIn) return@buildList
 
                 add(
+                    Preference.PreferenceItem.ListPreference(
+                        pref = backupPreferences.driveBackupsKept(),
+                        title = stringResource(MR.strings.drive_backup_kept),
+                        subtitleProvider = { value, _ -> stringResource(MR.strings.drive_backup_kept_summary, value) },
+                        entries = listOf(1, 2, 3, 5, 10).associateWith { it.toString() }.toImmutableMap(),
+                    ),
+                )
+                add(
                     Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.drive_backup_upload_now),
-                        subtitle = stringResource(MR.strings.drive_backup_upload_now_summary),
+                        title = stringResource(MR.strings.drive_backup_disconnect),
+                        subtitle = stringResource(MR.strings.drive_backup_disconnect_summary),
                         onClick = {
-                            if (BackupCreatorJob.isManualJobRunning(context)) {
-                                context.toast(MR.strings.backup_in_progress)
-                                return@TextPreference
+                            scope.launch {
+                                driveBackup.disconnect()
+                                context.toast(MR.strings.drive_backup_disconnected)
                             }
-                            val dir = storageManager.getBackupsDirectory()
-                            if (dir == null) {
-                                context.toast(MR.strings.invalid_location_generic)
-                                return@TextPreference
-                            }
-                            // Asked for by hand: the Drive file is to be written now.
-                            driveBackup.resume()
-                            BackupCreatorJob.startNow(context, dir.uri, BackupOptions())
-                            context.toast(MR.strings.drive_backup_started)
                         },
                     ),
                 )
-                add(
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.drive_backup_restore),
-                        subtitle = stringResource(MR.strings.drive_backup_restore_summary),
-                        onClick = { driveBackup.uri?.let { offerRestore(it) } },
-                    ),
-                )
-                add(
-                    Preference.PreferenceItem.TextPreference(
-                        title = stringResource(MR.strings.drive_backup_stop),
-                        subtitle = stringResource(MR.strings.drive_backup_stop_summary),
-                        onClick = { driveBackup.clear() },
-                    ),
-                )
-                val status = when {
-                    lastError == DriveBackup.LOST_ACCESS -> stringResource(MR.strings.drive_backup_lost_access)
-                    paused -> stringResource(MR.strings.drive_backup_paused)
-                    lastError.isNotBlank() -> stringResource(MR.strings.drive_backup_error, lastError)
-                    lastCopy > 0L -> stringResource(MR.strings.drive_backup_last, relativeTimeSpanString(lastCopy))
-                    else -> null
-                }
-                add(
-                    Preference.PreferenceItem.InfoPreference(
-                        listOfNotNull(stringResource(MR.strings.drive_backup_info), status).joinToString("\n\n"),
-                    ),
-                )
+                add(Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.drive_backup_info)))
             }.toImmutableList(),
         )
     }
@@ -746,7 +829,6 @@ object SettingsDataScreen : ComposableSettings() {
     }
 }
 
-private const val DRIVE_FILENAME = "karasu_drive_backup.tachibk"
 
 const val BACKUPS_HELP_URL = "https://mihon.app/docs/guides/backups"
 

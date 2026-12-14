@@ -62,9 +62,9 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
             val createdFile = UniFile.fromUri(context, location.toUri())
             if (!isAutoBackup && createdFile != null) notifier.showBackupComplete(createdFile)
             if (createdFile != null) {
-                // Round 23: the same file also goes to Google Drive, when a Drive file is set.
+                // Round 26: the same file is also uploaded to the Karasu folder in Google Drive.
                 // A failed copy keeps the local backup and says so, it never fails the job.
-                Injekt.get<DriveBackup>().copyFrom(createdFile)?.let { error ->
+                Injekt.get<DriveBackup>().upload(createdFile)?.let { error ->
                     notifier.showDriveBackupError(
                         if (error == DriveBackup.LOST_ACCESS) {
                             context.localeContext.getString(MR.strings.drive_backup_lost_access)

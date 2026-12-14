@@ -83,6 +83,7 @@ okhttp-logging-interceptor = { module = "com.squareup.okhttp3:logging-intercepto
 okhttp-zstd = { module = "com.squareup.okhttp3:okhttp-zstd", version.ref = "okhttp" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 play-services-gcm = { module = "com.google.android.gms:play-services-gcm", version = "17.0.0" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version = "22.0.0" }
 photoview = { module = "com.github.chrisbanes:PhotoView", version = "2.3.0" }
 quickjs-android = { module = "app.cash.quickjs:quickjs-android", version = "0.9.2" }
 rxrelay = { module = "com.jakewharton.rxrelay:rxrelay", version = "1.2.0" }

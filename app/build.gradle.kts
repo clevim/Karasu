@@ -204,6 +204,8 @@ dependencies {
     implementation(libs.jsoup)
 
     implementation(libs.play.services.gcm)
+    // Round 25: Google sign-in for the Drive backup (AuthorizationClient, drive.file scope).
+    implementation(libs.play.services.auth)
 
     // On-device OCR + translation
     implementation(libs.mlkit.text.recognition)

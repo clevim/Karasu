@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +34,9 @@ import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.util.system.toast
+import java.text.DateFormat
+import java.util.Date
+import karasu.data.backup.DriveBackup
 import karasu.domain.DialogHostState
 import karasu.domain.koreader.models.RemoteBackupInfo
 import karasu.i18n.MR
@@ -185,6 +191,64 @@ suspend fun DialogHostState.awaitSelectRemoteBackup(
                         )
                         Text(
                             text = metaText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Round 26: the backups in the Drive folder, newest first. Each shows when it was made, its size
+ * and which build made it (the regular app or the test APK share the folder).
+ */
+suspend fun DialogHostState.awaitSelectDriveBackup(
+    context: Context,
+    backups: List<DriveBackup.DriveFile>,
+): DriveBackup.DriveFile? = dialog { cont ->
+    InkAlertDialog(
+        onDismissRequest = { if (cont.isActive) cont.resume(null) },
+        confirmButton = {
+            TextButton(onClick = { if (cont.isActive) cont.resume(null) }) {
+                Text(text = stringResource(MR.strings.cancel))
+            }
+        },
+        title = { Text(text = stringResource(MR.strings.drive_backup_pick_title)) },
+        text = {
+            val state = rememberLazyListState()
+            val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+            LazyColumn(state = state) {
+                items(backups, key = { it.id }) { backup ->
+                    val origin = when {
+                        backup.name.contains("debug", ignoreCase = true) -> stringResource(MR.strings.drive_backup_from_test)
+                        backup.name.contains("nightly", ignoreCase = true) -> stringResource(MR.strings.drive_backup_from_nightly)
+                        else -> stringResource(MR.strings.drive_backup_from_app)
+                    }
+                    val title = if (backup.createdAt > 0L) dateFormat.format(Date(backup.createdAt)) else backup.name
+                    val meta = listOfNotNull(
+                        origin,
+                        backup.size.takeIf { it > 0 }?.let { Formatter.formatFileSize(context, it) },
+                        backup.createdAt.takeIf { it > 0 }?.let { relativeTimeSpanString(it) },
+                    ).joinToString(" · ")
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { if (cont.isActive) cont.resume(backup) }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = meta,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
