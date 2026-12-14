@@ -1279,6 +1279,14 @@
     <string name="warning_unenroll_from_beta">Rolling back to the previous production version may cause issues and could require clearing app data.</string>
     <string name="warning_enroll_into_beta">Beta releases may be unstable and could require clearing app data.</string>
     <string name="crash_logs">Crash logs</string>
+    <string name="error_log">Error log</string>
+    <string name="error_log_summary">Warnings and errors the app ran into, such as Google Drive sign-in and backups. Tokens, passwords and e-mail addresses are hidden</string>
+    <string name="error_log_copy">Copy</string>
+    <string name="error_log_export">Export to a file</string>
+    <string name="error_log_copied">Error log copied</string>
+    <string name="error_log_exported">Error log exported</string>
+    <string name="error_log_export_failed">Couldn\'t export the error log</string>
+    <string name="error_log_empty">No errors recorded so far</string>
     <string name="dump_crash_logs">Dump crash logs</string>
     <string name="saves_error_logs">Saves error logs to a file for sharing with the developers</string>
     <string name="about_dont_kill_my_app">Some manufacturers have additional app restrictions that kill background services. This website has more info on how to fix it.</string>

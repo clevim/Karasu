@@ -78,6 +78,7 @@ import org.koin.core.context.startKoin
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import karasu.core.ErrorLog
 import karasu.core.RollingUniFileLogWriter
 import karasu.core.di.appModule
 import karasu.core.di.domainModule
@@ -121,6 +122,9 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
             val process = getProcessName()
             if (packageName != process) WebView.setDataDirectorySuffix(process)
         }
+
+        ErrorLog.init(this)
+        Logger.setToDefault(listOf(ErrorLog.writer))
 
         startKoin {
             modules(preferenceModule(this@App), appModule(this@App), domainModule())
@@ -365,6 +369,7 @@ fun buildLogWritersToAdd(
     logPath: UniFile?,
     isVerbose: Boolean,
 ) = buildList<LogWriter> {
+    add(ErrorLog.writer)
  //   if (logPath != null && !BuildConfig.DEBUG) add(RollingUniFileLogWriter(logPath = logPath, isVerbose = isVerbose))
 }
 

@@ -527,7 +527,11 @@ object SettingsDataScreen : ComposableSettings() {
         var pending by remember { mutableStateOf<(suspend (String) -> Unit)?>(null) }
 
         fun showFailure(e: Throwable) {
-            Logger.w(e) { "Google Drive sign-in or call failed" }
+            val code = (e as? ApiException)?.statusCode
+            Logger.w(e) {
+                "Google Drive sign-in or call failed" +
+                    (code?.let { " (status $it, ${CommonStatusCodes.getStatusCodeString(it)})" } ?: "")
+            }
             // Round 27: Google's codes and Drive's messages are English developer text, so the
             // toast says what happened in the reader's words and the details go to the log.
             val message = when ((e as? ApiException)?.statusCode) {
@@ -559,6 +563,17 @@ object SettingsDataScreen : ComposableSettings() {
             pending = null
             if (result.resultCode != Activity.RESULT_OK || action == null) {
                 busy = false
+                // Google's screen also closes this way when it refuses the app (wrong signing
+                // key or OAuth client, test user missing). Read its reason when it gave one, so
+                // the failure shows up in a toast and in the error log instead of passing silently.
+                if (result.resultCode != Activity.RESULT_OK) {
+                    val reason = runCatching { driveBackup.resultFromIntent(result.data) }.exceptionOrNull()
+                    if (reason != null) {
+                        showFailure(reason)
+                    } else {
+                        Logger.w { "Google Drive consent screen closed without access (result ${result.resultCode})" }
+                    }
+                }
                 return@rememberLauncherForActivityResult
             }
             scope.launch {

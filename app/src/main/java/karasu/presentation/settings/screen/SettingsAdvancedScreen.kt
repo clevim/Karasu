@@ -62,6 +62,7 @@ import karasu.domain.simple
 import karasu.i18n.MR
 import karasu.presentation.component.preference.Preference
 import karasu.presentation.settings.ComposableSettings
+import karasu.presentation.settings.screen.advanced.ErrorLogScreen
 import karasu.presentation.settings.screen.advanced.StoryBookScreen
 
 object SettingsAdvancedScreen : ComposableSettings() {
@@ -79,6 +80,7 @@ object SettingsAdvancedScreen : ComposableSettings() {
         val isUpdaterEnabled = BuildConfig.INCLUDE_UPDATER
 
         return buildList {
+            add(getErrorLog())
             add(getDumpCrashLog())
             add(Preference.PreferenceItem.SwitchPreference(
                 pref = networkPreferences.verboseLogging(),
@@ -96,6 +98,16 @@ object SettingsAdvancedScreen : ComposableSettings() {
             add(getLibraryGroup(basePreferences))
             add(getDeveloperGroup())
         }.toPersistentList()
+    }
+
+    @Composable
+    private fun getErrorLog(): Preference.PreferenceItem.TextPreference {
+        val navigator = LocalNavigator.currentOrThrow
+        return Preference.PreferenceItem.TextPreference(
+            title = stringResource(MR.strings.error_log),
+            subtitle = stringResource(MR.strings.error_log_summary),
+            onClick = { navigator.push(ErrorLogScreen()) },
+        )
     }
 
     @Composable
