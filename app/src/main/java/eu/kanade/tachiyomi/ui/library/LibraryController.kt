@@ -937,7 +937,7 @@ open class LibraryController(
         inkGoo = goo
         // The drop sinks into the bar, which sits above it: a tap on the drop's lower part went
         // to the bar and opened Browse. The bar lets through touches on the drop.
-        (activityBinding?.bottomNav as? InkBottomNavigationView)?.passThrough = hopperDropTouch
+        (activityBinding?.bottomNav as? InkBottomNavigationView)?.addPassThrough(hopperDropTouch)
         binding.categoryHopperFrame.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
@@ -1673,9 +1673,7 @@ open class LibraryController(
 
     override fun onDestroyView(view: View) {
         inkGoo = null
-        (activityBinding?.bottomNav as? InkBottomNavigationView)?.let { bar ->
-            if (bar.passThrough == hopperDropTouch) bar.passThrough = null
-        }
+        (activityBinding?.bottomNav as? InkBottomNavigationView)?.removePassThrough(hopperDropTouch)
         foldAnimator?.cancel()
         foldAnimator = null
         inkFoldEnabled = false

@@ -14,6 +14,7 @@ import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.BackEventCompat
+import androidx.core.animation.doOnEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material.icons.filled.SearchOff
@@ -97,6 +98,16 @@ import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import java.util.Locale
 import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.min
+import eu.kanade.tachiyomi.util.view.ink.InkFold
+import eu.kanade.tachiyomi.util.view.InkNavPill
+import eu.kanade.tachiyomi.util.view.InkGooView
+import eu.kanade.tachiyomi.util.view.InkBottomNavigationView
+import androidx.core.content.ContextCompat
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import android.view.Gravity
+import android.graphics.RectF
 import kotlinx.coroutines.launch
 import karasu.i18n.MR
 import karasu.util.lang.getString
@@ -141,6 +152,23 @@ class RecentsController(bundle: Bundle? = null) :
     private var ogRadius = 0f
     private var deviceRadius = 0f to 0f
     private var lastScale = 1f
+
+    /**
+     * Sumi: the download queue waits as a red drop of ink standing on the bottom bar, with the
+     * download arrow on it, like the library's category drop, in place of the strip that peeked
+     * out above the bar. A tap pours the queue out of the drop. Off with the stock style, or with
+     * no ink bar (a side rail), where the strip stays as it was.
+     */
+    private var inkDownloads = false
+    private var dlGoo: InkGooView? = null
+    private var dlDrop: View? = null
+
+    /** How much of the drop shows, 0..1: it comes and goes with the queue. */
+    private var dlDropShown = 0f
+    private var dlDropAnimator: android.animation.ValueAnimator? = null
+
+    /** How far the queue sheet is out, 0 (in the drop) to 1 (open). */
+    private var dlSheetOut = 0f
 
     private var query = ""
         set(value) {
@@ -311,7 +339,9 @@ class RecentsController(bundle: Bundle? = null) :
             binding.recentsFrameLayout.alpha = 0f
         }
 
+        setUpInkDownloads()
         binding.downloadBottomSheet.dlBottomSheet.onCreate(this)
+        if (inkDownloads) binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight = 0
 
         binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.addBottomSheetCallback(
             object :
@@ -351,6 +381,7 @@ class RecentsController(bundle: Bundle? = null) :
                         progress,
                         binding.downloadBottomSheet.sheetLayout,
                     )
+                    if (inkDownloads) pourDownloads(progress)
                     if (oldShow != showingDownloads) {
                         updateTitleAndMenu()
                         (activity as? MainActivity)?.reEnableBackPressedCallBack()
@@ -418,6 +449,11 @@ class RecentsController(bundle: Bundle? = null) :
                         }
                     }
 
+                    if (inkDownloads && state != BottomSheetBehavior.STATE_DRAGGING &&
+                        state != BottomSheetBehavior.STATE_SETTLING
+                    ) {
+                        pourDownloads(if (state == BottomSheetBehavior.STATE_EXPANDED) 1f else 0f)
+                    }
                     binding.downloadBottomSheet.sheetLayout.isClickable =
                         state == BottomSheetBehavior.STATE_COLLAPSED
                     binding.downloadBottomSheet.sheetLayout.isFocusable =
@@ -437,7 +473,7 @@ class RecentsController(bundle: Bundle? = null) :
                 snack?.dismiss()
                 snack = view.snack(MR.strings.updating_library) {
                     anchorView =
-                        if (binding.downloadBottomSheet.root.sheetBehavior.isCollapsed()) {
+                        if (!inkDownloads && binding.downloadBottomSheet.root.sheetBehavior.isCollapsed()) {
                             binding.downloadBottomSheet.root
                         } else {
                             activityBinding?.bottomNav ?: binding.downloadBottomSheet.root
@@ -497,7 +533,8 @@ class RecentsController(bundle: Bundle? = null) :
             (-pad).toInt(),
             view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0,
         )
-        binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight = 48.spToPx + padding
+        binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight =
+            if (inkDownloads) 0 else 48.spToPx + padding
         binding.downloadBottomSheet.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             bottomMargin = -pad.toInt()
         }
@@ -570,9 +607,225 @@ class RecentsController(bundle: Bundle? = null) :
         return false
     }
 
+    /** Sets up the download drop under Sumi; see [inkDownloads]. */
+    private fun setUpInkDownloads() {
+        val context = binding.root.context
+        val bar = activityBinding?.bottomNav as? InkBottomNavigationView
+        inkDownloads = context.isInkStyle() && bar?.background is InkNavPill
+        if (!inkDownloads || bar == null) return
+        val size = DL_DROP_DP.dpToPx
+        // The tap target: the drop's own square, kept on the drop as the bar moves. The ink is
+        // drawn by the goo view below it, from these bounds.
+        val drop = View(context).apply {
+            contentDescription = context.getString(MR.strings.download_queue)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (dlDropShown > 0f) binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.expand()
+            }
+        }
+        val gooRect = RectF()
+        val dropLoc = IntArray(2)
+        val gooLoc = IntArray(2)
+        val goo = InkGooView(context).apply {
+            card = card@{
+                val d = dlDrop ?: return@card null
+                if (!d.isLaidOut) return@card null
+                d.getLocationOnScreen(dropLoc)
+                getLocationOnScreen(gooLoc)
+                val x = (dropLoc[0] - gooLoc[0]).toFloat()
+                val y = (dropLoc[1] - gooLoc[1]).toFloat()
+                gooRect.apply { set(x, y, x + d.width, y + d.height) }
+            }
+            // Gone as the queue pours out of it, back as it goes in.
+            presence = { dlDropShown * (1f - dlSheetOut * 4f).coerceIn(0f, 1f) }
+            accent = { 1f }
+            glyph = ContextCompat.getDrawable(context, R.drawable.ic_file_download_24dp)
+                ?.mutate()
+                ?.apply { setTint(context.getResourceColor(R.attr.colorOnSecondary)) }
+            content = emptyList()
+        }
+        val layout = binding.recentsLayout
+        // Below the sheet, which covers both once it is out, and above the list.
+        val sheetIndex = layout.indexOfChild(binding.downloadBottomSheet.root)
+        layout.addView(
+            goo,
+            sheetIndex,
+            CoordinatorLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+        layout.addView(
+            drop,
+            sheetIndex + 1,
+            CoordinatorLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            },
+        )
+        drop.isVisible = false
+        dlDropQueued = null
+        dlDropShown = 0f
+        dlSheetOut = 0f
+        dlGoo = goo
+        dlDrop = drop
+        // The drop sinks into the bar, which sits above it: the bar lets through touches on it.
+        bar.addPassThrough(dlDropTouch)
+        if (drop.isAttachedToWindow) drop.viewTreeObserver.addOnPreDrawListener(dlDropPlacer)
+        drop.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.viewTreeObserver.addOnPreDrawListener(dlDropPlacer)
+                }
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.viewTreeObserver.removeOnPreDrawListener(dlDropPlacer)
+                }
+            },
+        )
+    }
+
+    private val dlNavLoc = IntArray(2)
+    private val dlParentLoc = IntArray(2)
+
+    /**
+     * Keeps the drop standing on the middle of the bar's pill, sunk into it as the library's is,
+     * and riding down with the bar when the list hides it.
+     */
+    private val dlDropPlacer = android.view.ViewTreeObserver.OnPreDrawListener {
+        val drop = dlDrop
+        val bar = activityBinding?.bottomNav
+        val pill = bar?.background as? InkNavPill
+        if (drop != null && bar != null && pill != null && isBindingInitialized && bar.width > 0) {
+            bar.getLocationOnScreen(dlNavLoc)
+            binding.recentsLayout.getLocationOnScreen(dlParentLoc)
+            val pr = pill.pillRect(bar)
+            val cx = dlNavLoc[0] + pr.exactCenterX()
+            val bottom = dlNavLoc[1] + pill.pillTop + DL_DROP_SINK_DP.dpToPx
+            val x = cx - drop.width / 2f - dlParentLoc[0]
+            val y = (bottom - drop.height - dlParentLoc[1]).toFloat()
+            if (drop.x != x || drop.y != y) {
+                drop.x = x
+                drop.y = y
+                dlGoo?.invalidate()
+            }
+        }
+        true
+    }
+
+    private val dlDropLoc = IntArray(2)
+    private val dlDropTouch: (Float, Float) -> Boolean = { x, y -> touchOnDownloadDrop(x, y) }
+
+    /** Whether a touch at these screen coordinates lands on the download drop. */
+    private fun touchOnDownloadDrop(rawX: Float, rawY: Float): Boolean {
+        val drop = dlDrop ?: return false
+        if (!drop.isShown || dlDropShown <= 0f || dlSheetOut > 0f) return false
+        drop.getLocationOnScreen(dlDropLoc)
+        val slop = 4.dpToPx
+        return rawX >= dlDropLoc[0] - slop && rawX <= dlDropLoc[0] + drop.width + slop &&
+            rawY >= dlDropLoc[1] - slop && rawY <= dlDropLoc[1] + drop.height + slop
+    }
+
+    /** Shows the drop while there is a queue, welling it up out of the bar as it comes. */
+    private fun syncDownloadDrop(hasQueue: Boolean) {
+        val drop = dlDrop ?: return
+        if (dlDropQueued == hasQueue) return
+        dlDropQueued = hasQueue
+        dlDropAnimator?.cancel()
+        if (hasQueue) {
+            drop.isVisible = true
+            dlDropShown = 1f
+            // It wells up out of the bar, the same rise as the library's drop.
+            dlGoo?.rise()
+            return
+        }
+        dlDropAnimator = android.animation.ValueAnimator.ofFloat(dlDropShown, 0f).apply {
+            duration = 160
+            addUpdateListener {
+                dlDropShown = it.animatedValue as Float
+                dlGoo?.invalidate()
+            }
+            doOnEnd { if (dlDropQueued == false) dlDrop?.isVisible = false }
+            start()
+        }
+    }
+
+    /** Whether the drop was last shown for a queue, or null before the first look. */
+    private var dlDropQueued: Boolean? = null
+
+    private val dlPourRect = RectF()
+    private val dlSheetLoc = IntArray(2)
+    private var dlPourRadius = 0f
+    private val dlPourOutline = object : android.view.ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: android.graphics.Outline) {
+            val r = dlPourRect
+            if (r.width() < 1f || r.height() < 1f) {
+                outline.setRect(0, 0, 1, 1)
+                outline.alpha = 0f
+                return
+            }
+            outline.setRoundRect(
+                r.left.roundToInt(),
+                r.top.roundToInt(),
+                r.right.roundToInt(),
+                r.bottom.roundToInt(),
+                dlPourRadius,
+            )
+            outline.alpha = 1f
+        }
+    }
+
+    /**
+     * The queue pours out of the drop as the sheet comes up ([out] 0..1, the sheet's own slide,
+     * so a drag runs it either way): the sheet is clipped to a column of ink as wide as the drop,
+     * standing where the drop is, which spreads out to the sheet's full width as it rises. Its
+     * top corners are the sheet's own on every frame (a stadium while it is narrow), never
+     * square. At rest, open or in, there is no clip.
+     */
+    private fun pourDownloads(out: Float) {
+        val sheet = binding.downloadBottomSheet.root
+        val drop = dlDrop ?: return
+        val p = out.coerceIn(0f, 1f)
+        dlSheetOut = p
+        dlGoo?.invalidate()
+        if (p <= 0f || p >= 1f || !drop.isLaidOut || sheet.width <= 0) {
+            if (sheet.clipToOutline || sheet.outlineProvider === dlPourOutline) {
+                sheet.clipToOutline = false
+                sheet.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                sheet.invalidateOutline()
+            }
+            return
+        }
+        sheet.getLocationOnScreen(dlSheetLoc)
+        drop.getLocationOnScreen(dlDropLoc)
+        val w = sheet.width.toFloat()
+        val dropLeft = (dlDropLoc[0] - dlSheetLoc[0]).toFloat()
+        val dropRight = dropLeft + drop.width
+        // The column spreads over the first part of the rise, so it lands full width before the
+        // sheet does, its sides easing out.
+        val spread = InkFold.easeInOutCubic(((p - 0.04f) / 0.66f).coerceIn(0f, 1f))
+        val left = dropLeft * (1f - spread)
+        val right = dropRight + (w - dropRight) * spread
+        // The sheet's own top corners, as its background rounds them at this point of the rise.
+        val corner = ogRadius + (min(deviceRadius.first, deviceRadius.second) - ogRadius) * p
+        val bottom = sheet.height.toFloat() + corner
+        dlPourRect.set(left, 0f, right, bottom)
+        // A stadium while it is a narrow column, then the sheet's own corner.
+        val narrow = drop.width / 2f * (1f - spread)
+        dlPourRadius = min(max(corner, narrow), (right - left) / 2f)
+        if (sheet.outlineProvider !== dlPourOutline) sheet.outlineProvider = dlPourOutline
+        sheet.clipToOutline = true
+        sheet.invalidateOutline()
+    }
+
     fun setPadding(sheetIsHidden: Boolean) {
         val peekHeight = binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight ?: 0
+        if (inkDownloads) syncDownloadDrop(!sheetIsHidden)
         val cInsets = view?.rootWindowInsetsCompat ?: return
+        if (inkDownloads) {
+            // The end of the list clears the bar, and the drop when it stands on the bar.
+            val bar = activityBinding?.bottomNav?.height ?: cInsets.getInsets(systemBars()).bottom
+            binding.recycler.updatePaddingRelative(
+                bottom = bar + if (sheetIsHidden) 0 else (DL_DROP_DP - DL_DROP_SINK_DP + 8).dpToPx,
+            )
+            return
+        }
         binding.recycler.updatePaddingRelative(
             bottom = if (sheetIsHidden) {
                 activityBinding?.bottomNav?.height ?: cInsets.getInsets(systemBars()).bottom
@@ -599,6 +852,12 @@ class RecentsController(bundle: Bundle? = null) :
     }
 
     override fun onDestroyView(view: View) {
+        (activityBinding?.bottomNav as? InkBottomNavigationView)?.removePassThrough(dlDropTouch)
+        dlDropAnimator?.cancel()
+        dlDropAnimator = null
+        dlGoo = null
+        dlDrop = null
+        inkDownloads = false
         // Paired with dlBottomSheet.onCreate(this) in onViewCreated, which re-attaches the presenter
         binding.downloadBottomSheet.root.onDestroy()
         snack?.dismiss()
@@ -1005,6 +1264,7 @@ class RecentsController(bundle: Bundle? = null) :
         if (type.isEnter && isControllerVisible) {
             updateTitleAndMenu()
         }
+        if (type.isEnter && dlDropShown > 0f) dlGoo?.rise()
     }
 
     fun hasQueue() = presenter.downloadManager.hasQueue()
@@ -1081,3 +1341,9 @@ class RecentsController(bundle: Bundle? = null) :
         adapter.setEndlessScrollListener(this, progressItem!!)
     }
 }
+
+/** The download drop, as big as the library's. */
+private const val DL_DROP_DP = 34
+
+/** How deep the drop sits in the bar's pill, as the library's does (its sink and its extra sink). */
+private const val DL_DROP_SINK_DP = 12
