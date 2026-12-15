@@ -1,8 +1,8 @@
 name: Test APK
 
-# Builds a debug APK of the redesign branch and puts it on the "teste-design" pre-release,
-# so it can be downloaded and installed on a phone. The debug build has its own app id,
-# so it installs next to the regular app instead of replacing it.
+# Builds a debug APK of the redesign branch and keeps it as a run artifact. It no longer
+# publishes the "teste-design" pre-release: the 2.0 betas are what gets tested now.
+# The debug build has its own app id, so it installs next to the regular app.
 on:
   push:
     branches:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -92,13 +92,3 @@ jobs:
           name: karasu-teste-design-${{ github.sha }}
           path: karasu-teste-design.apk
 
-      - name: Publish pre-release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release delete teste-design --cleanup-tag -y || true
-          gh release create teste-design karasu-teste-design.apk \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "Karasu teste do design (${GITHUB_SHA::7})" \
-            --notes "APK de teste da branch feat/New-Design, commit ${GITHUB_SHA::7}. Instala ao lado do app normal, não substitui."
