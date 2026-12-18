@@ -157,6 +157,11 @@ android {
         checkReleaseBuilds = false
     }
 
+    // The capture test (karasu.capture) inflates the app's layouts and themes under Robolectric.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     namespace = "eu.kanade.tachiyomi"
 }
 
