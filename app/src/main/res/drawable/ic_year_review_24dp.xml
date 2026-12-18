@@ -1,0 +1,19 @@
+<!--
+    The year in review: an ensō, the brush circle the review opens with, left open at the top
+    right where a small spark sits. Line art like the other entries in More.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M18.52,10.26A8,8 0,1 1,13.74 5.48" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M19.5,1.2Q19.8,4.2 22.8,4.5Q19.8,4.8 19.5,7.8Q19.2,4.8 16.2,4.5Q19.2,4.2 19.5,1.2Z" />
+</vector>

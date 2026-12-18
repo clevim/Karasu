@@ -31,6 +31,7 @@ import eu.kanade.tachiyomi.util.view.InkShapes
 import uy.kohesive.injekt.injectLazy
 import androidx.core.view.isVisible
 import karasu.domain.library.decodeUpdateErrors
+import karasu.domain.wrapped.GetYearInReview
 import android.R as AR
 
 class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.OverflowDialogTheme) {
@@ -139,6 +140,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             dismiss()
         }
 
+        binding.yearReviewItem.isVisible = GetYearInReview.isInSeason()
         binding.yearReviewItem.setOnClickListener {
             activity.showYearInReview()
             dismiss()

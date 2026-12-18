@@ -1784,8 +1784,15 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
     val use3d = model != null && !model.failed
     val show3d = use3d && model?.ready == true
     var torn3d by remember { mutableStateOf<ImageBitmap?>(null) }
+    // A tap while the picks are still on their way is kept, and the pack opens as soon as they land.
+    var queued by remember { mutableStateOf(false) }
     fun open() {
-        if (opening || picks == null) return
+        if (opening) return
+        if (picks == null) {
+            if (!queued) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            queued = true
+            return
+        }
         opening = true
         scope.launch {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1798,6 +1805,7 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
             tear.animateTo(1f, tween(700, easing = Motion.Standard))
         }
     }
+    LaunchedEffect(picks) { if (picks != null && queued) open() }
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         Column(Modifier.padding(horizontal = 28.dp)) {
             Kicker(stringResource(MR.strings.wr_booster_kicker, year + 1), palette.accent)
@@ -1836,7 +1844,7 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                             alpha = 1f - tear.value * tear.value
                             translationY = (bob * swayWeight + tear.value * 160f) * density
                         }
-                        .pointerInput(picks != null) {
+                        .pointerInput(picks) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 down.consume()
@@ -1895,6 +1903,10 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
         }
     }
 }
+
+/** A booster card's cover; the covers are fetched ahead at this size (see YearInReviewController). */
+internal val BOOSTER_CARD_WIDTH = 168.dp
+internal val BOOSTER_CARD_HEIGHT = 240.dp
 
 /** The 3D pack's view: a little larger than the pack's box, so it has room to turn and tilt. */
 private val BOOSTER_VIEW_WIDTH = 260.dp
@@ -2155,13 +2167,13 @@ private fun Modifier.dealt(index: Int): Modifier = composed {
 private fun BoosterCard(pick: BoosterPick, palette: Palette, modifier: Modifier, onOpen: (Release) -> Unit) {
     val release = pick.release
     val context = LocalContext.current
-    Column(modifier.width(168.dp).clip(RoundedCornerShape(16.dp)).clickable { onOpen(release) }) {
+    Column(modifier.width(BOOSTER_CARD_WIDTH).clip(RoundedCornerShape(16.dp)).clickable { onOpen(release) }) {
         Box {
             AsyncImage(
                 model = release.cover,
                 contentDescription = release.title,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.width(168.dp).height(240.dp).clip(RoundedCornerShape(16.dp)).background(palette.ink.copy(alpha = 0.12f)),
+                modifier = Modifier.width(BOOSTER_CARD_WIDTH).height(BOOSTER_CARD_HEIGHT).clip(RoundedCornerShape(16.dp)).background(palette.ink.copy(alpha = 0.12f)),
             )
             release.type?.let { type ->
                 Text(

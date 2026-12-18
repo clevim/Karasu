@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.viewinterop.AndroidView
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.tan
 
 /*
@@ -120,8 +121,8 @@ private class PackRenderer(
 
     @Volatile private var height = 0
 
-    @Volatile private var running = false
-    private var thread: Thread? = null
+    /** The running draw loop's switch: each surface gets its own, so an old loop never draws on. */
+    private var alive: AtomicBoolean? = null
 
     fun pose(turn: Float, tilt: Float, sheen: Float) {
         this.turn = turn
@@ -129,17 +130,22 @@ private class PackRenderer(
         this.sheen = sheen
     }
 
+    /**
+     * Stops drawing without waiting: the loop lets go of EGL and the surface on its own thread,
+     * so tearing the pack open never holds up the frame the cards come out on.
+     */
     fun stop() {
-        running = false
-        thread?.let { if (it !== Thread.currentThread()) it.join(1000) }
-        thread = null
+        alive?.set(false)
+        alive = null
     }
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
         this.width = width
         this.height = height
-        running = true
-        thread = Thread({ run(surface) }, "BoosterPack").also { it.start() }
+        stop()
+        val switch = AtomicBoolean(true)
+        alive = switch
+        Thread({ run(surface, switch) }, "BoosterPack").start()
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
@@ -147,9 +153,10 @@ private class PackRenderer(
         this.height = height
     }
 
+    // The draw loop releases the surface once it has let go of it (hence false).
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
         stop()
-        return true
+        return false
     }
 
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
@@ -158,7 +165,7 @@ private class PackRenderer(
         main.post { state.failed = true }
     }
 
-    private fun run(surface: SurfaceTexture) {
+    private fun run(surface: SurfaceTexture, alive: AtomicBoolean) {
         val egl = Egl()
         try {
             if (!egl.start(surface)) {
@@ -167,7 +174,7 @@ private class PackRenderer(
             }
             val scene = Scene(context)
             var shown = false
-            while (running) {
+            while (alive.get()) {
                 val started = SystemClock.uptimeMillis()
                 scene.draw(width, height, turn, tilt, sheen, density)
                 if (!egl.swap()) break
@@ -184,9 +191,10 @@ private class PackRenderer(
             }
             scene.release()
         } catch (e: Throwable) {
-            if (running) fail()
+            if (alive.get()) fail()
         } finally {
             egl.release()
+            surface.release()
         }
     }
 

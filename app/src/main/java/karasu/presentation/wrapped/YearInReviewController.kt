@@ -21,6 +21,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.size.Scale
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.source.key
 import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
@@ -55,7 +61,10 @@ class YearInReviewController : BaseComposeController() {
             result = computed
             loaded = true
             val review = computed?.review ?: return@LaunchedEffect
-            if (!review.isEmpty) booster = withIOContext { getYearInReview.booster(review) }
+            if (review.isEmpty) return@LaunchedEffect
+            val picks = withIOContext { getYearInReview.booster(review) }
+            prefetchCovers(picks)
+            booster = picks
         }
         val current = result
         when {
@@ -97,6 +106,25 @@ class YearInReviewController : BaseComposeController() {
         }
     }
 
+    /**
+     * The booster's covers, fetched while the stories play rather than when the pack tears open:
+     * fetched only as each card came out, they arrived late and one by one, worst of all when the
+     * stories were swiped through quickly. Each is decoded at the card's own size, so the card
+     * takes it straight from memory. The pack waits for the first few (a few seconds at most),
+     * the cards that show first; the rest keep loading behind.
+     */
+    private suspend fun prefetchCovers(picks: List<BoosterPick>) {
+        val context = activity?.applicationContext ?: return
+        val density = context.resources.displayMetrics.density
+        val width = (BOOSTER_CARD_WIDTH.value * density).roundToInt()
+        val height = (BOOSTER_CARD_HEIGHT.value * density).roundToInt()
+        val loader = context.imageLoader
+        val jobs = picks.mapNotNull { it.release.cover }.map { cover ->
+            loader.enqueue(ImageRequest.Builder(context).data(cover).size(width, height).scale(Scale.FILL).build()).job
+        }
+        withTimeoutOrNull(COVER_WAIT_MS) { jobs.take(COVERS_FIRST).awaitAll() }
+    }
+
     /** The summary card as a PNG in the cache, handed to the system share sheet. */
     private fun share(image: ImageBitmap) {
         val context = activity ?: return
@@ -123,5 +151,10 @@ class YearInReviewController : BaseComposeController() {
                 startActivity(Intent.createChooser(intent, context.getString(MR.strings.share)))
             }
         }
+    }
+
+    private companion object {
+        const val COVERS_FIRST = 3
+        const val COVER_WAIT_MS = 2_500L
     }
 }

@@ -130,10 +130,12 @@ class GetYearInReview {
         /** Cards in the pack, and how many are picked so the Portuguese check can drop a few. */
         private const val BOOSTER_SIZE = 8
         private const val BOOSTER_ASK = 12
-        private const val PT_TIMEOUT_MS = 6_000L
+        private const val PT_TIMEOUT_MS = 3_500L
 
-        /** Until the end of February the review is of the year before, so January has one to look at. */
-        fun currentYear(now: Calendar = Calendar.getInstance()): Int =
-            if (now.get(Calendar.MONTH) <= Calendar.FEBRUARY) now.get(Calendar.YEAR) - 1 else now.get(Calendar.YEAR)
+        /** The year the review is of: it only opens in November and December, so this one. */
+        fun currentYear(now: Calendar = Calendar.getInstance()): Int = now.get(Calendar.YEAR)
+
+        /** The review is a year-end thing: it shows in More from 1 November to 31 December, then goes. */
+        fun isInSeason(now: Calendar = Calendar.getInstance()): Boolean = now.get(Calendar.MONTH) >= Calendar.NOVEMBER
     }
 }
