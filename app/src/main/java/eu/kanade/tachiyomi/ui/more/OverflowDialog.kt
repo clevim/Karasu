@@ -139,6 +139,11 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             dismiss()
         }
 
+        binding.yearReviewItem.setOnClickListener {
+            activity.showYearInReview()
+            dismiss()
+        }
+
         binding.savedPagesItem.setOnClickListener {
             activity.showSavedPages()
             dismiss()

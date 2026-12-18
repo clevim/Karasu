@@ -120,4 +120,34 @@
         <item quantity="many">Próximos %d capítulos não lidos</item>
         <item quantity="other">Próximos %d capítulos não lidos</item>
     </plurals>
+    <plurals name="wr_chapters_word">
+        <item quantity="one">capítulo</item>
+        <item quantity="many">capítulos</item>
+        <item quantity="other">capítulos</item>
+    </plurals>
+    <plurals name="wr_days_word">
+        <item quantity="one">dia</item>
+        <item quantity="many">dias</item>
+        <item quantity="other">dias</item>
+    </plurals>
+    <plurals name="wr_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="wr_chapters">
+        <item quantity="one">%1$s capítulo</item>
+        <item quantity="many">%1$s capítulos</item>
+        <item quantity="other">%1$s capítulos</item>
+    </plurals>
+    <plurals name="wr_faithful_month">
+        <item quantity="one">Em %1$s: %2$d capítulo</item>
+        <item quantity="many">Em %1$s: %2$d capítulos</item>
+        <item quantity="other">Em %1$s: %2$d capítulos</item>
+    </plurals>
+    <plurals name="wr_new_title">
+        <item quantity="one">%1$s série nova na biblioteca</item>
+        <item quantity="many">%1$s séries novas na biblioteca</item>
+        <item quantity="other">%1$s séries novas na biblioteca</item>
+    </plurals>
 </resources>

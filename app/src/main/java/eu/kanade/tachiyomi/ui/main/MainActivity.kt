@@ -168,6 +168,7 @@ import karasu.i18n.MR
 import karasu.presentation.core.Constants
 import karasu.presentation.extension.repo.ExtensionRepoController
 import karasu.presentation.onboarding.OnboardingController
+import karasu.presentation.wrapped.YearInReviewController
 import karasu.util.lang.getString
 import android.R as AR
 
@@ -1739,6 +1740,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun showStats() {
         router.pushController(StatsController().withFadeTransaction())
+    }
+
+    fun showYearInReview() {
+        router.pushController(YearInReviewController().withFadeTransaction())
     }
 
     fun showUpdateErrors() {

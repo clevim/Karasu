@@ -113,7 +113,7 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
     private var matcher: ((Release) -> Boolean)? = null
 
     /** Whether the library has a release: by the catalogue ids its tracks and lookups found, or by name. */
-    private suspend fun libraryMatcher(): (Release) -> Boolean {
+    internal suspend fun libraryMatcher(): (Release) -> Boolean {
         val library = getLibraryManga.await().map { it.manga }.distinctBy { it.id }
         val known = extras.all()
         val anilist = getTrack.awaitAll().filter { it.sync_id == TrackManager.ANILIST }.map { it.media_id.toString() }.toSet() +

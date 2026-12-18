@@ -107,11 +107,23 @@
                     app:layout_constraintWidth_min="wrap"
                     android:layout_height="wrap_content"
                     app:layout_constraintTop_toBottomOf="@id/settings_item"
-                    app:layout_constraintBottom_toTopOf="@+id/saved_pages_item"
+                    app:layout_constraintBottom_toTopOf="@+id/year_review_item"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     android:text="@string/stats"
                     app:icon="@drawable/ic_query_stats_24dp" />
+
+                <eu.kanade.tachiyomi.widget.MenuSheetItemView
+                    android:id="@+id/year_review_item"
+                    android:layout_width="0dp"
+                    app:layout_constraintWidth_min="wrap"
+                    android:layout_height="wrap_content"
+                    app:layout_constraintTop_toBottomOf="@id/stats_item"
+                    app:layout_constraintBottom_toTopOf="@+id/saved_pages_item"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    android:text="@string/wr_menu"
+                    app:icon="@drawable/ic_calendar_month_24dp" />
 
 
                 <eu.kanade.tachiyomi.widget.MenuSheetItemView
@@ -119,7 +131,7 @@
                     android:layout_width="0dp"
                     app:layout_constraintWidth_min="wrap"
                     android:layout_height="wrap_content"
-                    app:layout_constraintTop_toBottomOf="@id/stats_item"
+                    app:layout_constraintTop_toBottomOf="@id/year_review_item"
                     app:layout_constraintBottom_toTopOf="@+id/duplicates_item"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
