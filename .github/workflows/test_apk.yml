@@ -1,7 +1,8 @@
 name: Test APK
 
-# Builds a debug APK of the redesign branch and keeps it as a run artifact. It no longer
-# publishes the "teste-design" pre-release: the 2.0 betas are what gets tested now.
+# Builds a debug APK of the redesign branch and keeps it as a run artifact. It also puts the APK on
+# a draft release, "teste-design": a draft is never public, but its .apk can be downloaded and
+# installed straight from the phone, which a run artifact (a zip behind a sign-in) cannot.
 # The debug build has its own app id, so it installs next to the regular app.
 on:
   push:
@@ -14,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -92,3 +93,18 @@ jobs:
           name: karasu-teste-design-${{ github.sha }}
           path: karasu-teste-design.apk
 
+      # One draft at a time: the previous test build's draft goes, this one replaces it.
+      - name: Put the APK on the test draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          short=$(git rev-parse --short=9 HEAD)
+          cp karasu-teste-design.apk "karasu-teste-$short.apk"
+          gh api "repos/${{ github.repository }}/releases?per_page=30" \
+            --jq '.[] | select(.draft and .tag_name == "teste-design") | .id' |
+            while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/releases/$id"; done
+          gh release create teste-design "karasu-teste-$short.apk" \
+            --draft \
+            --target "${{ github.sha }}" \
+            --title "Teste $short" \
+            --notes "APK de teste da feat/New-Design no commit $short. Rascunho, não publicado."
