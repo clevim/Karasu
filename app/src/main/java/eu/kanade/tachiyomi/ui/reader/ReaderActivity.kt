@@ -1004,10 +1004,18 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                         readerNavGestureDetector.lockVertical = false
                         readerNavGestureDetector.hasScrollHorizontal = true
                         isScrollingThroughPagesOrChapters = true
+                        scrubDownValue = slider.value
+                        slider.removeCallbacks(startScrubPreview)
+                        slider.postDelayed(startScrubPreview, SCRUB_HOLD_MS)
                     }
 
                     override fun onStopTrackingTouch(slider: Slider) {
                         isScrollingThroughPagesOrChapters = false
+                        slider.removeCallbacks(startScrubPreview)
+                        if (scrubPreview?.isShowing == true) {
+                            scrubPreview?.hide()
+                            moveToPageIndex(slider.value.roundToInt())
+                        }
                     }
                 },
             )
@@ -1038,7 +1046,17 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
 
         // Init listeners on bottom menu
-        binding.readerNav.pageSeekbar.addOnChangeListener { _, value, fromUser ->
+        binding.readerNav.pageSeekbar.addOnChangeListener { slider, value, fromUser ->
+            if (fromUser && scrubPreview?.isShowing == true) {
+                // Held: the card follows the thumb, and the page changes on release.
+                scrubPreview?.move(value.roundToInt(), scrubThumbX(slider))
+                loadScrubThumbnails()
+                return@addOnChangeListener
+            }
+            if (fromUser && kotlin.math.abs(value - scrubDownValue) >= 1f) {
+                // Dragged before the hold: the slider turns pages as it always has.
+                slider.removeCallbacks(startScrubPreview)
+            }
             if (viewer != null && fromUser) {
                 val prevValue = (viewer as? PagerViewer)?.pager?.currentItem ?: -1
                 moveToPageIndex(value.roundToInt())
@@ -1612,6 +1630,64 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
      * Moves the viewer to the given page [index]. It does nothing if the viewer is null or the
      * page is not found.
      */
+    /** The trickplay card over the page slider; made the first time the slider is held. */
+    private var scrubPreview: PageScrubPreview? = null
+
+    /** The slider's value when it was touched, to tell a hold from a drag. */
+    private var scrubDownValue = 0f
+
+    private val startScrubPreview = Runnable {
+        val slider = binding.readerNav.pageSeekbar
+        val chapter = viewModel.getCurrentChapter() ?: return@Runnable
+        val pages = chapter.pages ?: return@Runnable
+        if (pages.size < 2 || !slider.isPressed && !isScrollingThroughPagesOrChapters) return@Runnable
+        val preview = scrubPreview ?: PageScrubPreview(this).also {
+            binding.root.addView(
+                it,
+                androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            it.translationZ = 40f
+            scrubPreview = it
+        }
+        val sliderPos = IntArray(2).also { slider.getLocationInWindow(it) }
+        val rootPos = IntArray(2).also { binding.root.getLocationInWindow(it) }
+        preview.show(
+            chapter.chapter.id,
+            pages,
+            slider.value.roundToInt(),
+            scrubThumbX(slider),
+            (sliderPos[1] - rootPos[1]).toFloat(),
+        )
+        slider.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        loadScrubThumbnails()
+    }
+
+    /** Where the slider's thumb is, across the reader's root view. */
+    private fun scrubThumbX(slider: Slider): Float {
+        val sliderPos = IntArray(2).also { slider.getLocationInWindow(it) }
+        val rootPos = IntArray(2).also { binding.root.getLocationInWindow(it) }
+        val span = (slider.valueTo - slider.valueFrom).takeIf { it > 0f } ?: 1f
+        var fraction = (slider.value - slider.valueFrom) / span
+        if (slider.layoutDirection == View.LAYOUT_DIRECTION_RTL) fraction = 1f - fraction
+        return (sliderPos[0] - rootPos[0]) + slider.trackSidePadding + slider.trackWidth * fraction
+    }
+
+    /** Decodes the thumbnails the card shows now, off the main thread. */
+    private fun loadScrubThumbnails() {
+        val preview = scrubPreview ?: return
+        val wanted = preview.missing()
+        if (wanted.isEmpty()) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            wanted.forEach { i ->
+                val bitmap = preview.decode(i) ?: return@forEach
+                withContext(Dispatchers.Main) { preview.onThumbnail(i, bitmap) }
+            }
+        }
+    }
+
     fun moveToPageIndex(index: Int, animated: Boolean = true, chapterChange: Boolean = false) {
         val viewer = viewer ?: return
         val currentChapter = viewModel.getCurrentChapter() ?: return
@@ -2459,3 +2535,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
     }
 }
+
+/** How long the page slider is held before the trickplay card comes up. */
+private const val SCRUB_HOLD_MS = 300L
