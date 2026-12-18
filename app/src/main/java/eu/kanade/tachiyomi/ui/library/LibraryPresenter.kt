@@ -77,6 +77,7 @@ import karasu.domain.chapter.interactor.UpdateChapter
 import karasu.domain.chapter.models.ChapterUpdate
 import karasu.domain.history.interactor.GetHistory
 import karasu.domain.library.LibraryPreferences
+import karasu.domain.library.editUpdateErrors
 import karasu.domain.manga.interactor.GetLibraryManga
 import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.interactor.UpdateManga
@@ -865,6 +866,21 @@ class LibraryPresenter(
 //    }
 
     /**
+     * Drops the last update errors of series no longer in the library. Removing, migrating away
+     * and deleting all end here as a new library list, wherever in the app they happened, so the
+     * "Update errors" count in More never counts series the user already dealt with.
+     */
+    private fun pruneUpdateErrors(library: List<LibraryManga>) {
+        runCatching {
+            preferences.lastUpdateErrors().editUpdateErrors { stored ->
+                if (stored.isEmpty()) return@editUpdateErrors stored
+                val ids = library.mapNotNullTo(HashSet()) { it.manga.id }
+                stored.filterKeys { it in ids }
+            }
+        }
+    }
+
+    /**
      * Library's flow.
      *
      * If category id '-1' is not empty, it means the library not grouped by categories
@@ -879,6 +895,7 @@ class LibraryPresenter(
             libraryPreferences.hiddenLibraryTabs().changes(),
         ) { allDbCategories, allLibraryManga, prefs, _, hiddenTabPrefs ->
             groupType = prefs.groupType
+            pruneUpdateErrors(allLibraryManga)
 
             val hiddenTabs = if (groupType <= BY_DEFAULT && libraryIsGrouped) {
                 hiddenTabIds(hiddenTabPrefs, allDbCategories, allLibraryManga)

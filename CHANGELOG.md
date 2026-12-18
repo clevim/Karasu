@@ -12,8 +12,16 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [2.0.1]
 
+### Changes
+- Source status dots are saved and show at once. Each source is checked again only after 12 hours, and real use (browsing, searching, opening a series, reading, updating) keeps its dot current: an answer under 3 seconds is online, a slower one is slow, a failure is offline
+
 ### Fixes
 - Sources that report an HTTP error no longer crash the app, for example while migrating from the update errors screen. The release build had dropped the error constructor that extensions call
+- Tapping a source no longer closes the app on some images. Image files the bundled decoder can't read safely (any HEIF/AVIF-style file it doesn't recognise) now go to the system decoder, which shows an error image instead of crashing
+- The year in review no longer loads forever, and leaving it no longer freezes the app. Its history query, and the History tab's, scanned every saved series for each chapter read: minutes on a large database, holding the database the whole time. They now look each series up directly; if the review still fails or takes too long, it says so and offers to try again
+- Migration: the selected card no longer clips on narrow screens, and a target that fails to load ends as "not found" instead of spinning forever
+- "Update errors" in More counts only series still failing in the library. A series fixed by a later update, a manual refresh, a migration or a removal drops off the count
+- Smoother ink navigation bar, lighter page scrub previews and correct covers in update notifications
 
 ## [2.0.0]
 

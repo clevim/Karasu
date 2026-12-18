@@ -74,6 +74,10 @@ class TachiyomiImageDecoder(private val resources: ImageSource, private val opti
             // (an uncaught heif::Error), which no try/catch can stop. Android decodes these
             // itself, so hand them to the system decoder whenever it can.
             if (ImageUtil.isSystemDecodable(type)) return null
+            // Any other ISO media file (an unnamed brand, a video, a broken HEIF on an old phone)
+            // would still reach libheif inside the native decoder, which aborts the app on a bad
+            // one: leave it to the system decoder, which fails it with an error image instead.
+            if (!ImageUtil.isSafeForNativeDecoder(result.source.source(), type)) return null
             if (isApplicable(type) || options.customDecoder) return TachiyomiImageDecoder(result.source, options)
             return null
         }

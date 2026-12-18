@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import karasu.translation.PendingTranslationJob
 import eu.kanade.tachiyomi.util.system.connectivityManager
 import android.content.Context
@@ -397,7 +398,7 @@ class Downloader(
                 // Otherwise, pull page list from network and add them to download object
                 val pages = when (val mangaId = download.manga.id) {
                     // Never persisted, so it can't have merged sources to fall back to.
-                    null -> source.getPageList(download.chapter)
+                    null -> SourceStatusChecker.track(source.id) { source.getPageList(download.chapter) }
                     else -> mergedSourceFallback.getPages(mangaId, download.chapter, source)
                         .also { source = it.source }
                         .pages

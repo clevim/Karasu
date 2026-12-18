@@ -1,11 +1,15 @@
 package eu.kanade.tachiyomi.ui.source.globalsearch
 
 import eu.kanade.tachiyomi.source.ReleasesSource
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import karasu.domain.recommendation.mangaBakaNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.database.models.adoptCoverFrom
 import eu.kanade.tachiyomi.data.database.models.create
@@ -194,7 +198,9 @@ open class GlobalSearchPresenter(
      * series under the group's own title; a tracker's romaji or English name is what finds it.
      */
     private suspend fun searchWithFallbacks(source: CatalogueSource, query: String): MangasPage {
-        var last = source.getSearchManga(1, query, source.getFilterList())
+        var last = SourceStatusChecker.track(source.id, ofList = true) {
+            source.getSearchManga(1, query, source.getFilterList())
+        }
         if (last.mangas.isNotEmpty()) return last
         // Only now, and once per query however many sources came back empty: a plain search
         // has no series behind it, so the other names are asked of MangaBaka.
@@ -246,7 +252,16 @@ open class GlobalSearchPresenter(
                         val mangas = try {
                             searchWithFallbacks(source, query)
                                 .also { readFailures.clearSource(source.id) }
-                        } catch (error: Exception) {
+                        } catch (error: Throwable) {
+                            // A new query cancelling this one is not the source's failure; a
+                            // timeout thrown inside the extension is, so only a cancelled
+                            // search passes on.
+                            if (error is CancellationException) currentCoroutineContext().ensureActive()
+                            // Throwable: an extension can throw an Error (NoSuchMethodError when
+                            // built against another API), and an uncaught one failed the parent
+                            // job, which cancelled every other source and left their rows
+                            // spinning. One source's failure stays its own empty row.
+                            //
                             // Remembering this is what makes the ordering above self-correcting:
                             // the next search puts whatever just timed out at the back instead of
                             // making the user wait through it again.
@@ -313,7 +328,9 @@ open class GlobalSearchPresenter(
                             withUIContext {
                                 view?.onMangaInitialized(source as CatalogueSource, manga)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
                             withUIContext {
                                 view?.onMangaInitialized(source as CatalogueSource, it)
                             }

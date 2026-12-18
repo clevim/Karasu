@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import karasu.domain.chapter.services.ChapterRecognition
 import karasu.domain.manga.failures.ReadFailures
 import karasu.domain.manga.interactor.GetManga
@@ -111,12 +112,14 @@ class MergedSourceFallback(
                     // `memo`. A source that needs one to list chapters cannot serve as a fallback
                     // and gets recorded as a read failure. Fixing it means storing the memo per
                     // merged entry; worth it if such a source turns up as somebody's fallback.
-                    val chapters = source.getMangaUpdate(
-                        SManga.create().apply { url = candidate.mangaUrl },
-                        chapters = emptyList(),
-                        fetchDetails = false,
-                        fetchChapters = true,
-                    ).chapters
+                    val chapters = SourceStatusChecker.track(source.id) {
+                        source.getMangaUpdate(
+                            SManga.create().apply { url = candidate.mangaUrl },
+                            chapters = emptyList(),
+                            fetchDetails = false,
+                            fetchChapters = true,
+                        )
+                    }.chapters
                     matchChapter(chapters, chapter.chapter_number, mangaTitle)
                 }
                 if (target == null) {
@@ -126,7 +129,7 @@ class MergedSourceFallback(
                     readFailures.record(mangaId, source.id, mangaTitle, MISSING_CHAPTER_MESSAGE)
                     continue
                 }
-                source.getPageList(target)
+                SourceStatusChecker.track(source.id) { source.getPageList(target) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {

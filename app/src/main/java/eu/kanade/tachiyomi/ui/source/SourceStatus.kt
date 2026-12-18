@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.source
 
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -12,6 +13,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLException
 import karasu.i18n.MR
 import kotlinx.coroutines.CancellationException
@@ -19,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import uy.kohesive.injekt.injectLazy
 
 /** Sumi browse (design A): whether a source's site answers, as the dot on its tile. */
 enum class SourceStatus(val color: Int, val label: StringResource) {
@@ -95,9 +99,14 @@ object SourceStatusRules {
      * titles that arrived, in [millis]. A search that found nothing says nothing against the
      * source. Any other error means it did not list: down, or slow for "too many requests".
      */
-    fun fromOutcome(error: Throwable?, millis: Long = 0L): SourceStatus? = when (error) {
+    fun fromOutcome(error: Throwable?, millis: Long = 0L, ofList: Boolean = true): SourceStatus? = when (error) {
         null -> if (millis > SLOW_MS) SourceStatus.SLOW else SourceStatus.UP
-        is HttpException -> classify(error.code, 0L, ofList = true) { null }
+        // One title's or chapter's page that is gone (404 and the like) says nothing of the source.
+        is HttpException -> if (!ofList && error.code in 400..499 && error.code != 429) {
+            null
+        } else {
+            classify(error.code, 0L, ofList = true) { null }
+        }
         is NoResultsException -> null
         is UnknownHostException, is ConnectException, is SocketTimeoutException, is SSLException ->
             SourceStatus.DOWN
@@ -147,15 +156,41 @@ object SourceStatusRules {
  * the source's call meet it, and the solver would open its WebView, once per host at a time. At most [PARALLEL] checks at a time, each within [CALL_MS].
  */
 object SourceStatusChecker {
-    private const val TTL_MS = 10 * 60 * 1000L
+    /** A dot measured less than this long ago, by a check or by real use, is not checked again. */
+    private const val TTL_MS = 12 * 60 * 60 * 1000L
+
+    /** A source the check could not judge (no address to ask) is not asked again before this. */
+    private const val RETRY_MS = 10 * 60 * 1000L
     private const val PARALLEL = 4
     private const val CALL_MS = 12_000L
 
+    /** Dots older than this are dropped when saving: a source removed long ago. */
+    private const val KEEP_MS = 30L * 24 * 60 * 60 * 1000
+    private const val SAVE_DELAY_MS = 1_500L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Semaphore(PARALLEL)
-    private val checkedAt = HashMap<Long, Long>()
+
+    private class Measured(val status: SourceStatus, val at: Long)
+
+    private val lock = Any()
+
+    /** Each source's last status and when it was measured; saved, so it outlives the app. */
+    private val measured = HashMap<Long, Measured>()
+
+    /** When the check last started on a source (memory only), and the ones it is on now. */
+    private val tried = HashMap<Long, Long>()
+    private val running = HashSet<Long>()
+    private val saving = AtomicBoolean(false)
+
+    private val preferences: PreferencesHelper by injectLazy()
+
     private val _statuses = MutableStateFlow<Map<Long, SourceStatus>>(emptyMap())
     val statuses: StateFlow<Map<Long, SourceStatus>> = _statuses.asStateFlow()
+
+    init {
+        load()
+    }
 
     /** Each source's own client, less the Cloudflare solver, with the check's timeouts. */
     private val clients = ConcurrentHashMap<Long, OkHttpClient>()
@@ -173,30 +208,116 @@ object SourceStatusChecker {
             .build()
     }
 
-    /** Checks the sources not checked in the last ten minutes. Other sources get no dot. */
+    /**
+     * Checks the sources whose dot is older than [TTL_MS] (about twice a day), [PARALLEL] at a time.
+     * Saved dots show at once; a source used since (see [track]) is not asked again.
+     */
     fun check(sources: List<CatalogueSource>) {
         val now = System.currentTimeMillis()
-        val due = synchronized(checkedAt) {
+        val due = synchronized(lock) {
             sources.filterIsInstance<HttpSource>()
-                .filter { now - (checkedAt[it.id] ?: 0L) > TTL_MS }
-                .onEach { checkedAt[it.id] = now }
+                .filter { it.id !in running && isStale(it.id, now) && now - (tried[it.id] ?: 0L) > RETRY_MS }
+                .onEach {
+                    running += it.id
+                    tried[it.id] = now
+                }
         }
         due.forEach { source ->
             scope.launch {
-                val status = gate.withPermit { probe(source) } ?: return@launch
-                _statuses.update { it + (source.id to status) }
+                try {
+                    val status = gate.withPermit {
+                        // Used while it waited for a slot: real use already says how it is.
+                        if (!synchronized(lock) { isStale(source.id, System.currentTimeMillis()) }) {
+                            null
+                        } else {
+                            probe(source)
+                        }
+                    } ?: return@launch
+                    record(source.id, status)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    // A source's own code failing in an unexpected way leaves its dot as it was.
+                } finally {
+                    synchronized(lock) { running -= source.id }
+                }
             }
         }
     }
 
+    private fun isStale(sourceId: Long, now: Long): Boolean =
+        now - (measured[sourceId]?.at ?: 0L) > TTL_MS
+
     /**
      * What one attempt to load a source's list says: [error] null is a page that arrived, in
-     * [millis]. A search that found nothing changes nothing.
+     * [millis]. A search that found nothing changes nothing. [ofList]: false for a call about one
+     * title (details, chapters, pages), where a missing page says nothing of the source.
      */
-    fun report(sourceId: Long, error: Throwable?, millis: Long = 0L) {
-        val status = SourceStatusRules.fromOutcome(error, millis) ?: return
-        synchronized(checkedAt) { checkedAt[sourceId] = System.currentTimeMillis() }
-        _statuses.update { it + (sourceId to status) }
+    fun report(sourceId: Long, error: Throwable?, millis: Long = 0L, ofList: Boolean = true) {
+        if (error is CancellationException) return
+        val status = SourceStatusRules.fromOutcome(error, millis, ofList) ?: return
+        record(sourceId, status)
+    }
+
+    /**
+     * Runs one real call to a source (a list, a search, details, chapters, pages) and lets its
+     * outcome and time set the source's dot. Costs nothing more than the call itself; a cancelled
+     * call says nothing.
+     */
+    inline fun <T> track(sourceId: Long, ofList: Boolean = false, block: () -> T): T {
+        val start = System.nanoTime()
+        val result = try {
+            block()
+        } catch (e: Throwable) {
+            report(sourceId, e, ofList = ofList)
+            throw e
+        }
+        report(sourceId, null, (System.nanoTime() - start) / 1_000_000, ofList)
+        return result
+    }
+
+    private fun record(sourceId: Long, status: SourceStatus) {
+        synchronized(lock) { measured[sourceId] = Measured(status, System.currentTimeMillis()) }
+        // An unchanged map does not emit, so the tiles redraw only when a dot changes.
+        _statuses.update { if (it[sourceId] == status) it else it + (sourceId to status) }
+        scheduleSave()
+    }
+
+    /** Many reports in a row (a library update) are written once, a moment after the first. */
+    private fun scheduleSave() {
+        if (!saving.compareAndSet(false, true)) return
+        scope.launch {
+            delay(SAVE_DELAY_MS)
+            saving.set(false)
+            runCatching { save() }
+        }
+    }
+
+    /** Compact: "id:status:millis" for each source, comma separated. */
+    private fun save() {
+        val now = System.currentTimeMillis()
+        val text = synchronized(lock) {
+            measured.entries
+                .filter { now - it.value.at < KEEP_MS }
+                .joinToString(",") { (id, m) -> "$id:${m.status.ordinal}:${m.at}" }
+        }
+        preferences.sourceStatuses().set(text)
+    }
+
+    private fun load() {
+        val text = runCatching { preferences.sourceStatuses().get() }.getOrNull().orEmpty()
+        if (text.isEmpty()) return
+        val loaded = HashMap<Long, Measured>()
+        text.split(',').forEach { entry ->
+            val parts = entry.split(':')
+            if (parts.size != 3) return@forEach
+            val id = parts[0].toLongOrNull() ?: return@forEach
+            val status = parts[1].toIntOrNull()?.let { SourceStatus.entries.getOrNull(it) } ?: return@forEach
+            val at = parts[2].toLongOrNull() ?: return@forEach
+            loaded[id] = Measured(status, at)
+        }
+        synchronized(lock) { measured.putAll(loaded) }
+        _statuses.value = loaded.mapValues { it.value.status }
     }
 
     /** Null when the source has no address to ask: it gets no dot rather than a wrong one. */
@@ -225,12 +346,14 @@ object SourceStatusChecker {
                 Result.failure(e)
             }
         }
-        val outcome = withTimeoutOrNull(CALL_MS) { call.await() }
-        val millis = (System.nanoTime() - start) / 1_000_000
-        if (outcome == null) {
-            call.cancel()
-            return SourceStatus.DOWN // no list within the time a check allows
+        val outcome = try {
+            withTimeoutOrNull(CALL_MS) { call.await() }
+        } finally {
+            // Timed out, or the check itself was cancelled: the call is not left running.
+            if (!call.isCompleted) call.cancel()
         }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        if (outcome == null) return SourceStatus.DOWN // no list within the time a check allows
         return SourceStatusRules.fromProbe(outcome.getOrNull(), outcome.exceptionOrNull(), millis)
             ?: site.status
     }

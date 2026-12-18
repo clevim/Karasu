@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
@@ -148,7 +149,7 @@ class HttpPageLoader(
             }
             when (val id = mangaId) {
                 // Never persisted, so it can't have merged sources to fall back to.
-                null -> source.getPageList(chapter.chapter)
+                null -> SourceStatusChecker.track(source.id) { source.getPageList(chapter.chapter) }
                 else -> mergedSourceFallback.getPages(id, chapter.chapter, source)
                     .also { activeSource = it.source }
                     .pages

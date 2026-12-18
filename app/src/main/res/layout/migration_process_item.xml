@@ -5,10 +5,16 @@
     android:layout_height="wrap_content"
     android:gravity="center">
 
+    <!-- The two cards share what the row has, up to 150dp each. Fixed 150dp widths summed to
+         more than a phone row has at larger display sizes (150 + arrow + 150 + 48 against the row
+         minus the Sumi card's margins), and an overfull chain overflows evenly on both ends: the
+         source card was pushed off the row's left edge and its cover, badge and texts clipped. -->
+
     <include
         android:id="@+id/migration_manga_card_from"
         layout="@layout/manga_grid_item"
-        android:layout_width="150dp"
+        android:layout_width="0dp"
+        app:layout_constraintWidth_max="150dp"
         app:layout_constraintVertical_bias="1.0"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -36,7 +42,8 @@
         android:id="@+id/migration_manga_card_to"
         layout="@layout/manga_grid_item"
         app:layout_constraintVertical_bias="1.0"
-        android:layout_width="150dp"
+        android:layout_width="0dp"
+        app:layout_constraintWidth_max="150dp"
         android:layout_height="wrap_content"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/migration_menu"

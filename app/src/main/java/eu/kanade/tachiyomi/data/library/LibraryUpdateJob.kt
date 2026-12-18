@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.library
 
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import karasu.domain.download.DownloadNextUnread
 import karasu.domain.recommendation.CheckPublication
 import karasu.domain.recommendation.IdentifyWithMangaBaka
@@ -98,13 +99,14 @@ import karasu.domain.category.interactor.ApplyCategoryRules
 import karasu.domain.category.interactor.GetCategories
 import karasu.domain.chapter.interactor.GetChapter
 import karasu.domain.library.NotifyThresholdStore
-import karasu.domain.library.encodeUpdateErrors
+import karasu.domain.library.editUpdateErrors
 import karasu.domain.library.pending
 import karasu.domain.manga.failures.FailureCause
 import karasu.domain.manga.failures.causeOf
 import karasu.domain.manga.failures.interactor.GetBrokenSources
 import karasu.domain.manga.failures.interactor.UpdateFailures
 import karasu.domain.manga.interactor.GetLibraryManga
+import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.interactor.UpdateManga
 import karasu.domain.manga.interval.FetchInterval
 import karasu.domain.manga.models.cover
@@ -147,6 +149,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val trackManager: TrackManager = Injekt.get()
     private val mangaShortcutManager: MangaShortcutManager = Injekt.get()
     private val getLibraryManga: GetLibraryManga = Injekt.get()
+    private val getManga: GetManga = Injekt.get()
     private val mergedSourceSync: MergedSourceSync = Injekt.get()
     private val applyCategoryRules: ApplyCategoryRules = Injekt.get()
     private val updateFailures: UpdateFailures = Injekt.get()
@@ -184,6 +187,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     // List containing failed updates
     private val failedUpdates = ConcurrentHashMap<Manga, String>()
+
+    /** Ids whose chapters were fetched fine in this run, so their last error is over. */
+    private val succeededUpdates: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
     // List containing skipped updates
     private val skippedUpdates = ConcurrentHashMap<Manga, String>()
@@ -371,12 +377,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     ensureActive()
                     val networkManga = requestSemaphore.withPermit {
                         try {
-                            source.getMangaUpdate(
-                                manga = manga.manga.copy(),
-                                chapters = emptyList(),
-                                fetchDetails = true,
-                                fetchChapters = false,
-                            ).manga
+                            SourceStatusChecker.track(source.id) {
+                                source.getMangaUpdate(
+                                    manga = manga.manga.copy(),
+                                    chapters = emptyList(),
+                                    fetchDetails = true,
+                                    fetchChapters = false,
+                                )
+                            }.manga
                         } catch (e: java.lang.Exception) {
                             Logger.e(e)
                             null
@@ -445,11 +453,21 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             extraDeferredJobs.awaitAll()
         }
         // Only when chapters were checked, so cancelling a details refresh keeps the last list.
+        // Merged, not replaced: a run that covered one category, or was stopped halfway, says
+        // nothing about the series it never reached. What this run fetched fine is over, what
+        // failed is new, and a series that left the library (removed, migrated away, deleted)
+        // takes its error with it.
         if (mangaToUpdate.isNotEmpty()) {
-            preferences.lastUpdateErrors().set(
-                encodeUpdateErrors(failedUpdates.entries.mapNotNull { (manga, error) -> manga.id?.let { it to error } }.toMap()),
-            )
+            val failed = failedUpdates.entries.mapNotNull { (manga, error) -> manga.id?.let { it to error } }.toMap()
+            runCatching {
+                preferences.lastUpdateErrors().editUpdateErrors { stored ->
+                    stored.filterKeys { id ->
+                        id !in succeededUpdates && id !in failed && getManga.awaitById(id)?.favorite == true
+                    } + failed
+                }
+            }
         }
+        succeededUpdates.clear()
         if (newUpdates.isNotEmpty()) {
             val toNotify = applyNotifyThresholds(newUpdates)
             if (toNotify.isNotEmpty()) notifier.showResultNotification(toNotify)
@@ -571,12 +589,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             // yours", and a merged entry's list carries other sources' chapters, which are none
             // of this source's business. It also skips the merge work for entries that have it.
             val knownChapters = getChapter.awaitAllRaw(manga.manga.id!!, false)
-            val fetchedChapters = source.getMangaUpdate(
-                manga = manga.manga.copy(),
-                chapters = knownChapters,
-                fetchDetails = false,
-                fetchChapters = true,
-            ).chapters
+            val fetchedChapters = SourceStatusChecker.track(source.id) {
+                source.getMangaUpdate(
+                    manga = manga.manga.copy(),
+                    chapters = knownChapters,
+                    fetchDetails = false,
+                    fetchChapters = true,
+                )
+            }.chapters
 
             val newChapters = if (fetchedChapters.isNotEmpty()) {
                 syncChaptersWithSource(fetchedChapters, manga.manga, source)
@@ -630,7 +650,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
             // Reaching here means the source answered, which is what makes the failure count
             // below a count of *consecutive* failures.
-            manga.manga.id?.let { updateFailures.clear(it) }
+            manga.manga.id?.let {
+                updateFailures.clear(it)
+                succeededUpdates.add(it)
+            }
             return@coroutineScope hasDownloads
         } catch (e: Exception) {
             if (e !is CancellationException) {

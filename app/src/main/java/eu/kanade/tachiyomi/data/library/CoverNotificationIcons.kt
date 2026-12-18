@@ -14,6 +14,7 @@ import coil3.asDrawable
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import karasu.domain.manga.models.cover
 
@@ -25,8 +26,10 @@ import karasu.domain.manga.models.cover
 object CoverNotificationIcons {
 
     /** One cover, whole, centred on a clear square. Null when the cover can't be loaded. */
-    suspend fun single(context: Context, manga: Manga, size: Int): Bitmap? {
-        val cover = load(context, manga, size) ?: return null
+    suspend fun single(context: Context, manga: Manga, size: Int): Bitmap? =
+        load(context, manga, size)?.let { single(it, size) }
+
+    private fun single(cover: Bitmap, size: Int): Bitmap {
         val icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(icon)
         val height = size * 0.96f
@@ -44,7 +47,8 @@ object CoverNotificationIcons {
     suspend fun fan(context: Context, manga: List<Manga>, size: Int): Bitmap? {
         val covers = manga.take(3).mapNotNull { load(context, it, size) }
         if (covers.isEmpty()) return null
-        if (covers.size == 1) return single(context, manga.first(), size)
+        // The one that loaded, not the first series again: that one may be the cover that failed.
+        if (covers.size == 1) return single(covers.first(), size)
         val tilts = if (covers.size == 2) listOf(-8f, 8f) else listOf(-8f, 0f, 8f)
         val start = if (covers.size == 2) 10f else 0f
         // The fan is laid out on the digest's 76×52 box, then fitted into the square.
@@ -69,6 +73,8 @@ object CoverNotificationIcons {
         val request = ImageRequest.Builder(context).data(manga.cover())
             .networkCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
+            // Drawn on a software canvas: a hardware bitmap had to be copied first.
+            .allowHardware(false)
             .size(width = (size * COVER_RATIO).toInt().coerceAtLeast(1), height = size)
             .build()
         val drawable = context.imageLoader.execute(request).image?.asDrawable(context.resources)

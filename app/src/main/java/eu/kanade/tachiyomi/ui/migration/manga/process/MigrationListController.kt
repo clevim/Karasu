@@ -17,6 +17,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
+import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.migration.AutoMigrateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -53,7 +54,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import uy.kohesive.injekt.injectLazy
 import karasu.domain.manga.interactor.GetManga
@@ -75,7 +76,9 @@ class MigrationListController(bundle: Bundle? = null) :
 
     private var adapter: MigrationProcessAdapter? = null
 
-    override val coroutineContext: CoroutineContext = Job() + Dispatchers.Default
+    // Supervisor: with a plain Job the first failing child cancelled the whole scope, and every
+    // later launch here (the next search, migrate, copy) silently did nothing.
+    override val coroutineContext: CoroutineContext = SupervisorJob() + Dispatchers.Default
 
     val config = args.getParcelableCompat(CONFIG_EXTRA, MigrationProcedureConfig::class.java)
 
@@ -249,9 +252,15 @@ class MigrationListController(bundle: Bundle? = null) :
         migratingManga.manga.migrationStatus = MigrationStatus.RUNNUNG
         notifyChanged(mangaId)
         launchUI {
-            val result = CoroutineScope(migratingManga.manga.migrationJob).async {
-                val localManga = smartSearchEngine.networkToLocalManga(manga, source.id)
-                try {
+            // Every failure ends in "not found", never in a row left RUNNUNG: the row keeps its
+            // spinner for as long as that status stands, so anything that escapes here (an
+            // extension's HttpException, a NoSuchMethodError from an extension built against
+            // another API, a database error while saving the pick) used to leave it spinning.
+            // Throwable, not Exception: extensions throw Errors too. Only cancellation passes,
+            // and the row is gone then (skipping it is what cancels its job).
+            val result = try {
+                CoroutineScope(migratingManga.manga.migrationJob).async {
+                    val localManga = smartSearchEngine.networkToLocalManga(manga, source.id)
                     val update = source.getMangaUpdate(
                         manga = localManga,
                         chapters = emptyList(),
@@ -263,17 +272,18 @@ class MigrationListController(bundle: Bundle? = null) :
                         updateManga.await(localManga.toMangaUpdate())
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (_: Throwable) {
                         // Details sync is non-fatal; chapters may still migrate.
                     }
                     withIOContext { syncChaptersWithSource(update.chapters, localManga, source) }
                     localManga
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    return@async null
-                }
-            }.await()
+                }.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Logger.e(e) { "Migration target could not be loaded from ${source.name}" }
+                null
+            }
 
             if (result != null) {
                 migratingManga.manga.migrationStatus = MigrationStatus.MANGA_FOUND

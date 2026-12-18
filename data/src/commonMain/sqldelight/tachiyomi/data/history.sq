@@ -45,18 +45,21 @@ WHERE chapters.url = :chapterUrl AND history.history_chapter_id = chapters._id;
 getTotalReadDuration:
 SELECT sum(history_time_read) FROM history;
 
+-- Driven from history, with the manga looked up last by its id. Joining `mangas` first to the
+-- view's computed owner id cannot use an index, so SQLite scanned every manga row for each read
+-- chapter: seconds to minutes once browsing filled the table, holding the database meanwhile.
 getPerPeriod:
 SELECT mangas.*, chapters.*, history.*
-FROM mangas
+FROM history
 -- Through the row the chapter is shown under: a chapter read on a merged source belongs to the
 -- library entry it was merged into, not to its hidden row with no cover of its own.
 JOIN chapter_owner_view AS O
-ON O.manga_id = mangas._id
+ON O.chapter_id = history.history_chapter_id
+JOIN mangas
+ON mangas._id = O.manga_id
 JOIN chapters
 ON chapters._id = O.chapter_id
-JOIN history
-ON chapters._id = history.history_chapter_id
-AND history.history_last_read >= :startDate
+WHERE history.history_last_read >= :startDate
 AND history.history_last_read <= :endDate
 ORDER BY history.history_last_read DESC;
 
@@ -65,23 +68,23 @@ SELECT
     M.*,
     C.*,
     H.*
-FROM mangas AS M
+FROM history AS H
 -- Through the row the chapter is shown under, so a chapter read on a merged source counts for
 -- the library entry it was merged into rather than vanishing behind its hidden row.
 JOIN chapter_owner_view AS O
-ON O.manga_id = M._id
+ON O.chapter_id = H.history_chapter_id
+JOIN mangas AS M
+ON M._id = O.manga_id
 JOIN chapters AS C
 ON C._id = O.chapter_id
-JOIN history AS H
-ON C._id = H.history_chapter_id
-AND H.history_last_read > 0
 LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
 -- Reading something straight from a source still records where you stopped, but it is not on the
 -- shelf, so it does not belong in a list of what you are keeping up with. Adding it to the library
 -- is what makes it appear here. The other branches of these queries already worked this way.
-WHERE M.favorite = 1
+WHERE H.history_last_read > 0
+AND M.favorite = 1
 AND lower(M.title) LIKE '%' || :search || '%'
 AND (
     :apply_filter = 0 OR S.name IS NULL
@@ -94,32 +97,29 @@ SELECT
     M.*,
     C.*,
     H.*
-FROM mangas AS M
-JOIN chapter_owner_view AS O
-ON O.manga_id = M._id
-JOIN chapters AS C
-ON C._id = O.chapter_id
-JOIN history AS H
-ON C._id = H.history_chapter_id
-JOIN (
+FROM (
     SELECT
         O2.manga_id AS manga_id,
         C2._id AS history_chapter_id,
         MAX(H2.history_last_read) AS history_last_read
-    FROM chapters AS C2
+    FROM history AS H2
     JOIN chapter_owner_view AS O2
-    ON O2.chapter_id = C2._id
-    JOIN history AS H2
+    ON O2.chapter_id = H2.history_chapter_id
+    JOIN chapters AS C2
     ON C2._id = H2.history_chapter_id
     GROUP BY O2.manga_id
 ) AS max_last_read
-ON O.manga_id = max_last_read.manga_id
-AND max_last_read.history_chapter_id = H.history_chapter_id
-AND max_last_read.history_last_read > 0
+JOIN mangas AS M
+ON M._id = max_last_read.manga_id
+JOIN history AS H
+ON H.history_chapter_id = max_last_read.history_chapter_id
+JOIN chapters AS C
+ON C._id = H.history_chapter_id
 LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
-WHERE M.favorite = 1
+WHERE max_last_read.history_last_read > 0
+AND M.favorite = 1
 AND lower(M.title) LIKE '%' || :search || '%'
 AND (
     :apply_filter = 0 OR S.name IS NULL
@@ -135,50 +135,42 @@ SELECT  -- Recently read manga
     history.history_chapter_id AS history_chapter_id,
     history.history_last_read AS history_last_read,
     history.history_time_read AS history_time_read
-FROM (  -- Check if there's any unread chapters and whether to include read chapters
-    SELECT M2.*
-    FROM mangas AS M2
-    LEFT JOIN (
-        SELECT O3.manga_id AS manga_id, COUNT(*) AS value
-        FROM chapters AS C3
-        JOIN chapter_owner_view AS O3
-        ON O3.chapter_id = C3._id
-        WHERE C3.read = 0
-        GROUP BY O3.manga_id
-    ) AS unread
-    ON M2._id = unread.manga_id
-    WHERE (
-        :include_read = 0 OR unread.value > 0
-    )
-    GROUP BY M2._id
-    ORDER BY title
-) AS M
-JOIN chapter_owner_view AS O
-ON O.manga_id = M._id
-JOIN chapters AS C
-ON C._id = O.chapter_id
-JOIN history
-ON C._id = history.history_chapter_id
-JOIN (
+FROM (
     SELECT
         O2.manga_id AS manga_id,
         C2._id AS history_chapter_id,
         MAX(H2.history_last_read) AS history_last_read
-    FROM chapters AS C2
+    FROM history AS H2
     JOIN chapter_owner_view AS O2
-    ON O2.chapter_id = C2._id
-    JOIN history AS H2
+    ON O2.chapter_id = H2.history_chapter_id
+    JOIN chapters AS C2
     ON C2._id = H2.history_chapter_id
     GROUP BY O2.manga_id
 ) AS max_last_read  -- Most recent chapters
-ON O.manga_id = max_last_read.manga_id
-AND max_last_read.history_chapter_id = history.history_chapter_id
-AND max_last_read.history_last_read > 0
+JOIN mangas AS M
+ON M._id = max_last_read.manga_id
+JOIN history
+ON history.history_chapter_id = max_last_read.history_chapter_id
+JOIN chapters AS C
+ON C._id = history.history_chapter_id
+LEFT JOIN (  -- Check if there's any unread chapters and whether to include read chapters
+    SELECT O3.manga_id AS manga_id, COUNT(*) AS value
+    FROM chapters AS C3
+    JOIN chapter_owner_view AS O3
+    ON O3.chapter_id = C3._id
+    WHERE C3.read = 0
+    GROUP BY O3.manga_id
+) AS unread
+ON unread.manga_id = M._id
 LEFT JOIN excluded_scanlators AS S
 ON M._id = S.manga_id
 AND C.scanlator = S.name
-WHERE M.favorite = 1
-AND lower(title) LIKE '%' || :search || '%'
+WHERE max_last_read.history_last_read > 0
+AND M.favorite = 1
+AND (
+    :include_read = 0 OR unread.value > 0
+)
+AND lower(M.title) LIKE '%' || :search || '%'
 AND (
     :apply_filter = 0 OR S.name IS NULL
 )

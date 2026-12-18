@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.size.Scale
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
@@ -51,14 +55,25 @@ class YearInReviewController : BaseComposeController() {
     private var result by mutableStateOf<GetYearInReview.Result?>(null)
     private var booster by mutableStateOf<List<BoosterPick>?>(null)
     private var loaded by mutableStateOf(false)
+    private var failed by mutableStateOf(false)
+    private var attempt by mutableIntStateOf(0)
 
     @Composable
     override fun ScreenContent() {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(attempt) {
             if (loaded) return@LaunchedEffect
             val year = GetYearInReview.currentYear()
-            val computed = withIOContext { runCatching { getYearInReview.await(year) }.getOrNull() }
+            // Never an endless spinner: a review that fails or takes too long says so, with a way to try again.
+            val computed = try {
+                withTimeoutOrNull(LOAD_TIMEOUT_MS) { withIOContext { getYearInReview.await(year) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Year in review failed" }
+                null
+            }
             result = computed
+            failed = computed == null
             loaded = true
             val review = computed?.review ?: return@LaunchedEffect
             if (review.isEmpty) return@LaunchedEffect
@@ -69,6 +84,7 @@ class YearInReviewController : BaseComposeController() {
         val current = result
         when {
             !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { InkBrushLoading(size = 64.dp) }
+            failed -> Failed()
             current == null || current.review.isEmpty -> Empty(GetYearInReview.currentYear())
             else -> YearInReviewScreen(
                 review = current.review,
@@ -79,6 +95,31 @@ class YearInReviewController : BaseComposeController() {
                 onOpenRelease = { router.pushController(ReleaseDetailsController(it.key).withFadeTransaction()) },
                 onShare = ::share,
             )
+        }
+    }
+
+    @Composable
+    private fun Failed() {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BrushEnso(MaterialTheme.colorScheme.primary, 140.dp)
+            Text(
+                stringResource(MR.strings.wr_failed_title),
+                style = mincho(minchoFace, MaterialTheme.typography.headlineSmall.fontSize),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+            OutlinedButton(
+                onClick = {
+                    failed = false
+                    loaded = false
+                    attempt++
+                },
+                modifier = Modifier.padding(top = 16.dp),
+            ) { Text(stringResource(MR.strings.retry)) }
         }
     }
 
@@ -156,5 +197,7 @@ class YearInReviewController : BaseComposeController() {
     private companion object {
         const val COVERS_FIRST = 3
         const val COVER_WAIT_MS = 2_500L
+        /** The longest the review is waited for before it offers to try again. */
+        const val LOAD_TIMEOUT_MS = 20_000L
     }
 }

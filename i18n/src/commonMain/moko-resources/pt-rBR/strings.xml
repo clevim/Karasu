@@ -1855,6 +1855,7 @@
     <string name="wr_booster_because">Porque você leu %1$s</string>
     <string name="wr_empty_title">Ainda não há nada de %1$d</string>
     <string name="wr_empty_body">Leia alguns capítulos e sua retrospectiva aparece aqui.</string>
+    <string name="wr_failed_title">Não deu para carregar sua retrospectiva</string>
     <string name="wr_marathon_range">do capítulo %1$s ao %2$s, em</string>
     <string name="wr_seal_ikki">一気 (ikki): tudo de uma vez</string>
     <string name="wr_seal_ichi">一 (ichi): o número um do seu ano</string>

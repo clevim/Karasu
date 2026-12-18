@@ -1951,6 +1951,7 @@
     <string name="wr_booster_because">Because you read %1$s</string>
     <string name="wr_empty_title">Nothing from %1$d yet</string>
     <string name="wr_empty_body">Read a few chapters and your year in review shows up here.</string>
+    <string name="wr_failed_title">Your year in review couldn\'t load</string>
     <string name="wr_marathon_range">from chapter %1$s to %2$s, in</string>
     <string name="wr_seal_ikki">一気 (ikki): all in one go</string>
     <string name="wr_seal_ichi">一 (ichi): the number one of your year</string>

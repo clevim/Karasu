@@ -60,7 +60,11 @@ class PageScrubPreview(context: Context) : View(context) {
     private val rect = RectF()
 
     /** Thumbnails of the open chapter by page index; cleared when the chapter changes. */
-    private val thumbs = LruCache<Int, Bitmap>(24)
+    // Bounded by bytes, not by count: a long-strip page decoded at the card's width was several
+    // MB on its own, and 24 of them could take well over 100 MB on a webtoon.
+    private val thumbs = object : LruCache<Int, Bitmap>(THUMBS_BYTES) {
+        override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount
+    }
     private var chapterKey: Long? = null
 
     private var pages: List<ReaderPage> = emptyList()
@@ -126,7 +130,12 @@ class PageScrubPreview(context: Context) : View(context) {
             var sample = 1
             while (bounds.outWidth / (sample * 2) >= cardWidth * 1.5f) sample *= 2
             val options = BitmapFactory.Options().apply { inSampleSize = sample }
-            stream().use { BitmapFactory.decodeStream(it, null, options) }
+            val bitmap = stream().use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+            // A tall strip only ever shows its top ([drawPage]): keep three widths of it, which
+            // still reads as "tall" there, and let the rest of the page go.
+            val keep = bitmap.width * 3
+            if (bitmap.height <= keep) return bitmap
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, keep).also { if (it !== bitmap) bitmap.recycle() }
         } catch (_: Throwable) {
             null
         }
@@ -228,5 +237,10 @@ class PageScrubPreview(context: Context) : View(context) {
         }
         stroke.color = ColorUtils.setAlphaComponent(if (current) accent else outline, alpha)
         canvas.drawRoundRect(box, radius, radius, stroke)
+    }
+
+    private companion object {
+        /** The thumbnails kept, in bytes: the three on the card and a few on either side. */
+        const val THUMBS_BYTES = 16 * 1024 * 1024
     }
 }

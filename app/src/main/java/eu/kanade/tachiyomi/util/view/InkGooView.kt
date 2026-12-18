@@ -248,6 +248,7 @@ class InkGooView(context: Context) : View(context) {
         bridgeAnimator?.cancel()
         tipsAnimator?.cancel()
         releaseOpening()
+        navView = null
         super.onDetachedFromWindow()
     }
 
@@ -264,8 +265,18 @@ class InkGooView(context: Context) : View(context) {
         if (isVisible) postInvalidateOnAnimation()
     }
 
+    /**
+     * The bottom bar, found once: [navPill] runs several times a frame (pre-draw, the draw check,
+     * onDraw), and the draw check runs on every frame the window draws, a list scroll included.
+     * A findViewById from the root walked the whole window each time. Looked up again only when the
+     * bar it holds has left this window.
+     */
+    private var navView: View? = null
+
     private fun navPill(): Pair<View, InkNavPill>? {
-        val nav = rootView.findViewById<View>(R.id.bottom_nav) ?: return null
+        val nav = navView?.takeIf { it.isAttachedToWindow && it.rootView === rootView }
+            ?: rootView.findViewById<View>(R.id.bottom_nav)?.also { navView = it }
+            ?: return null
         val pill = nav.background as? InkNavPill ?: return null
         if (!nav.isShown) return null
         return nav to pill

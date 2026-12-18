@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import eu.kanade.tachiyomi.ui.source.SourceStatusChecker
 import karasu.domain.manga.interactor.GetExcludedScanlators
 import karasu.domain.migration.MangaAliases
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
@@ -113,6 +114,7 @@ import karasu.domain.history.interactor.GetHistory
 import karasu.domain.koreader.KoreaderPreferences
 import karasu.domain.library.custom.model.CustomMangaInfo
 import karasu.domain.manga.failures.interactor.UpdateFailures
+import karasu.domain.library.editUpdateErrors
 import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.interactor.UpdateManga
 import karasu.domain.manga.interval.FetchInterval
@@ -692,12 +694,14 @@ class MangaDetailsPresenter(
 
             if (fetchDetails && fetchChapters) {
                 try {
-                    val update = source.getMangaUpdate(
-                        manga = manga.copy(),
-                        chapters = existingChapters,
-                        fetchDetails = true,
-                        fetchChapters = true,
-                    )
+                    val update = SourceStatusChecker.track(source.id) {
+                        source.getMangaUpdate(
+                            manga = manga.copy(),
+                            chapters = existingChapters,
+                            fetchDetails = true,
+                            fetchChapters = true,
+                        )
+                    }
                     applyMangaDetailsUpdate(update.manga)
                     applyChapterListUpdate(update.chapters, manualFetch)
                     return@withIOContext
@@ -711,12 +715,14 @@ class MangaDetailsPresenter(
             if (fetchDetails) {
                 try {
                     applyMangaDetailsUpdate(
-                        source.getMangaUpdate(
-                            manga = manga.copy(),
-                            chapters = emptyList(),
-                            fetchDetails = true,
-                            fetchChapters = false,
-                        ).manga,
+                        SourceStatusChecker.track(source.id) {
+                            source.getMangaUpdate(
+                                manga = manga.copy(),
+                                chapters = emptyList(),
+                                fetchDetails = true,
+                                fetchChapters = false,
+                            )
+                        }.manga,
                     )
                 } catch (e: CancellationException) {
                     throw e
@@ -732,12 +738,14 @@ class MangaDetailsPresenter(
             if (fetchChapters) {
                 try {
                     applyChapterListUpdate(
-                        source.getMangaUpdate(
-                            manga = manga.copy(),
-                            chapters = existingChapters,
-                            fetchDetails = false,
-                            fetchChapters = true,
-                        ).chapters,
+                        SourceStatusChecker.track(source.id) {
+                            source.getMangaUpdate(
+                                manga = manga.copy(),
+                                chapters = existingChapters,
+                                fetchDetails = false,
+                                fetchChapters = true,
+                            )
+                        }.chapters,
                         manualFetch,
                     )
                 } catch (e: CancellationException) {
@@ -818,6 +826,9 @@ class MangaDetailsPresenter(
         // clears the broken-source count too — otherwise an entry the user just
         // fixed stays flagged until the next scheduled run.
         updateFailures.clear(manga.id!!)
+        // Same for the "Update errors" list and its count in More: the series is fetching again.
+        val fixedId = manga.id!!
+        preferences.lastUpdateErrors().editUpdateErrors { it - fixedId }
         applyCategoryRules.awaitFor(manga.id!!)
     }
 

@@ -237,7 +237,12 @@ open class ReaderPageImageView @JvmOverloads constructor(
             is BufferedSource -> {
                 // SSIV doesn't tile bitmaps, so if the image exceeded max texture size it won't load regardless.
                 // HEIF/AVIF go through the system decoder below, never the tiled native one.
-                if ((!isWebtoon || ImageUtil.isMaxTextureSizeExceeded(data)) && !ImageUtil.isSystemDecodable(data)) {
+                // Nor does any other ISO media file: the tiled decoder is the native one, which aborts the app on a bad one.
+                val type = runCatching { data.peek().inputStream().use { ImageUtil.findImageType(it) } }.getOrNull()
+                if ((!isWebtoon || ImageUtil.isMaxTextureSizeExceeded(data)) &&
+                    !ImageUtil.isSystemDecodable(type) &&
+                    ImageUtil.isSafeForNativeDecoder(data, type)
+                ) {
                     setHardwareConfig(!ImageUtil.isHardwareThresholdExceeded(data))
                     setImage(ImageSource.inputStream(data.inputStream()))
                     isVisible = true

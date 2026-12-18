@@ -443,6 +443,9 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     /** Sumi browse: the last global searches, newest first, one per line. */
     fun inkRecentSearches() = preferenceStore.getString("ink_recent_global_searches", "")
 
+    /** Navegar's status dots: each source's last status and when it was measured (app state). */
+    fun sourceStatuses() = preferenceStore.getString(Preference.appStateKey("source_statuses"), "")
+
     fun showUpdatedTime() = preferenceStore.getBoolean(Keys.showUpdatedTime, false)
 
     fun sortFetchedTime() = preferenceStore.getBoolean("sort_fetched_time", false)

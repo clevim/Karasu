@@ -31,6 +31,11 @@ import eu.kanade.tachiyomi.util.view.InkShapes
 import uy.kohesive.injekt.injectLazy
 import androidx.core.view.isVisible
 import karasu.domain.library.decodeUpdateErrors
+import karasu.domain.library.editUpdateErrors
+import karasu.domain.manga.interactor.GetManga
+import eu.kanade.tachiyomi.util.system.withIOContext
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import karasu.domain.wrapped.GetYearInReview
 import android.R as AR
 
@@ -38,6 +43,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
 
     val binding = TachiOverflowLayoutBinding.inflate(activity.layoutInflater, null, false)
     val preferences: PreferencesHelper by injectLazy()
+    private val getManga: GetManga by injectLazy()
     private val inkStyle = activity.isInkStyle()
 
     init {
@@ -158,15 +164,22 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
 
         // Only there when the last library update left something to look at, with the count, so
         // the errors are one tap away from anywhere without a banner sitting on the library.
+        // Read fresh every time the menu opens. The stored list is kept current where series get
+        // fixed or leave the library, and is checked against the library right after, so a
+        // series dealt with some other way (migrated, removed, updated fine) is never counted.
         val updateErrors = runCatching { decodeUpdateErrors(preferences.lastUpdateErrors().get()).size }
             .getOrDefault(0)
-        binding.updateErrorsItem.isVisible = updateErrors > 0
+        showUpdateErrorsCount(activity, updateErrors)
         if (updateErrors > 0) {
-            binding.updateErrorsItem.text = context.getString(MR.strings.update_errors)
-                .withSubtitle(context, context.getString(MR.plurals.appwidget_series_count, updateErrors, updateErrors))
-            binding.updateErrorsItem.setOnClickListener {
-                activity.showUpdateErrors()
-                dismiss()
+            activity.lifecycleScope.launch {
+                val current = runCatching {
+                    withIOContext {
+                        preferences.lastUpdateErrors().editUpdateErrors { stored ->
+                            stored.filterKeys { getManga.awaitById(it)?.favorite == true }
+                        }.size
+                    }
+                }.getOrDefault(updateErrors)
+                if (current != updateErrors) showUpdateErrorsCount(activity, current)
             }
         }
 
@@ -187,6 +200,17 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
         if (inkStyle) {
             val card = binding.overflowCardView
             card.doOnPreDraw { InkReveal.menu(card, card.getChildAt(0)) }
+        }
+    }
+
+    private fun showUpdateErrorsCount(activity: MainActivity, count: Int) {
+        binding.updateErrorsItem.isVisible = count > 0
+        if (count <= 0) return
+        binding.updateErrorsItem.text = context.getString(MR.strings.update_errors)
+            .withSubtitle(context, context.getString(MR.plurals.appwidget_series_count, count, count))
+        binding.updateErrorsItem.setOnClickListener {
+            activity.showUpdateErrors()
+            dismiss()
         }
     }
 

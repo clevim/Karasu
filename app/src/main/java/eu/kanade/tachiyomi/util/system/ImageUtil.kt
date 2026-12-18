@@ -33,6 +33,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import okio.Buffer
 import okio.BufferedSource
+import okio.ByteString.Companion.encodeUtf8
 import tachiyomi.decoder.Format
 import tachiyomi.decoder.ImageDecoder
 
@@ -89,6 +90,30 @@ object ImageUtil {
         ImageType.AVIF -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         else -> false
     }
+
+    /**
+     * Whether the bytes are an ISO media file ("ftyp" box first): HEIF, AVIF, and also MP4 and other
+     * brands the type check doesn't name. The bundled native decoder hands every such file to
+     * libheif before anything else, and libheif reports a broken one with an exception the
+     * library doesn't catch, which aborts the whole app.
+     */
+    fun isIsoMedia(source: BufferedSource): Boolean = try {
+        val peek = source.peek()
+        peek.request(8) && peek.rangeEquals(4, FTYP)
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * Whether the bundled native decoder may be given this file. An ISO media file only when the
+     * system can't decode it (HEIF before Android 9, AVIF before 12) and it was recognised as one.
+     */
+    fun isSafeForNativeDecoder(source: BufferedSource, type: ImageType?): Boolean {
+        if (!isIsoMedia(source)) return true
+        return !isSystemDecodable(type) && (type == ImageType.HEIF || type == ImageType.AVIF)
+    }
+
+    private val FTYP = "ftyp".encodeUtf8()
 
     fun isSystemDecodable(source: BufferedSource): Boolean = try {
         isSystemDecodable(source.peek().inputStream().use { findImageType(it) })
