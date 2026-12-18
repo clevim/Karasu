@@ -200,17 +200,43 @@ class SettingsLibraryController : SettingsLegacyController() {
                 }
             }
 
+            // Skipping series with unread chapters is the rule people trip over (a run that
+            // "skipped 32" is almost always this), so it gets a switch of its own that says what it
+            // does. It still lives in the same set as the other two rules.
+            val restriction = preferences.libraryUpdateMangaRestriction()
+            val unreadSwitch = switchPreference {
+                key = "library_update_series_with_unread"
+                isPersistent = false
+                titleRes = MR.strings.pref_update_series_with_unread
+                isChecked = MANGA_HAS_UNREAD !in restriction.get()
+                summaryRes = if (isChecked) MR.strings.pref_update_series_with_unread_on else MR.strings.pref_update_series_with_unread_off
+                onChange { newValue ->
+                    val update = newValue as Boolean
+                    restriction.set(if (update) restriction.get() - MANGA_HAS_UNREAD else restriction.get() + MANGA_HAS_UNREAD)
+                    summaryRes = if (update) MR.strings.pref_update_series_with_unread_on else MR.strings.pref_update_series_with_unread_off
+                    true
+                }
+            }
+
             multiSelectListPreferenceMat(activity) {
-                bindTo(preferences.libraryUpdateMangaRestriction())
+                bindTo(restriction)
                 titleRes = MR.strings.pref_library_update_manga_restriction
                 entriesRes = arrayOf(
-                    MR.strings.pref_update_only_completely_read,
                     MR.strings.pref_update_only_started,
                     MR.strings.pref_update_only_non_completed,
                 )
-                entryValues = listOf(MANGA_HAS_UNREAD, MANGA_NON_READ, MANGA_NON_COMPLETED)
+                entryValues = listOf(MANGA_NON_READ, MANGA_NON_COMPLETED)
                 noSelectionRes = MR.strings.none
+                // The dialog only knows these two rules and saves just them: keep the unread one
+                // the switch above owns.
+                onChange { newValue ->
+                    @Suppress("UNCHECKED_CAST")
+                    val picked = (newValue as? Set<String>).orEmpty()
+                    restriction.set(picked + restriction.get().filter { it == MANGA_HAS_UNREAD })
+                    false
+                }
             }
+            restriction.changesIn(viewScope) { unreadSwitch.isChecked = MANGA_HAS_UNREAD !in it }
 
             triStateListPreference(activity) {
                 preferences.apply {

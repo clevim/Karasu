@@ -188,6 +188,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     // List containing skipped updates
     private val skippedUpdates = ConcurrentHashMap<Manga, String>()
 
+    /** Why each of [skippedUpdates] was left out, so the notification can count them by rule. */
+    private val skippedReasons = ConcurrentHashMap<Manga, StringResource>()
+
     val count = AtomicInteger(0)
 
     // Boolean to determine if user wants to automatically download new chapters.
@@ -469,7 +472,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 "skipped",
                 context.getString(MR.strings.learn_why) + " - " + LibraryUpdateNotifier.HELP_SKIPPED_URL,
             ).getUriCompat(context)
-            notifier.showUpdateSkippedNotification(skippedUpdates.map { it.key.title }, skippedFile)
+            notifier.showUpdateSkippedNotification(skippedReasons.toMap(), skippedFile)
         }
         if (failedUpdates.isNotEmpty() && Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_LIBRARY_ERROR)) {
             val errorFile = writeErrorFile(failedUpdates).getUriCompat(context)
@@ -478,7 +481,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             val hasBrokenSources = runCatching { getBrokenSources.await().isNotEmpty() }
                 .getOrDefault(false)
             notifier.showUpdateErrorNotification(
-                failedUpdates.map { it.key.title },
+                failedUpdates.toMap(),
                 errorFile,
                 hasBrokenSources,
             )
@@ -690,6 +693,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
             val reason = restrictedBy(manga, restrictions) ?: return@filter true
             skippedUpdates[manga.manga] = context.getString(reason)
+            skippedReasons[manga.manga] = reason
             return@filter false
         }
     }

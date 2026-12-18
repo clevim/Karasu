@@ -1,6 +1,7 @@
 package karasu.presentation.wrapped
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -38,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -185,6 +187,9 @@ fun YearInReviewScreen(
                             tryAwaitRelease()
                             paused = false
                         },
+                        // A hold is for reading: without this, lifting the finger after a long
+                        // press still counts as a tap and jumps to the next story.
+                        onLongPress = {},
                         onTap = { at ->
                             if (at.x < size.width * 0.3f) go(index - 1, at) else go(index + 1, at)
                         },
@@ -207,15 +212,16 @@ fun YearInReviewScreen(
                         modifier = Modifier.fillMaxSize().padding(top = 64.dp),
                     )
                 }
-                Header(stories.size, index, progress, palette, review.year, onClose)
+                val chrome by animateFloatAsState(if (paused) 0f else 1f, tween(220), label = "chrome")
+                Header(stories.size, index, progress, palette, review.year, onClose, Modifier.graphicsLayer { alpha = chrome })
             }
         }
     }
 }
 
 @Composable
-private fun Header(count: Int, index: Int, progress: Float, palette: Palette, year: Int, onClose: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+private fun Header(count: Int, index: Int, progress: Float, palette: Palette, year: Int, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(count) { i ->
                 val fill = when {

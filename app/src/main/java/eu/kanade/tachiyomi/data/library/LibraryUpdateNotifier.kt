@@ -31,7 +31,11 @@ import eu.kanade.tachiyomi.util.system.notificationManager
 import uy.kohesive.injekt.injectLazy
 import karasu.domain.manga.interactor.GetManga
 import karasu.domain.manga.models.cover
+import karasu.domain.manga.failures.FailureCause
+import karasu.domain.manga.failures.causeOf
+import karasu.domain.manga.failures.isConnectionFailure
 import karasu.i18n.MR
+import dev.icerock.moko.resources.StringResource
 import karasu.util.lang.getString
 import android.R as AR
 
@@ -106,40 +110,42 @@ class LibraryUpdateNotifier(private val context: Context) {
     }
 
     /**
-     * Shows notification containing update entries that failed with action to open full log.
+     * The series that did not update, with their covers fanned out and, per series, the reason in
+     * a few words. Tapping opens the panel that says what to do with each one.
      *
-     * @param errors List of entry titles that failed to update.
-     * @param uri Uri for error log file containing all titles that failed.
-     */
-    /**
      * [hasBrokenSources] adds a shortcut to the panel that explains the failures by source.
      * Only offered when there is actually something there: a run that failed once on a timeout
      * leaves the panel empty, and sending someone to an empty screen is worse than not offering.
      */
-    fun showUpdateErrorNotification(errors: List<String>, uri: Uri, hasBrokenSources: Boolean = false) {
-        if (errors.isEmpty()) {
+    suspend fun showUpdateErrorNotification(failed: Map<Manga, String>, uri: Uri, hasBrokenSources: Boolean = false) {
+        if (failed.isEmpty()) {
             return
         }
-        val pendingIntent = NotificationReceiver.openErrorOrSkippedLogPendingActivity(context, uri)
+        val hidden = preferences.hideNotificationContent().get()
+        val icon = if (hidden) null else CoverNotificationIcons.fan(context, failed.keys.toList(), ICON_SIZE)
         context.notificationManager.notify(
             Notifications.ID_LIBRARY_ERROR,
             context.notificationBuilder(Notifications.CHANNEL_LIBRARY_ERROR) {
-                setContentTitle(context.getString(MR.strings.notification_update_error, errors.size))
-                setContentText(context.getString(MR.strings.tap_to_see_details))
-                setStyle(
-                    NotificationCompat.BigTextStyle().bigText(
-                        errors.joinToString("\n") {
-                            it.chop(TITLE_MAX_LEN)
-                        },
-                    ),
-                )
+                setContentTitle(context.getString(MR.plurals.notification_series_failed, failed.size, failed.size))
+                setContentText(context.getString(MR.strings.notification_series_failed_text))
+                if (!hidden) {
+                    icon?.let { setLargeIcon(it) }
+                    setStyle(
+                        NotificationCompat.InboxStyle()
+                            .setSummaryText(context.getString(MR.strings.notification_series_failed_text))
+                            .also { inbox ->
+                                failed.entries.take(MAX_LINES).forEach { (manga, message) ->
+                                    inbox.addLine("${manga.title.chop(TITLE_MAX_LEN)} · ${context.getString(shortFailure(message))}")
+                                }
+                                if (failed.size > MAX_LINES) {
+                                    inbox.addLine(context.getString(MR.plurals.notification_and_n_more, failed.size - MAX_LINES, failed.size - MAX_LINES))
+                                }
+                            },
+                    )
+                }
                 setContentIntent(NotificationReceiver.openUpdateErrorsPendingActivity(context))
                 setSmallIcon(R.drawable.ic_karasu)
-                addAction(
-                    R.drawable.ic_file_open_24dp,
-                    context.getString(MR.strings.open_log),
-                    pendingIntent,
-                )
+                color = context.notificationColor()
                 if (hasBrokenSources) {
                     addAction(
                         R.drawable.ic_warning_white_24dp,
@@ -147,49 +153,69 @@ class LibraryUpdateNotifier(private val context: Context) {
                         NotificationReceiver.openBrokenSourcesPendingActivity(context),
                     )
                 }
-            }
-                .build(),
-        )
-    }
-
-    /**
-     * Shows notification containing update entries that were skipped with actions to open full log and learn more.
-     *
-     * @param skips List of entry titles that were skipped.
-     * @param uri Uri for error log file containing all titles that were skipped.
-     */
-    fun showUpdateSkippedNotification(skips: List<String>, uri: Uri) {
-        if (skips.isEmpty()) {
-            return
-        }
-
-        context.notificationManager.notify(
-            Notifications.ID_LIBRARY_SKIPPED,
-            context.notificationBuilder(Notifications.CHANNEL_LIBRARY_SKIPPED) {
-                setContentTitle(context.getString(MR.strings.notification_update_skipped, skips.size))
-                setContentText(context.getString(MR.strings.tap_to_learn_more))
-                setStyle(
-                    NotificationCompat.BigTextStyle().bigText(
-                        skips.joinToString("\n") {
-                            it.chop(TITLE_MAX_LEN)
-                        },
-                    ),
-                )
-                setContentIntent(NotificationHandler.openUrl(context, HELP_SKIPPED_URL))
-                setSmallIcon(R.drawable.ic_karasu)
                 addAction(
                     R.drawable.ic_file_open_24dp,
                     context.getString(MR.strings.open_log),
                     NotificationReceiver.openErrorOrSkippedLogPendingActivity(context, uri),
                 )
+            }
+                .build(),
+        )
+    }
+
+    /** The reason a series failed, in a few words: the stored message is often a stack of jargon. */
+    private fun shortFailure(message: String?): StringResource {
+        return when (causeOf(message)) {
+            FailureCause.OUTDATED_EXTENSION -> MR.strings.failure_short_outdated
+            FailureCause.SOURCE_REFUSED -> MR.strings.failure_short_refused
+            FailureCause.UNKNOWN -> when {
+                isConnectionFailure(message) -> MR.strings.failure_short_connection
+                else -> MR.strings.failure_short_other
+            }
+        }
+    }
+
+    /**
+     * Series a run left out on purpose, counted by the rule that left them out, with a shortcut
+     * to the library settings where those rules live. Most runs that skip dozens skip them for
+     * having unread chapters, which is a setting, not a problem.
+     */
+    fun showUpdateSkippedNotification(skipped: Map<Manga, StringResource>, uri: Uri) {
+        if (skipped.isEmpty()) {
+            return
+        }
+        val counts = skipped.values.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
+        val lines = counts.map { (reason, count) -> context.getString(skippedCount(reason), count, count) }
+        val settings = NotificationReceiver.openLibrarySettingsPendingActivity(context)
+        context.notificationManager.notify(
+            Notifications.ID_LIBRARY_SKIPPED,
+            context.notificationBuilder(Notifications.CHANNEL_LIBRARY_SKIPPED) {
+                setContentTitle(context.getString(MR.plurals.notification_series_skipped, skipped.size, skipped.size))
+                setContentText(lines.joinToString(" · "))
+                setStyle(
+                    NotificationCompat.InboxStyle()
+                        .setSummaryText(context.getString(MR.strings.notification_series_skipped_text))
+                        .also { inbox -> lines.forEach(inbox::addLine) },
+                )
+                setContentIntent(settings)
+                setSmallIcon(R.drawable.ic_karasu)
+                color = context.notificationColor()
+                addAction(R.drawable.ic_settings_24dp, context.getString(MR.strings.notification_library_settings), settings)
                 addAction(
-                    R.drawable.ic_help_outline_24dp,
-                    context.getString(MR.strings.learn_why),
-                    NotificationHandler.openUrl(context, HELP_SKIPPED_URL),
+                    R.drawable.ic_file_open_24dp,
+                    context.getString(MR.strings.notification_see_list),
+                    NotificationReceiver.openErrorOrSkippedLogPendingActivity(context, uri),
                 )
             }
                 .build(),
         )
+    }
+
+    private fun skippedCount(reason: StringResource) = when (reason) {
+        MR.strings.skipped_reason_not_caught_up -> MR.plurals.skipped_count_unread
+        MR.strings.skipped_reason_completed -> MR.plurals.skipped_count_completed
+        MR.strings.skipped_reason_not_started -> MR.plurals.skipped_count_not_started
+        else -> MR.plurals.skipped_count_not_always
     }
 
     /**
@@ -224,7 +250,14 @@ class LibraryUpdateNotifier(private val context: Context) {
         // create a copy of the list since it will be cleared by the time it is used
         val updates = newUpdates.toMap()
         val notifications = ArrayList<Pair<Notification, Int>>()
-        if (!preferences.hideNotificationContent().get()) {
+        val hidden = preferences.hideNotificationContent().get()
+        // Android 7 and later bundle children under a summary and never show the summary's own
+        // content or large icon while any child is there: that is why the fan of covers never
+        // appeared. So several series get one notification of their own, fan and all; one series
+        // keeps its notification with its cover and the mark-as-read and view actions.
+        val combined = updates.size > 1
+        val lines = ArrayList<String>()
+        if (!hidden) {
             val borrowedFrom = borrowedSourceNames(updates)
             updates.forEach {
                 val manga = it.key
@@ -239,6 +272,10 @@ class LibraryUpdateNotifier(private val context: Context) {
                         null -> name
                         else -> borrowedFrom[from]?.let { source -> "$name ($source)" } ?: name
                     }
+                }
+                if (combined) {
+                    lines.add("${manga.manga.title.chop(TITLE_MAX_LEN)} · ${chapterNames.take(2).joinToString(", ")}" + if (chapterNames.size > 2) " +${chapterNames.size - 2}" else "")
+                    return@forEach
                 }
                 notifications.add(
                     Pair(
@@ -297,18 +334,40 @@ class LibraryUpdateNotifier(private val context: Context) {
             }
         }
 
-        // The group shows the covers fanned out when several series have news, and the cover
-        // itself when one has; never while the content of notifications is hidden.
-        val summaryIcon = if (preferences.hideNotificationContent().get()) {
-            null
-        } else {
-            CoverNotificationIcons.fan(context, updates.keys.map { it.manga }, ICON_SIZE)
-        }
+        // The covers fanned out when several series have news; never while the content of
+        // notifications is hidden.
+        val summaryIcon = if (hidden) null else CoverNotificationIcons.fan(context, updates.keys.map { it.manga }, ICON_SIZE)
 
         NotificationManagerCompat.from(context).apply {
             if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
             ) {
+                return@apply
+            }
+            if (combined && !hidden) {
+                notify(
+                    Notifications.ID_NEW_CHAPTERS,
+                    context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
+                        setSmallIcon(R.drawable.ic_karasu)
+                        setLargeIcon(summaryIcon ?: notificationBitmap)
+                        setContentTitle(context.getString(MR.plurals.notification_new_chapters_in, updates.size, updates.size))
+                        setContentText(updates.keys.joinToString(", ") { it.manga.title.chop(TITLE_MAX_LEN) })
+                        setStyle(
+                            NotificationCompat.InboxStyle().also { inbox ->
+                                lines.take(MAX_LINES).forEach(inbox::addLine)
+                                if (lines.size > MAX_LINES) {
+                                    inbox.setSummaryText(
+                                        context.getString(MR.plurals.notification_and_n_more, lines.size - MAX_LINES, lines.size - MAX_LINES),
+                                    )
+                                }
+                            },
+                        )
+                        color = context.notificationColor()
+                        priority = NotificationCompat.PRIORITY_HIGH
+                        setContentIntent(getNotificationIntent())
+                        setAutoCancel(true)
+                    },
+                )
                 return@apply
             }
             notify(
@@ -392,6 +451,7 @@ class LibraryUpdateNotifier(private val context: Context) {
         private const val PROGRESS_INTERVAL_MS = 200L
         private const val MAX_CHAPTERS = 5
         private const val TITLE_MAX_LEN = 45
+        private const val MAX_LINES = 6
         private const val ICON_SIZE = 192
         const val HELP_SKIPPED_URL = "https://tachiyomi.org/docs/faq/library#why-is-global-update-skipping-entries"
         const val HELP_WARNING_URL = "https://tachiyomi.org/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"

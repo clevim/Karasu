@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.util.system.withDefContext
 import java.util.*
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
+import karasu.domain.library.decodeUpdateErrors
+import karasu.domain.manga.failures.isConnectionFailure
 import karasu.domain.ui.UiPreferences
 import karasu.i18n.MR
 import karasu.util.lang.getString
@@ -36,6 +38,9 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
     var showNumber = preferences.categoryNumberOfItems().get()
 
     var showOutline = uiPreferences.outlineOnCovers().get()
+
+    /** Series the last library update could not refresh: their covers carry a drop of red ink. */
+    var failedIds: Set<Long> = decodeUpdateErrors(preferences.lastUpdateErrors().get()).filterValues { !isConnectionFailure(it) }.keys
 
     private var lastCategory = ""
 

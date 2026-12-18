@@ -114,6 +114,8 @@ import eu.kanade.tachiyomi.util.view.ink.InkFold
 import eu.kanade.tachiyomi.util.view.ink.InkFoldFrame
 import eu.kanade.tachiyomi.util.view.isInkStyle
 import eu.kanade.tachiyomi.data.database.models.Chapter
+import karasu.domain.library.decodeUpdateErrors
+import karasu.domain.manga.failures.isConnectionFailure
 import karasu.domain.chapter.interactor.GetChapter
 import karasu.presentation.library.components.InkCategoryTab
 import karasu.presentation.library.components.InkContinue
@@ -1597,6 +1599,7 @@ open class LibraryController(
         preferences.hideStartReadingButton().register()
         uiPreferences.outlineOnCovers().register { adapter.showOutline = it }
         preferences.categoryNumberOfItems().register { adapter.showNumber = it }
+        preferences.lastUpdateErrors().register { adapter.failedIds = decodeUpdateErrors(it).filterValues { !isConnectionFailure(it) }.keys }
     }
 
     @SuppressLint("NotifyDataSetChanged")

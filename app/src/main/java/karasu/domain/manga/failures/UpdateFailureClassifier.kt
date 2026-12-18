@@ -80,6 +80,27 @@ fun causeOf(message: String?): FailureCause {
     }
 }
 
+/**
+ * True when a stored failure message reads as the connection failing rather than the source:
+ * nothing to fix in the series itself, so it gets no mark in the library.
+ */
+fun isConnectionFailure(message: String?): Boolean {
+    val text = message?.lowercase() ?: return false
+    return CONNECTION_WORDS.any { it in text }
+}
+
+private val CONNECTION_WORDS = listOf(
+    "timeout",
+    "timed out",
+    "unable to resolve host",
+    "failed to connect",
+    "connection reset",
+    "connection refused",
+    "connection abort",
+    "network is unreachable",
+    "software caused connection abort",
+)
+
 /** True for the answers that mean this entry is gone rather than the source being down. */
 fun isEntryGone(error: Throwable): Boolean =
     error is HttpException && (error.code == HTTP_NOT_FOUND || error.code == HTTP_GONE)

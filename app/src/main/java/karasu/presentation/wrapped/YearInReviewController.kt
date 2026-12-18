@@ -103,7 +103,9 @@ class YearInReviewController : BaseComposeController() {
         viewScope.launchIO {
             val file = runCatching {
                 File(context.cacheDir, "karasu_year.png").also { out ->
-                    out.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    // The card can hold covers, which come as hardware bitmaps: copy to plain pixels first.
+                    val bitmap = image.asAndroidBitmap().let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
+                    out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }.getOrNull()
             context.runOnUiThread {

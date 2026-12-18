@@ -79,6 +79,7 @@ class LibraryListHolder(
         // Update the binding.title of the manga.
         binding.title.text = item.manga.manga.title.highlightText(item.filter, color)
         setUnreadBadge(binding.unreadDownloadBadge.badgeView, item)
+        binding.updateFailedMark.setFailed(item.manga.manga.id in adapter.failedIds)
 
         val authorArtist =
             if (item.manga.manga.author == item.manga.manga.artist || item.manga.manga.artist.isNullOrBlank()) {

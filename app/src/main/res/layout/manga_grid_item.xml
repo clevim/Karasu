@@ -84,6 +84,15 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <eu.kanade.tachiyomi.ui.library.UpdateFailedMark
+                android:id="@+id/update_failed_mark"
+                android:layout_width="18dp"
+                android:layout_height="30dp"
+                android:layout_gravity="top|end"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:id="@+id/play_layout"
                 android:layout_width="50dp"

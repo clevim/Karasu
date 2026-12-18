@@ -281,4 +281,36 @@
         <item quantity="one">%1$s new series in your library</item>
         <item quantity="other">%1$s new series in your library</item>
     </plurals>
+    <plurals name="wr_new_finished">
+        <item quantity="one">You read %1$s of them to the end.</item>
+        <item quantity="other">You read %1$s of them to the end.</item>
+    </plurals>
+    <plurals name="notification_series_failed">
+        <item quantity="one">%1$d series didn\'t update</item>
+        <item quantity="other">%1$d series didn\'t update</item>
+    </plurals>
+    <plurals name="notification_series_skipped">
+        <item quantity="one">%1$d series left out of this update</item>
+        <item quantity="other">%1$d series left out of this update</item>
+    </plurals>
+    <plurals name="notification_new_chapters_in">
+        <item quantity="one">New chapters in %1$d series</item>
+        <item quantity="other">New chapters in %1$d series</item>
+    </plurals>
+    <plurals name="skipped_count_unread">
+        <item quantity="one">%1$d with unread chapters</item>
+        <item quantity="other">%1$d with unread chapters</item>
+    </plurals>
+    <plurals name="skipped_count_completed">
+        <item quantity="one">%1$d completed</item>
+        <item quantity="other">%1$d completed</item>
+    </plurals>
+    <plurals name="skipped_count_not_started">
+        <item quantity="one">%1$d you haven\'t started</item>
+        <item quantity="other">%1$d you haven\'t started</item>
+    </plurals>
+    <plurals name="skipped_count_not_always">
+        <item quantity="one">%1$d set to not update</item>
+        <item quantity="other">%1$d set to not update</item>
+    </plurals>
 </resources>

@@ -1,5 +1,6 @@
 package karasu.domain.wrapped
 
+import karasu.domain.releases.canonicalGenre
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.abs
@@ -69,7 +70,16 @@ data class YearInReview(
 
     data class Comeback(val mangaId: Long, val title: String, val gapDays: Int, val stoppedAt: Float, val leftOn: Long, val cameBack: Long, val chaptersAfter: Int, val daysAfter: Int)
 
-    data class NewSeries(val added: Int, val finished: Int, val quickestTitle: String?, val quickestChapters: Int, val quickestMs: Long)
+    /** [ids] are the series added, newest first, and [finishedIds] the ones of them read to the end. */
+    data class NewSeries(
+        val added: Int,
+        val finished: Int,
+        val quickestTitle: String?,
+        val quickestChapters: Int,
+        val quickestMs: Long,
+        val ids: List<Long> = emptyList(),
+        val finishedIds: Set<Long> = emptySet(),
+    )
 
     /** The series read in the most different months: [months] has its chapters for each month. */
     data class Faithful(val mangaId: Long, val title: String, val months: List<Int>, val chapters: Int) {
@@ -167,7 +177,15 @@ data class YearInReview(
                 Triple(list[0].title, list.size, list.last().lastRead - list.first().lastRead)
             }.minByOrNull { it.third }
             val newSeries = if (addedThisYear.isNotEmpty()) {
-                NewSeries(addedThisYear.size, finishedThisYear.size, quickest?.first, quickest?.second ?: 0, quickest?.third ?: 0)
+                NewSeries(
+                    addedThisYear.size,
+                    finishedThisYear.size,
+                    quickest?.first,
+                    quickest?.second ?: 0,
+                    quickest?.third ?: 0,
+                    addedThisYear.sortedByDescending { it.added }.map { it.mangaId },
+                    finishedThisYear.map { it.mangaId }.toSet(),
+                )
             } else {
                 null
             }
@@ -199,17 +217,7 @@ data class YearInReview(
                 null
             }
 
-            val genres = reads.flatMap { it.genres.map { g -> g.trim() } }
-                .filter { it.isNotBlank() }
-                .groupingBy { it.lowercase() }
-                .eachCount()
-                .entries.sortedByDescending { it.value }
-                .take(5)
-                .map { entry ->
-                    val shown = reads.asSequence().flatMap { it.genres.asSequence() }.map { it.trim() }
-                        .first { it.lowercase() == entry.key }
-                    shown to entry.value
-                }
+            val genres = genresOf(reads)
 
             val topSource = reads.groupingBy { it.source }.eachCount().maxByOrNull { it.value }?.toPair()
 
@@ -256,6 +264,31 @@ data class YearInReview(
                 streak = streak,
                 persona = persona,
             )
+        }
+
+        /**
+         * The five genres read most, by chapter. Counted as AniList's genres where a tag stands for
+         * one ("Ação" and "Action" are the same genre, and the UI names it in the reader's language),
+         * so a library tagged in two languages doesn't split its favourite in half. Raw tags only
+         * fill in when fewer than three real genres turned up, as with sources that tag nothing else.
+         */
+        internal fun genresOf(reads: List<YearRead>): List<Pair<String, Int>> {
+            val canonical = reads.flatMap { read -> read.genres.mapNotNull(::canonicalGenre).distinct() }
+                .groupingBy { it }
+                .eachCount()
+                .entries.sortedByDescending { it.value }
+                .map { it.key to it.value }
+            if (canonical.size >= 3) return canonical.take(5)
+            val raw = reads.flatMap { read -> read.genres.map { it.trim() }.filter { it.isNotBlank() && canonicalGenre(it) == null } }
+                .groupingBy { it.lowercase() }
+                .eachCount()
+                .entries.sortedByDescending { it.value }
+                .map { entry ->
+                    val shown = reads.asSequence().flatMap { it.genres.asSequence() }.map { it.trim() }
+                        .first { it.lowercase() == entry.key }
+                    shown to entry.value
+                }
+            return (canonical + raw).sortedByDescending { it.second }.take(5)
         }
 
         private fun marathonOf(list: List<YearRead>, dayOf: (Long) -> Int): Marathon? {

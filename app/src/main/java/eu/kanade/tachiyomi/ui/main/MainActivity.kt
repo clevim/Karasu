@@ -109,6 +109,7 @@ import eu.kanade.tachiyomi.ui.recents.RecentsViewType
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsMainController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsLibraryController
 import eu.kanade.tachiyomi.ui.source.BrowseController
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.RecommendationSource
@@ -1425,6 +1426,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     router.pushController(UpdateErrorsController().withFadeTransaction())
                 }
             }
+            SHORTCUT_LIBRARY_SETTINGS -> {
+                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.lastOrNull()?.controller !is SettingsLibraryController) {
+                    router.pushController(SettingsLibraryController().withFadeTransaction())
+                }
+            }
             SHORTCUT_DOWNLOADS -> {
                 nav.selectedItemId = R.id.nav_recents
                 router.popToRoot()
@@ -1999,6 +2006,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         const val SHORTCUT_EXTENSIONS = "eu.kanade.tachiyomi.EXTENSIONS"
         const val SHORTCUT_BROKEN_SOURCES = "eu.kanade.tachiyomi.SHOW_BROKEN_SOURCES"
         const val SHORTCUT_UPDATE_ERRORS = "eu.kanade.tachiyomi.SHOW_UPDATE_ERRORS"
+        const val SHORTCUT_LIBRARY_SETTINGS = "eu.kanade.tachiyomi.SHOW_LIBRARY_SETTINGS"
         const val SHORTCUT_MIGRATE_REVIEW = "eu.kanade.tachiyomi.SHOW_MIGRATE_REVIEW"
 
         const val INTENT_SEARCH = "eu.kanade.tachiyomi.SEARCH"

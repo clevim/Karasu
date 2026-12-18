@@ -547,6 +547,19 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
 
+        /** Returns [PendingIntent] that opens the library settings, where the update rules live. */
+        internal fun openLibrarySettingsPendingActivity(context: Context): PendingIntent {
+            val newIntent =
+                Intent(context, MainActivity::class.java).setAction(MainActivity.SHORTCUT_LIBRARY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            return PendingIntent.getActivity(
+                context,
+                0,
+                newIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
         /** Returns [PendingIntent] that opens the broken sources panel. */
         internal fun openBrokenSourcesPendingActivity(context: Context): PendingIntent {
             val newIntent =

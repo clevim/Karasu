@@ -1342,16 +1342,16 @@
 \n
 \nVocê deseja continuar mesmo assim\?</string>
     <string name="select_inverse">Inverter a seleção</string>
-    <string name="notification_update_error">%1$d atualização(ões) falhou(aram)</string>
-    <string name="notification_update_skipped">%1$d atualização(ões) pulada(s)</string>
-    <string name="skipped_reason_completed">Pulado porque a série está finalizada</string>
-    <string name="skipped_reason_not_caught_up">Pulado porque há capítulos não lidos</string>
-    <string name="skipped_reason_not_started">Pulado porque nenhum capítulo foi lido</string>
+    <string name="notification_update_error">Atualizações com falha: %1$d</string>
+    <string name="notification_update_skipped">Atualizações puladas: %1$d</string>
+    <string name="skipped_reason_completed">Pulada: a série está concluída</string>
+    <string name="skipped_reason_not_caught_up">Pulada: tem capítulos não lidos</string>
+    <string name="skipped_reason_not_started">Pulada: você ainda não começou</string>
     <string name="channel_skipped">Puladas</string>
-    <string name="pref_library_update_manga_restriction">Pular a atualização de títulos</string>
+    <string name="pref_library_update_manga_restriction">Pular também as séries</string>
     <string name="pref_update_only_completely_read">Com capítulos não lidos</string>
-    <string name="pref_update_only_non_completed">Com o estado \"Completo\"</string>
-    <string name="pref_update_only_started">Que não tiveram a leitura iniciada</string>
+    <string name="pref_update_only_non_completed">Marcadas como concluídas</string>
+    <string name="pref_update_only_started">Que você ainda não começou</string>
     <string name="pref_clear_webview_data">Limpar os dados da WebView</string>
     <string name="webview_data_deleted">Dados da WebView limpos</string>
     <string name="tap_to_see_details">Toque para ver os detalhes</string>
@@ -1390,7 +1390,7 @@
     <string name="pref_manage_notifications">Gerenciar notificações</string>
     <string name="battery_not_low">Bateria não fraca</string>
     <string name="faq_and_guides">FAQ e Guias</string>
-    <string name="learn_why">Saiba porque</string>
+    <string name="learn_why">Saiba por quê</string>
     <string name="secure_screen_summary">A tela segura oculta os conteúdos do aplicativo durante a troca de aplicativos e impede capturas de tela</string>
     <string name="open_in_app">Abrir no app</string>
     <string name="pref_highest">Mais alta</string>
@@ -1442,7 +1442,7 @@
     <string name="not_rated">Não avaliado</string>
     <string name="source">Fonte</string>
     <string name="read_duration_info">Tempo gasto no leitor, com base no histórico do capítulo</string>
-    <string name="skipped_reason_not_always_update">Pulado porque a série não requer atualizações</string>
+    <string name="skipped_reason_not_always_update">Pulada: marcada para não atualizar</string>
     <string name="error_user_agent_string_invalid">Valor de user agent inválido</string>
     <string name="popular">Popular</string>
     <string name="skip_dupe_chapters">Pular capítulos duplicados</string>
@@ -1775,7 +1775,6 @@
     <string name="wr_metres">%1$s m</string>
     <string name="wr_chapters_spread">Em %1$s dias, de %2$s séries.</string>
     <string name="wr_marathon_kicker">Sua maior maratona</string>
-    <string name="wr_marathon_title">%1$s, do capítulo %2$s ao %3$s em</string>
     <string name="wr_marathon_day">D%1$d</string>
     <string name="wr_marathon_rate">Dá %1$s capítulos por dia. A história não deixou você parar.</string>
     <string name="wr_night_kicker">Sua noite mais longa</string>
@@ -1808,7 +1807,6 @@
     <string name="wr_comeback_title">Você deixou %1$s de lado por %2$d dias</string>
     <string name="wr_comeback_stopped">Parou no cap. %1$s</string>
     <string name="wr_comeback_body">Depois voltou e leu %1$s capítulos em %2$s.</string>
-    <string name="wr_new_body">%1$s delas você leu até o fim.</string>
     <string name="wr_new_quickest">A mais rápida: %1$s, %2$s capítulos em %3$s.</string>
     <string name="wr_hours_kicker">Quando você lê</string>
     <string name="wr_hours_owl">Coruja da madrugada</string>
@@ -1818,7 +1816,7 @@
     <string name="wr_hours_body">%1$d%% dos seus capítulos foram lidos entre %2$s e %3$s.</string>
     <string name="wr_hours_source">Fonte favorita: %1$s, com %2$s capítulos.</string>
     <string name="wr_genres_title">Seus gêneros</string>
-    <string name="wr_genres_hint">Toque numa gota para ver quanto</string>
+    <string name="wr_genres_hint">Por capítulos lidos</string>
     <string name="wr_persona_kicker">Seu tipo de leitor é</string>
     <string name="wr_persona_hold">Segure</string>
     <string name="wr_persona_marathoner">Maratonista</string>
@@ -1858,4 +1856,38 @@
     <string name="wr_booster_because">Porque você leu %1$s</string>
     <string name="wr_empty_title">Ainda não há nada de %1$d</string>
     <string name="wr_empty_body">Leia alguns capítulos e sua retrospectiva aparece aqui.</string>
+    <string name="wr_marathon_range">do capítulo %1$s ao %2$s, em</string>
+    <string name="wr_seal_ikki">一気 (ikki): tudo de uma vez</string>
+    <string name="wr_seal_ichi">一 (ichi): o número um do seu ano</string>
+    <string name="wr_seal_chu">忠 (chū): lealdade</string>
+    <string name="wr_seal_hashiru">走 (hashiru): correr</string>
+    <string name="wr_seal_yoru">夜 (yoru): noite</string>
+    <string name="wr_seal_saki">先 (saki): à frente de todos</string>
+    <string name="wr_seal_saguru">探 (saguru): explorar</string>
+    <string name="wr_seal_hayai">速 (hayai): rápido</string>
+    <string name="wr_seal_tsune">常 (tsune): sempre</string>
+    <string name="wr_seal_fuku">福 (fuku): boa sorte</string>
+    <string name="wr_new_legend">lidas até o fim</string>
+    <string name="wr_new_none_finished">Nenhuma lida até o fim ainda. Elas estão esperando você.</string>
+    <string name="wr_genres_detail">%1$s · %2$d%% dos capítulos</string>
+    <string name="wr_share_title">Seu ano, pronto para compartilhar</string>
+    <string name="wr_share_hint">Deslize para escolher um card</string>
+    <string name="wr_card_top_title">Meu top 5</string>
+    <string name="wr_card_hours_caption">horas lendo mangá</string>
+    <string name="wr_stat_type">Tipo de leitor</string>
+    <string name="wr_booster_loading">Montando seu pacote…</string>
+    <string name="wr_booster_open">Toque no pacote para abrir</string>
+    <string name="wr_booster_pack">BOOSTER</string>
+    <string name="wr_booster_your_genres">Combina com os gêneros que você mais leu</string>
+    <string name="notification_series_failed_text">Toque para ver o que fazer com cada uma</string>
+    <string name="failure_short_outdated">extensão desatualizada</string>
+    <string name="failure_short_refused">a fonte recusou</string>
+    <string name="failure_short_connection">não conectou à fonte</string>
+    <string name="failure_short_other">erro na fonte</string>
+    <string name="notification_series_skipped_text">Escolha nos ajustes da biblioteca quais séries buscar</string>
+    <string name="notification_library_settings">Ajustes da biblioteca</string>
+    <string name="notification_see_list">Ver a lista</string>
+    <string name="pref_update_series_with_unread">Atualizar séries com capítulos não lidos</string>
+    <string name="pref_update_series_with_unread_on">Busca capítulos novos nelas mesmo antes de você pôr a leitura em dia</string>
+    <string name="pref_update_series_with_unread_off">Ficam de fora até você ler todos os capítulos. Ligue para buscar nelas também</string>
 </resources>

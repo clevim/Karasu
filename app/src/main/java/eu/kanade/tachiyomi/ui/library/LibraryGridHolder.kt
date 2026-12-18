@@ -37,7 +37,7 @@ import karasu.util.coil.loadManga
 class LibraryGridHolder(
     private val view: View,
     adapter: LibraryCategoryAdapter,
-    compact: Boolean,
+    private val compact: Boolean,
     val fixedSize: Boolean,
 ) : LibraryHolder(view, adapter) {
 
@@ -107,6 +107,11 @@ class LibraryGridHolder(
 
         setUnreadBadge(binding.unreadDownloadBadge.badgeView, item)
         setReadingButton(item)
+        // The play button sits in the same corner of a compact cover: hang the drop beside it.
+        binding.updateFailedMark.updateLayoutParams<FrameLayout.LayoutParams> {
+            marginEnd = if (compact && binding.playLayout.isVisible) 44.dpToPx else 12.dpToPx
+        }
+        binding.updateFailedMark.setFailed(item.manga.manga.id in adapter.failedIds)
         setSelected(adapter.isSelected(flexibleAdapterPosition))
 
         // Update the cover.

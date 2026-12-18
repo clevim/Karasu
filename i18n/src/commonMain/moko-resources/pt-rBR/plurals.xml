@@ -310,4 +310,44 @@
         <item quantity="many">%1$s séries novas na biblioteca</item>
         <item quantity="other">%1$s séries novas na biblioteca</item>
     </plurals>
+    <plurals name="wr_new_finished">
+        <item quantity="one">Você leu %1$s delas até o fim.</item>
+        <item quantity="many">Você leu %1$s delas até o fim.</item>
+        <item quantity="other">Você leu %1$s delas até o fim.</item>
+    </plurals>
+    <plurals name="notification_series_failed">
+        <item quantity="one">%1$d série não atualizou</item>
+        <item quantity="many">%1$d séries não atualizaram</item>
+        <item quantity="other">%1$d séries não atualizaram</item>
+    </plurals>
+    <plurals name="notification_series_skipped">
+        <item quantity="one">%1$d série ficou de fora desta atualização</item>
+        <item quantity="many">%1$d séries ficaram de fora desta atualização</item>
+        <item quantity="other">%1$d séries ficaram de fora desta atualização</item>
+    </plurals>
+    <plurals name="notification_new_chapters_in">
+        <item quantity="one">Capítulos novos em %1$d série</item>
+        <item quantity="many">Capítulos novos em %1$d séries</item>
+        <item quantity="other">Capítulos novos em %1$d séries</item>
+    </plurals>
+    <plurals name="skipped_count_unread">
+        <item quantity="one">%1$d com capítulos não lidos</item>
+        <item quantity="many">%1$d com capítulos não lidos</item>
+        <item quantity="other">%1$d com capítulos não lidos</item>
+    </plurals>
+    <plurals name="skipped_count_completed">
+        <item quantity="one">%1$d concluída</item>
+        <item quantity="many">%1$d concluídas</item>
+        <item quantity="other">%1$d concluídas</item>
+    </plurals>
+    <plurals name="skipped_count_not_started">
+        <item quantity="one">%1$d que você não começou</item>
+        <item quantity="many">%1$d que você não começou</item>
+        <item quantity="other">%1$d que você não começou</item>
+    </plurals>
+    <plurals name="skipped_count_not_always">
+        <item quantity="one">%1$d marcada para não atualizar</item>
+        <item quantity="many">%1$d marcadas para não atualizar</item>
+        <item quantity="other">%1$d marcadas para não atualizar</item>
+    </plurals>
 </resources>

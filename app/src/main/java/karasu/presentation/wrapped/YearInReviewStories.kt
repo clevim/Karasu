@@ -9,6 +9,11 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.composed
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +39,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -75,7 +83,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -176,11 +186,11 @@ internal fun Story(
             Kind.PACE -> review.pace?.let { Pace(it, palette) }
             Kind.FAITHFUL -> review.faithful?.let { Faithful(it, review.seriesRead, manga, palette, onDone) }
             Kind.COMEBACK -> review.comeback?.let { Comeback(it, palette) }
-            Kind.NEW_SERIES -> review.newSeries?.let { NewSeries(it, palette) }
+            Kind.NEW_SERIES -> review.newSeries?.let { NewSeries(it, manga, palette) }
             Kind.HOURS -> review.hours?.let { Hours(it, review.topSource?.second, sourceName, palette) }
-            Kind.GENRES -> Genres(review.genres, palette, onDone)
+            Kind.GENRES -> Genres(review.genres, review.chapters, palette, onDone)
             Kind.PERSONA -> Persona(review, palette, onDone)
-            Kind.SUMMARY -> Summary(review, palette, onDone, onRestart, onShare)
+            Kind.SUMMARY -> Summary(review, manga, palette, onDone, onRestart, onShare)
             Kind.BOOSTER -> Booster(review.year, booster, palette, onDone, onOpenRelease)
         }
     }
@@ -224,8 +234,34 @@ private fun Seal(text: String, color: Color, delayMs: Int, modifier: Modifier = 
             }
             .border(3.dp, color, RoundedCornerShape(14.dp)),
     ) {
-        Text(text, style = mincho(minchoFace, (size.value * 0.4f).sp), color = color)
+        Text(text, style = mincho(minchoFace, (size.value * if (text.length > 1) 0.3f else 0.4f).sp), color = color)
     }
+}
+
+/**
+ * A seal with what it means beside it, so the kanji says something to someone who can't read it:
+ * the reading in the seal's colour, then the meaning. Laid out in a row of its own, never over
+ * text or the edge of a card.
+ */
+@Composable
+private fun SealNote(text: String, meaning: String, palette: Palette, delayMs: Int, modifier: Modifier = Modifier, size: Dp = 56.dp) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Seal(text, palette.accent, delayMs, Modifier.padding(6.dp), size = size)
+        Text(
+            meaning,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            color = palette.dim,
+            modifier = Modifier.padding(start = 14.dp).rise(delayMs + 250, distance = 6.dp),
+        )
+    }
+}
+
+/** A long title steps down a size or two rather than being cut. */
+private fun titleSize(title: String, big: Int = 34) = when {
+    title.length <= 22 -> big
+    title.length <= 40 -> big - 6
+    else -> big - 10
 }
 
 /** Ink drops flung around a point, each popping in after the last. */
@@ -409,50 +445,55 @@ private fun PageStack(palette: Palette, modifier: Modifier) {
 @Composable
 private fun Marathon(marathon: YearInReview.Marathon, palette: Palette) {
     val most = marathon.perDay.maxOrNull()?.coerceAtLeast(1) ?: 1
-    Box(Modifier.fillMaxSize()) {
-        Page {
-            Kicker(stringResource(MR.strings.wr_marathon_kicker), palette.accent)
+    val size = titleSize(marathon.title)
+    Page {
+        Kicker(stringResource(MR.strings.wr_marathon_kicker), palette.accent)
+        Text(
+            marathon.title,
+            style = mincho(minchoFace, size.sp, (size + 5).sp),
+            color = palette.ink,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 12.dp).rise(100),
+        )
+        Text(
+            stringResource(MR.strings.wr_marathon_range, chapterLabel(marathon.from), chapterLabel(marathon.to)),
+            fontSize = 16.sp,
+            color = palette.dim,
+            modifier = Modifier.padding(top = 6.dp).rise(200),
+        )
+        Row(Modifier.padding(top = 10.dp).rise(300), verticalAlignment = Alignment.Bottom) {
+            Text(count(marathon.days), style = mincho(minchoFace, 80.sp, 80.sp), color = palette.accent)
             Text(
-                stringResource(MR.strings.wr_marathon_title, marathon.title, chapterLabel(marathon.from), chapterLabel(marathon.to)),
-                style = mincho(minchoFace, 34.sp, 39.sp),
+                pluralStringResource(MR.plurals.wr_days_word, marathon.days),
+                style = mincho(minchoFace, 26.sp),
                 color = palette.ink,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 12.dp, end = 70.dp).rise(100),
-            )
-            Row(Modifier.padding(top = 18.dp).rise(300), verticalAlignment = Alignment.Bottom) {
-                Text(count(marathon.days), style = mincho(minchoFace, 88.sp, 88.sp), color = palette.accent)
-                Text(
-                    pluralStringResource(MR.plurals.wr_days_word, marathon.days),
-                    style = mincho(minchoFace, 28.sp),
-                    color = palette.ink,
-                    modifier = Modifier.padding(start = 10.dp, bottom = 12.dp),
-                )
-            }
-            Row(Modifier.padding(top = 20.dp).fillMaxWidth().height(180.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                marathon.perDay.take(7).forEachIndexed { i, chapters ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(count(chapters), style = mincho(minchoFace, 18.sp), color = palette.ink, modifier = Modifier.rise(700 + i * 120))
-                        InkBar(chapters / most.toFloat(), palette.accent, 500 + i * 120, Modifier.padding(top = 6.dp))
-                        Text(
-                            stringResource(MR.strings.wr_marathon_day, i + 1),
-                            fontSize = 12.sp,
-                            color = palette.dim,
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                    }
-                }
-            }
-            val perDay = marathon.chapters / marathon.days.coerceAtLeast(1)
-            Text(
-                stringResource(MR.strings.wr_marathon_rate, count(perDay)),
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
-                color = palette.ink,
-                modifier = Modifier.padding(top = 22.dp).rise(1800),
+                modifier = Modifier.padding(start = 10.dp, bottom = 10.dp),
             )
         }
-        Seal("完", palette.accent, 2100, Modifier.align(Alignment.TopEnd).padding(top = 120.dp, end = 26.dp))
+        Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(160.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            marathon.perDay.take(7).forEachIndexed { i, chapters ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(count(chapters), style = mincho(minchoFace, 18.sp), color = palette.ink, modifier = Modifier.rise(700 + i * 120))
+                    InkBar(chapters / most.toFloat(), palette.accent, 500 + i * 120, Modifier.padding(top = 6.dp))
+                    Text(
+                        stringResource(MR.strings.wr_marathon_day, i + 1),
+                        fontSize = 12.sp,
+                        color = palette.dim,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+            }
+        }
+        val perDay = marathon.chapters / marathon.days.coerceAtLeast(1)
+        Text(
+            stringResource(MR.strings.wr_marathon_rate, count(perDay)),
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            color = palette.ink,
+            modifier = Modifier.padding(top = 18.dp).rise(1800),
+        )
+        SealNote("一気", stringResource(MR.strings.wr_seal_ikki), palette, 2100, Modifier.padding(top = 14.dp))
     }
 }
 
@@ -464,7 +505,7 @@ private fun InkBar(fraction: Float, color: Color, delayMs: Int, modifier: Modifi
         delay(delayMs.toLong())
         grow.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow))
     }
-    Box(modifier.fillMaxWidth().height((12 + 110 * fraction).dp)) {
+    Box(modifier.fillMaxWidth().height((12 + 90 * fraction).dp)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -584,85 +625,88 @@ private fun SameDay(same: YearInReview.SameDay, palette: Palette) {
     }
 }
 
+/**
+ * The top five as a deck to swipe, counting down: fifth place first, the number one last. Each card
+ * is solid, so the ones beside it never show through, and its neighbours peek in at the sides.
+ * A tap on the card turns to the next one as well.
+ */
 @Composable
 private fun Top(top: List<YearInReview.TopSeries>, manga: Map<Long, Manga>, palette: Palette, onDone: () -> Unit) {
-    var thrown by remember { mutableIntStateOf(0) }
-    val last = top.size - 1
-    Page {
-        Text(stringResource(MR.strings.wr_top_title, top.size), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.rise(0))
-        Text(stringResource(MR.strings.wr_top_hint), fontSize = 14.sp, color = palette.dim, modifier = Modifier.padding(top = 8.dp).rise(100))
-        Box(
-            Modifier
-                .padding(top = 24.dp)
-                .fillMaxWidth()
-                .height(360.dp)
-                .rise(250)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    if (thrown < last) {
-                        thrown++
-                        if (thrown == last) onDone()
+    val deck = remember(top) { top.withIndex().reversed() }
+    val pager = rememberPagerState(pageCount = { deck.size })
+    val scope = rememberCoroutineScope()
+    val atFirst = pager.currentPage == deck.lastIndex
+    LaunchedEffect(atFirst) { if (atFirst) onDone() }
+    Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+        Column(Modifier.padding(horizontal = 28.dp)) {
+            Text(stringResource(MR.strings.wr_top_title, top.size), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.rise(0))
+            Text(stringResource(MR.strings.wr_top_hint), fontSize = 14.sp, color = palette.dim, modifier = Modifier.padding(top = 8.dp).rise(100))
+        }
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(horizontal = 52.dp),
+            pageSpacing = 14.dp,
+            modifier = Modifier.padding(top = 22.dp).fillMaxWidth().height(380.dp).rise(250),
+        ) { page ->
+            val (i, series) = deck[page]
+            val rank = i + 1
+            val card = RoundedCornerShape(22.dp)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val away = (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+                        val near = 1f - kotlin.math.abs(away)
+                        scaleX = 0.88f + 0.12f * near
+                        scaleY = 0.88f + 0.12f * near
+                        rotationZ = away * 6f
+                        alpha = 0.55f + 0.45f * near
                     }
-                },
-        ) {
-            // Rank 1 at the bottom of the pile, the last place on top: the deck counts down.
-            top.forEachIndexed { i, series ->
-                val rank = i + 1
-                val gone = rank > top.size - thrown
-                val away by animateFloatAsState(if (gone) 1f else 0f, tween(550, easing = Motion.Standard), label = "card")
-                val side = if (rank % 2 == 0) 1f else -1f
-                val rest = (rank - (top.size + 1) / 2f) * 2.5f
-                Box(
-                    Modifier
-                        .padding(horizontal = 30.dp)
-                        .fillMaxWidth()
-                        .height(320.dp)
-                        .graphicsLayer {
-                            translationX = away * side * 460.dp.toPx()
-                            translationY = (top.size - rank) * 4.dp.toPx()
-                            rotationZ = rest + away * side * 24f
-                            alpha = 1f - away
-                        }
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(palette.ink.copy(alpha = 0.2f)),
-                ) {
-                    MangaCover(data = manga[series.mangaId], shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxSize())
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xD90A0A0C))),
-                    )
+                    .clip(card)
+                    // Solid under the cover: a cover still loading is see-through.
+                    .background(CARD_INK)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        if (page < deck.lastIndex) scope.launch { pager.animateScrollToPage(page + 1) }
+                    },
+            ) {
+                MangaCover(data = manga[series.mangaId], shape = card, modifier = Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color(0xE60A0A0C))))
+                Text(
+                    rank.toString(),
+                    style = mincho(minchoFace, 72.sp, 72.sp),
+                    color = CARD_TEXT,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                )
+                Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                    Text(series.title, style = mincho(minchoFace, 22.sp, 26.sp), color = CARD_TEXT, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
-                        rank.toString(),
-                        style = mincho(minchoFace, 72.sp, 72.sp),
-                        color = Color(0xFFF4EFE6),
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                        stringResource(MR.strings.wr_top_detail, count(series.chapters), hoursMinutes(series.ms)),
+                        fontSize = 13.sp,
+                        color = Color(0xFFC9C5BD),
+                        modifier = Modifier.padding(top = 4.dp),
                     )
-                    Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-                        Text(series.title, style = mincho(minchoFace, 22.sp, 26.sp), color = Color(0xFFF4EFE6), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            stringResource(MR.strings.wr_top_detail, count(series.chapters), hoursMinutes(series.ms)),
-                            fontSize = 13.sp,
-                            color = Color(0xFFC9C5BD),
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
                 }
             }
-            if (thrown == last) {
-                Seal("一", palette.accent, 300, Modifier.align(Alignment.TopEnd).padding(end = 8.dp), size = 64.dp)
-            }
         }
-        if (thrown < last) {
-            Text(
-                stringResource(MR.strings.wr_top_turn),
-                fontSize = 14.sp,
-                color = palette.accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).rise(600),
-            )
+        Box(Modifier.padding(horizontal = 28.dp).padding(top = 14.dp).fillMaxWidth().height(70.dp)) {
+            if (atFirst) {
+                SealNote("一", stringResource(MR.strings.wr_seal_ichi), palette, 200)
+            } else {
+                Text(
+                    stringResource(MR.strings.wr_top_turn),
+                    fontSize = 14.sp,
+                    color = palette.accent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).rise(600),
+                )
+            }
         }
     }
 }
+
+private const val COVERS_PER_ROW = 6
+private val CARD_INK = Color(0xFF16161A)
+private val CARD_TEXT = Color(0xFFF4EFE6)
 
 @Composable
 private fun Pace(pace: YearInReview.Pace, palette: Palette) {
@@ -714,7 +758,6 @@ private fun Faithful(faithful: YearInReview.Faithful, seriesRead: Int, manga: Ma
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.size(width = 96.dp, height = 138.dp).rotate(-4f).rise(100),
                 )
-                Seal("忠", palette.accent, 1900, Modifier.align(Alignment.BottomEnd).offset(x = 18.dp, y = 14.dp), size = 44.dp)
             }
             Text(
                 stringResource(MR.strings.wr_faithful_title, faithful.title, faithful.monthsRead),
@@ -771,6 +814,7 @@ private fun Faithful(faithful: YearInReview.Faithful, seriesRead: Int, manga: Ma
             color = palette.ink,
             modifier = Modifier.padding(top = 8.dp).rise(1700),
         )
+        SealNote("忠", stringResource(MR.strings.wr_seal_chu), palette, 1900, Modifier.padding(top = 14.dp))
     }
 }
 
@@ -849,9 +893,13 @@ private fun Comeback(comeback: YearInReview.Comeback, palette: Palette) {
     }
 }
 
+/**
+ * The series that came in this year, as their covers: small, tilted a little each, pressed in one
+ * after the other, with the ones read to the end marked by a drop of the accent.
+ */
 @Composable
-private fun NewSeries(new: YearInReview.NewSeries, palette: Palette) {
-    val seeds = new.added.coerceAtMost(36)
+private fun NewSeries(new: YearInReview.NewSeries, manga: Map<Long, Manga>, palette: Palette) {
+    val shown = new.ids.filter { it in manga }.take(COVERS_PER_ROW * 3 - 1)
     Page {
         Text(
             pluralStringResource(MR.plurals.wr_new_title, new.added, count(new.added)),
@@ -860,32 +908,74 @@ private fun NewSeries(new: YearInReview.NewSeries, palette: Palette) {
             modifier = Modifier.rise(0),
         )
         Text(
-            stringResource(MR.strings.wr_new_body, count(new.finished)),
+            if (new.finished > 0) {
+                pluralStringResource(MR.plurals.wr_new_finished, new.finished, count(new.finished))
+            } else {
+                stringResource(MR.strings.wr_new_none_finished)
+            },
             fontSize = 16.sp,
+            lineHeight = 22.sp,
             color = palette.dim,
             modifier = Modifier.padding(top = 8.dp).rise(100),
         )
-        FlowRow(
-            Modifier.padding(top = 30.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            repeat(seeds) { i ->
-                val pop = remember { Animatable(0f) }
-                LaunchedEffect(Unit) {
-                    delay(300L + i * 40L)
-                    pop.animateTo(1f, Motion.stamp())
-                }
-                Box(
-                    Modifier
-                        .size(width = 26.dp, height = 38.dp)
-                        .graphicsLayer {
-                            scaleX = pop.value
-                            scaleY = pop.value
+        BoxWithConstraints(Modifier.padding(top = 24.dp).fillMaxWidth()) {
+            val gap = 8.dp
+            val tile = (maxWidth - gap * (COVERS_PER_ROW - 1)) / COVERS_PER_ROW
+            val more = new.added - shown.size
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                shown.forEachIndexed { i, id ->
+                    val pop = remember { Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        delay(300L + i * 55L)
+                        pop.animateTo(1f, Motion.stamp())
+                    }
+                    val tilt = remember(id) { Random(id).nextFloat() * 8f - 4f }
+                    Box(
+                        Modifier
+                            .size(tile, tile * 1.5f)
+                            .graphicsLayer {
+                                scaleX = 1.4f - 0.4f * pop.value
+                                scaleY = 1.4f - 0.4f * pop.value
+                                alpha = pop.value.coerceIn(0f, 1f)
+                                rotationZ = tilt
+                            },
+                    ) {
+                        MangaCover(
+                            data = manga[id],
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(CARD_INK),
+                        )
+                        if (id in new.finishedIds) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(3.dp)
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.accent)
+                                    .border(1.5.dp, CARD_TEXT, CircleShape),
+                            )
                         }
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(if (i < new.finished) palette.accent else palette.ink.copy(alpha = 0.75f)),
-                )
+                    }
+                }
+                if (more > 0) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(tile, tile * 1.5f)
+                            .rise(300 + shown.size * 55)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.5.dp, palette.ink.copy(alpha = 0.3f), RoundedCornerShape(6.dp)),
+                    ) {
+                        Text("+${count(more)}", style = mincho(minchoFace, 15.sp), color = palette.ink)
+                    }
+                }
+            }
+        }
+        if (new.finished > 0) {
+            Row(Modifier.padding(top = 12.dp).rise(1700), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(palette.accent))
+                Text(stringResource(MR.strings.wr_new_legend), fontSize = 12.sp, color = palette.dim, modifier = Modifier.padding(start = 8.dp))
             }
         }
         if (new.quickestTitle != null) {
@@ -894,7 +984,7 @@ private fun NewSeries(new: YearInReview.NewSeries, palette: Palette) {
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 color = palette.ink,
-                modifier = Modifier.padding(top = 28.dp).rise(1900),
+                modifier = Modifier.padding(top = 18.dp).rise(1900),
             )
         }
     }
@@ -988,63 +1078,67 @@ private fun hourLabel(hour: Int): String {
     return clockTime(calendar.timeInMillis)
 }
 
-/** Where each genre's drop sits, as fractions of the area, biggest first. */
-private val GENRE_SLOTS = listOf(0.30f to 0.30f, 0.72f to 0.22f, 0.66f to 0.66f, 0.24f to 0.74f, 0.50f to 0.95f)
-
+/** A genre's name in the reader's language when it is one of AniList's, the source's tag otherwise. */
 @Composable
-private fun Genres(genres: List<Pair<String, Int>>, palette: Palette, onDone: () -> Unit) {
+private fun genreName(genre: String): String = RELEASE_GENRE_NAMES[genre]?.let { stringResource(it) } ?: genre
+
+/**
+ * The year's genres as a ranking: each on its own line, with a brush stroke as long as its share
+ * of the chapters, drawn one after the other from the top. Nothing overlaps and no name is cut.
+ */
+@Composable
+private fun Genres(genres: List<Pair<String, Int>>, chapters: Int, palette: Palette, onDone: () -> Unit) {
     val most = genres.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
-    val opened = remember { mutableStateOf(setOf<Int>()) }
+    LaunchedEffect(Unit) {
+        delay(400L + genres.size * 220L)
+        onDone()
+    }
     Page {
         Text(stringResource(MR.strings.wr_genres_title), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.rise(0))
         Text(stringResource(MR.strings.wr_genres_hint), fontSize = 14.sp, color = palette.dim, modifier = Modifier.padding(top = 8.dp).rise(100))
-        BoxWithConstraints(Modifier.padding(top = 20.dp).fillMaxWidth().height(380.dp)) {
-            genres.take(GENRE_SLOTS.size).forEachIndexed { i, (genre, chapters) ->
-                val diameter = (78 + 92 * sqrt(chapters / most.toFloat())).dp
-                val (fx, fy) = GENRE_SLOTS[i]
-                val pop = remember { Animatable(0f) }
+        Column(Modifier.padding(top = 26.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            genres.forEachIndexed { i, (genre, read) ->
+                val grow = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
-                    delay(250L + i * 160L)
-                    pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
+                    delay(300L + i * 220L)
+                    grow.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow))
                 }
-                val open = i in opened.value
-                val swell by animateFloatAsState(if (open) 1.12f else 1f, spring(dampingRatio = 0.4f), label = "genre")
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .offset(
-                            x = (maxWidth - diameter) * fx,
-                            y = (maxHeight - diameter) * fy,
-                        )
-                        .size(diameter)
-                        .graphicsLayer {
-                            scaleX = pop.value * swell
-                            scaleY = pop.value * swell
-                        }
-                        .clip(InkBlotShape(1f, null, 1.3f + i * 1.7f, closed = true))
-                        .background(if (open) palette.page else palette.ink)
-                        .clickable {
-                            opened.value = opened.value + i
-                            onDone()
-                        },
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(8.dp)) {
+                val first = i == 0
+                Row(Modifier.fillMaxWidth().rise(200 + i * 220), verticalAlignment = Alignment.Top) {
+                    Text(
+                        (i + 1).toString(),
+                        style = mincho(minchoFace, if (first) 40.sp else 28.sp, if (first) 42.sp else 30.sp),
+                        color = if (first) palette.accent else palette.dim,
+                        modifier = Modifier.width(40.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            genre,
-                            style = mincho(minchoFace, (13 + 6 * chapters / most).sp),
-                            color = if (open) palette.ink else palette.page,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            genreName(genre),
+                            style = mincho(minchoFace, if (first) 26.sp else 20.sp, if (first) 30.sp else 24.sp),
+                            color = palette.ink,
                         )
-                        if (open) {
-                            Text(
-                                pluralStringResource(MR.plurals.wr_chapters, chapters, count(chapters)),
-                                fontSize = 12.sp,
-                                color = palette.ink,
-                                modifier = Modifier.rise(0, distance = 6.dp),
+                        Canvas(Modifier.padding(top = 6.dp).fillMaxWidth().height(if (first) 14.dp else 10.dp)) {
+                            val length = size.width * (0.12f + 0.88f * read / most.toFloat()) * grow.value
+                            val thick = size.height
+                            // A brush stroke: full at the start, thinning a little towards its tail.
+                            drawRoundRect(palette.ink.copy(alpha = 0.12f), cornerRadius = CornerRadius(thick / 2f))
+                            drawRoundRect(
+                                if (first) palette.accent else palette.ink,
+                                size = Size(length.coerceAtLeast(thick), thick),
+                                cornerRadius = CornerRadius(thick / 2f),
                             )
                         }
+                        val share = if (chapters > 0) (read * 100f / chapters).roundToInt() else 0
+                        Text(
+                            stringResource(
+                                MR.strings.wr_genres_detail,
+                                pluralStringResource(MR.plurals.wr_chapters, read, count(read)),
+                                share,
+                            ),
+                            fontSize = 12.5.sp,
+                            color = palette.dim,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
             }
@@ -1082,69 +1176,105 @@ private fun personaLine(persona: YearInReview.Persona) = when (persona) {
     YearInReview.Persona.STEADY -> MR.strings.wr_persona_steady_line
 }
 
-/** Hold the seal: ink gathers while the finger stays, then pulls back off the name. */
+/** The kanji a reader type is stamped with, and what it says. */
+private fun personaSeal(persona: YearInReview.Persona) = when (persona) {
+    YearInReview.Persona.MARATHONER -> "走" to MR.strings.wr_seal_hashiru
+    YearInReview.Persona.OWL -> "夜" to MR.strings.wr_seal_yoru
+    YearInReview.Persona.FIRST_IN_LINE -> "先" to MR.strings.wr_seal_saki
+    YearInReview.Persona.FAITHFUL -> "忠" to MR.strings.wr_seal_chu
+    YearInReview.Persona.EXPLORER -> "探" to MR.strings.wr_seal_saguru
+    YearInReview.Persona.SPRINTER -> "速" to MR.strings.wr_seal_hayai
+    YearInReview.Persona.STEADY -> "常" to MR.strings.wr_seal_tsune
+}
+
+/**
+ * Hold to reveal: the ink gathers and trembles while the finger stays, then bursts, and the reader
+ * type is stamped where it was: its seal first, then the name, what the seal means and the traits
+ * that led there, one after the other.
+ */
 @Composable
 private fun Persona(review: YearInReview, palette: Palette, onDone: () -> Unit) {
     val hold = remember { Animatable(0f) }
     var revealed by remember { mutableStateOf(false) }
-    val clear = remember { Animatable(0f) }
+    val burst = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val (kanji, meaning) = personaSeal(review.persona)
     LaunchedEffect(revealed) {
-        if (revealed) clear.animateTo(1f, tween(700, easing = Motion.Standard))
+        if (revealed) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            burst.animateTo(1f, tween(650, easing = Motion.EmphasizedDecelerate))
+        }
     }
     Page {
         Text(stringResource(MR.strings.wr_persona_kicker), fontSize = 15.sp, color = palette.dim, modifier = Modifier.rise(0))
-        Box(Modifier.padding(top = 26.dp).fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(personaName(review.persona)),
-                style = mincho(minchoFace, 44.sp, 50.sp),
-                color = palette.ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer { alpha = clear.value },
-            )
-            val blot = if (revealed) 1f - clear.value else 0.25f + 0.75f * hold.value
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
+            if (revealed) {
+                InkSplash(palette.accent, Modifier.size(300.dp), seed = review.persona.ordinal + review.year, delayMs = 120)
+                Seal(kanji, palette.accent, 220, size = 116.dp)
+            }
             Box(
                 Modifier
-                    .size(width = 300.dp, height = 220.dp)
+                    .size(width = 260.dp, height = 190.dp)
                     .graphicsLayer {
-                        scaleX = blot
-                        scaleY = blot
-                        alpha = if (revealed) 1f - clear.value else 1f
+                        val gathered = 0.25f + 0.75f * hold.value
+                        val scale = if (revealed) 1f + 2.4f * burst.value else gathered
+                        scaleX = scale
+                        scaleY = scale
+                        // Trembles harder the closer it is to bursting.
+                        rotationZ = if (revealed) 0f else sin(hold.value * 60f) * 4f * hold.value
+                        alpha = if (revealed) 1f - burst.value else 1f
                     }
                     .clip(InkBlotShape(1f, null, 2.4f, closed = true))
                     .background(palette.accent),
             )
         }
-        FlowRow(
-            Modifier.fillMaxWidth().graphicsLayer { alpha = clear.value },
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            traitsOf(review).forEach { trait ->
-                Text(
-                    stringResource(trait),
-                    fontSize = 13.5.sp,
-                    color = palette.ink,
-                    modifier = Modifier
-                        .border(1.5.dp, palette.ink.copy(alpha = 0.3f), RoundedCornerShape(17.dp))
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                )
+        if (revealed) {
+            Text(
+                stringResource(personaName(review.persona)),
+                style = mincho(minchoFace, 44.sp, 50.sp),
+                color = palette.ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().rise(450, distance = 14.dp),
+            )
+            Text(
+                stringResource(meaning),
+                fontSize = 13.5.sp,
+                color = palette.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).rise(650),
+            )
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                traitsOf(review).forEachIndexed { i, trait ->
+                    Text(
+                        stringResource(trait),
+                        fontSize = 13.5.sp,
+                        color = palette.ink,
+                        modifier = Modifier
+                            .rise(850 + i * 140, distance = 8.dp)
+                            .border(1.5.dp, palette.ink.copy(alpha = 0.3f), RoundedCornerShape(17.dp))
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
             }
-        }
-        Text(
-            stringResource(personaLine(review.persona)),
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            color = palette.dim,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).graphicsLayer { alpha = clear.value },
-        )
-        if (!revealed) {
+            Text(
+                stringResource(personaLine(review.persona)),
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                color = palette.dim,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).rise(1300),
+            )
+        } else {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .padding(top = 10.dp)
-                    .size(92.dp)
+                    .padding(top = 18.dp)
+                    .size(104.dp)
                     .align(Alignment.CenterHorizontally)
                     .rise(400)
                     .pointerInput(Unit) {
@@ -1177,66 +1307,90 @@ private fun Persona(review: YearInReview, palette: Palette, onDone: () -> Unit) 
                         style = Stroke(stroke, cap = StrokeCap.Round),
                     )
                 }
-                Text(stringResource(MR.strings.wr_persona_hold), fontSize = 12.sp, color = palette.ink)
+                Text(stringResource(MR.strings.wr_persona_hold), fontSize = 12.sp, lineHeight = 15.sp, color = palette.ink, textAlign = TextAlign.Center)
             }
         }
     }
 }
 
+/**
+ * The share cards, one per page: who you were as a reader, your top five with their covers, and the
+ * year in numbers. Each records its own layer, so Share sends the card that is on screen.
+ */
 @Composable
-private fun Summary(review: YearInReview, palette: Palette, onDone: () -> Unit, onRestart: () -> Unit, onShare: (ImageBitmap) -> Unit) {
+private fun Summary(
+    review: YearInReview,
+    manga: Map<Long, Manga>,
+    palette: Palette,
+    onDone: () -> Unit,
+    onRestart: () -> Unit,
+    onShare: (ImageBitmap) -> Unit,
+) {
     LaunchedEffect(Unit) { onDone() }
-    val card = rememberGraphicsLayer()
+    val layers = List(SHARE_CARDS) { rememberGraphicsLayer() }
+    val pager = rememberPagerState(pageCount = { SHARE_CARDS })
     val scope = rememberCoroutineScope()
-    val dash = stringResource(MR.strings.wr_none)
-    val stats = listOf(
-        stringResource(MR.strings.wr_stat_hours) to count(review.totalMs / HOUR),
-        stringResource(MR.strings.wr_stat_chapters) to count(review.chapters),
-        stringResource(MR.strings.wr_stat_series) to count(review.seriesRead),
-        stringResource(MR.strings.wr_stat_marathon) to (review.marathon?.let { pluralStringResource(MR.plurals.wr_chapters, it.chapters, count(it.chapters)) } ?: dash),
-        stringResource(MR.strings.wr_stat_streak) to pluralStringResource(MR.plurals.wr_days, review.streak, review.streak),
-        stringResource(MR.strings.wr_stat_genre) to (review.genres.firstOrNull()?.first ?: dash),
-    )
-    // The card is the paper colour of the theme: the page's ink, with the page's colour as its text.
-    val paper = palette.ink
-    val text = palette.page
-    Page {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .rise(0)
+    Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+        Text(
+            stringResource(MR.strings.wr_share_title),
+            style = mincho(minchoFace, 30.sp, 35.sp),
+            color = palette.ink,
+            modifier = Modifier.padding(horizontal = 28.dp).rise(0),
+        )
+        Text(
+            stringResource(MR.strings.wr_share_hint),
+            fontSize = 14.sp,
+            color = palette.dim,
+            modifier = Modifier.padding(horizontal = 28.dp).padding(top = 6.dp).rise(100),
+        )
+        HorizontalPager(
+            state = pager,
+            contentPadding = PaddingValues(horizontal = 40.dp),
+            pageSpacing = 12.dp,
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.padding(top = 18.dp).fillMaxWidth().weight(1f).rise(200),
+        ) { page ->
+            // As tall as the page lets it be, in a story card's shape: on a short screen it shrinks
+            // instead of pushing the buttons off.
+            val recorded = Modifier
+                .fillMaxHeight()
+                .aspectRatio(0.62f, matchHeightConstraintsFirst = true)
+                .graphicsLayer {
+                    val away = (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
+                    val near = 1f - kotlin.math.abs(away)
+                    scaleX = 0.9f + 0.1f * near
+                    scaleY = 0.9f + 0.1f * near
+                    alpha = 0.6f + 0.4f * near
+                }
                 .drawWithContent {
-                    card.record { this@drawWithContent.drawContent() }
-                    drawLayer(card)
+                    layers[page].record { this@drawWithContent.drawContent() }
+                    drawLayer(layers[page])
                 }
                 .clip(RoundedCornerShape(26.dp))
-                .background(paper)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-        ) {
-            Box(Modifier.fillMaxWidth()) {
-                Column {
-                    Text(stringResource(MR.strings.wr_card_brand, review.year), style = mincho(minchoFace, 15.sp), color = text)
-                    Text(
-                        stringResource(personaName(review.persona)),
-                        style = mincho(minchoFace, 30.sp, 34.sp),
-                        color = text,
-                        modifier = Modifier.padding(top = 10.dp, end = 80.dp),
-                    )
-                }
-                BrushEnso(palette.accent, 96.dp, Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = (-14).dp), delayMs = 300)
-            }
-            stats.chunked(2).forEachIndexed { row, pair ->
-                Row(Modifier.padding(top = if (row == 0) 22.dp else 14.dp).fillMaxWidth()) {
-                    pair.forEachIndexed { column, (label, value) ->
-                        Column(Modifier.weight(1f).rise(300 + (row * 2 + column) * 90)) {
-                            Text(label.uppercase(), fontSize = 11.5.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold, color = text.copy(alpha = 0.6f))
-                            Text(value, style = mincho(minchoFace, 22.sp), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                        }
-                    }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                when (page) {
+                    0 -> PersonaCard(review, palette, recorded)
+                    1 -> TopCard(review, manga, palette, recorded)
+                    else -> NumbersCard(review, palette, recorded)
                 }
             }
         }
-        Row(Modifier.padding(top = 22.dp).fillMaxWidth().rise(900), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.padding(top = 12.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            repeat(SHARE_CARDS) { i ->
+                val wide by animateFloatAsState(if (pager.currentPage == i) 1f else 0f, tween(220), label = "dot")
+                Box(
+                    Modifier
+                        .height(7.dp)
+                        .width(7.dp + 14.dp * wide)
+                        .clip(CircleShape)
+                        .background(if (pager.currentPage == i) palette.accent else palette.ink.copy(alpha = 0.25f)),
+                )
+            }
+        }
+        Row(Modifier.padding(horizontal = 28.dp).padding(top = 16.dp, bottom = 20.dp).fillMaxWidth().rise(700), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -1244,7 +1398,7 @@ private fun Summary(review: YearInReview, palette: Palette, onDone: () -> Unit, 
                     .height(50.dp)
                     .clip(RoundedCornerShape(25.dp))
                     .background(palette.accent)
-                    .clickable { scope.launch { runCatching { card.toImageBitmap() }.getOrNull()?.let(onShare) } },
+                    .clickable { scope.launch { runCatching { layers[pager.currentPage].toImageBitmap() }.getOrNull()?.let(onShare) } },
             ) {
                 Text(stringResource(MR.strings.share), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = palette.page)
             }
@@ -1263,30 +1417,265 @@ private fun Summary(review: YearInReview, palette: Palette, onDone: () -> Unit, 
     }
 }
 
+private const val SHARE_CARDS = 3
+
+/** The card on the theme's paper: the page's ink as paper, the page's colour as text. */
+@Composable
+private fun PersonaCard(review: YearInReview, palette: Palette, modifier: Modifier) {
+    val paper = palette.ink
+    val text = palette.page
+    val (kanji, meaning) = personaSeal(review.persona)
+    Column(modifier.background(paper).padding(22.dp)) {
+        Text(stringResource(MR.strings.wr_card_brand, review.year), style = mincho(minchoFace, 15.sp), color = text.copy(alpha = 0.75f))
+        Spacer(Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BrushEnso(palette.accent, 190.dp, Modifier, delayMs = 100)
+            Text(kanji, style = mincho(minchoFace, 92.sp, 96.sp), color = text)
+        }
+        Spacer(Modifier.weight(1f))
+        Text(stringResource(MR.strings.wr_persona_kicker), fontSize = 13.sp, color = text.copy(alpha = 0.65f))
+        Text(stringResource(personaName(review.persona)), style = mincho(minchoFace, 34.sp, 38.sp), color = text, modifier = Modifier.padding(top = 2.dp))
+        Text(stringResource(meaning), fontSize = 12.5.sp, color = palette.accent, modifier = Modifier.padding(top = 4.dp))
+        Text(
+            stringResource(personaLine(review.persona)),
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = text.copy(alpha = 0.8f),
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+/** Dark card with the top five, the first one's cover across the top. */
+@Composable
+private fun TopCard(review: YearInReview, manga: Map<Long, Manga>, palette: Palette, modifier: Modifier) {
+    val first = review.top.firstOrNull()
+    Column(modifier.background(CARD_INK)) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (first != null) {
+                MangaCover(data = manga[first.mangaId], shape = RoundedCornerShape(0.dp), modifier = Modifier.fillMaxSize())
+            }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to CARD_INK)))
+            Text(
+                stringResource(MR.strings.wr_card_brand, review.year),
+                style = mincho(minchoFace, 15.sp),
+                color = CARD_TEXT,
+                modifier = Modifier.padding(18.dp),
+            )
+            Text(
+                stringResource(MR.strings.wr_card_top_title),
+                style = mincho(minchoFace, 30.sp, 34.sp),
+                color = CARD_TEXT,
+                modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp),
+            )
+        }
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp)) {
+            review.top.take(5).forEachIndexed { i, series ->
+                Row(Modifier.padding(top = if (i == 0) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (i + 1).toString(),
+                        style = mincho(minchoFace, 22.sp),
+                        color = if (i == 0) palette.accent else CARD_TEXT.copy(alpha = 0.6f),
+                        modifier = Modifier.width(28.dp),
+                    )
+                    Text(series.title, fontSize = 15.sp, color = CARD_TEXT, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(count(series.chapters), fontSize = 13.sp, color = CARD_TEXT.copy(alpha = 0.6f), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
+}
+
+/** The year in numbers on the accent colour, the hours big enough to read across a room. */
+@Composable
+private fun NumbersCard(review: YearInReview, palette: Palette, modifier: Modifier) {
+    val text = palette.page
+    val dash = stringResource(MR.strings.wr_none)
+    val stats = listOf(
+        stringResource(MR.strings.wr_stat_chapters) to count(review.chapters),
+        stringResource(MR.strings.wr_stat_series) to count(review.seriesRead),
+        stringResource(MR.strings.wr_stat_marathon) to (review.marathon?.let { pluralStringResource(MR.plurals.wr_chapters, it.chapters, count(it.chapters)) } ?: dash),
+        stringResource(MR.strings.wr_stat_streak) to pluralStringResource(MR.plurals.wr_days, review.streak, review.streak),
+        stringResource(MR.strings.wr_stat_genre) to (review.genres.firstOrNull()?.first?.let { genreName(it) } ?: dash),
+        stringResource(MR.strings.wr_stat_type) to stringResource(personaName(review.persona)),
+    )
+    Column(modifier.background(palette.accent).padding(22.dp)) {
+        Text(stringResource(MR.strings.wr_card_brand, review.year), style = mincho(minchoFace, 15.sp), color = text.copy(alpha = 0.8f))
+        Text(
+            count(review.totalMs / HOUR),
+            style = mincho(minchoFace, 96.sp, 96.sp),
+            color = text,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Text(stringResource(MR.strings.wr_card_hours_caption), fontSize = 15.sp, color = text, modifier = Modifier.padding(top = 2.dp))
+        Spacer(Modifier.weight(1f))
+        stats.chunked(2).forEachIndexed { row, pair ->
+            Row(Modifier.padding(top = if (row == 0) 0.dp else 14.dp).fillMaxWidth()) {
+                pair.forEach { (label, value) ->
+                    Column(Modifier.weight(1f)) {
+                        Text(label.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, color = text.copy(alpha = 0.7f))
+                        Text(value, style = mincho(minchoFace, 19.sp), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The booster pack: it waits sealed, turns in 3D when tapped, tears open along the top and deals its
+ * cards out in a fan before they settle into the row.
+ */
 @Composable
 private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDone: () -> Unit, onOpenRelease: (Release) -> Unit) {
-    LaunchedEffect(Unit) { onDone() }
+    var opened by remember { mutableStateOf(false) }
+    val spin = remember { Animatable(0f) }
+    val tear = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val idle = rememberInfiniteTransition(label = "pack")
+    val sway by idle.animateFloat(-8f, 8f, infiniteRepeatable(tween(1800, easing = Motion.Standard), RepeatMode.Reverse), label = "sway")
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         Column(Modifier.padding(horizontal = 28.dp)) {
             Kicker(stringResource(MR.strings.wr_booster_kicker, year + 1), palette.accent)
             Text(stringResource(MR.strings.wr_booster_title), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.padding(top = 10.dp).rise(100))
             Text(stringResource(MR.strings.wr_booster_body), fontSize = 15.sp, lineHeight = 22.sp, color = palette.dim, modifier = Modifier.padding(top = 8.dp).rise(200))
         }
-        if (picks == null) {
-            Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
-                InkBrushLoading(color = palette.accent, size = 56.dp)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+            if (opened && picks != null) {
+                LazyRow(
+                    modifier = Modifier.padding(top = 26.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    itemsIndexed(picks, key = { _, pick -> pick.release.key }) { i, pick ->
+                        BoosterCard(pick, palette, Modifier.dealt(i), onOpenRelease)
+                    }
+                }
             }
-        } else {
-            LazyRow(
-                modifier = Modifier.padding(top = 26.dp),
-                contentPadding = PaddingValues(horizontal = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                itemsIndexed(picks, key = { _, pick -> pick.release.key }) { i, pick ->
-                    BoosterCard(pick, palette, Modifier.rise(250 + i * 110), onOpenRelease)
+            if (tear.value < 1f) {
+                Box(
+                    Modifier
+                        .padding(top = 30.dp)
+                        .width(200.dp)
+                        .height(290.dp)
+                        .rise(300)
+                        .graphicsLayer {
+                            cameraDistance = 14f * density
+                            rotationY = if (spin.value > 0f) spin.value * 360f else sway
+                            val pop = sin(spin.value * PI.toFloat())
+                            scaleX = 1f + 0.12f * pop
+                            scaleY = 1f + 0.12f * pop
+                            alpha = 1f - tear.value
+                            translationY = tear.value * 120f * density
+                        }
+                        .clickable(
+                            enabled = picks != null && spin.value == 0f,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            scope.launch {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                spin.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                opened = true
+                                onDone()
+                                tear.animateTo(1f, tween(520, easing = Motion.Standard))
+                            }
+                        },
+                ) {
+                    BoosterPack(year + 1, palette, torn = tear.value, loading = picks == null)
                 }
             }
         }
+        if (!opened) {
+            Text(
+                stringResource(if (picks == null) MR.strings.wr_booster_loading else MR.strings.wr_booster_open),
+                fontSize = 14.sp,
+                color = palette.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp).rise(500),
+            )
+        }
+    }
+}
+
+/** The pack itself: foil in the accent colour, a seal with its meaning and a tear strip along the top. */
+@Composable
+private fun BoosterPack(nextYear: Int, palette: Palette, torn: Float, loading: Boolean) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .clip(shape)
+                .background(Brush.linearGradient(listOf(palette.accent, palette.accent.copy(alpha = 0.78f), palette.accent)))
+                .padding(top = 34.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(MR.strings.wr_card_brand, nextYear), style = mincho(minchoFace, 16.sp), color = palette.page)
+            Spacer(Modifier.weight(1f))
+            Box(contentAlignment = Alignment.Center) {
+                BrushEnso(palette.page, 110.dp, Modifier, delayMs = 400)
+                if (loading) {
+                    InkBrushLoading(color = palette.page, size = 40.dp)
+                } else {
+                    Text("福", style = mincho(minchoFace, 54.sp, 58.sp), color = palette.page)
+                }
+            }
+            Text(
+                stringResource(MR.strings.wr_seal_fuku),
+                fontSize = 11.5.sp,
+                color = palette.page.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(MR.strings.wr_booster_pack), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, color = palette.page)
+        }
+        // The strip that tears off: it lifts and turns away as the pack opens.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .graphicsLayer {
+                    translationY = -torn * 90f * density
+                    translationX = torn * 40f * density
+                    rotationZ = torn * 24f
+                    alpha = 1f - torn
+                }
+                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .background(palette.ink.copy(alpha = 0.85f)),
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val dash = 6.dp.toPx()
+                drawLine(
+                    palette.page.copy(alpha = 0.7f),
+                    Offset(0f, size.height - 1.dp.toPx()),
+                    Offset(size.width, size.height - 1.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                )
+            }
+        }
+    }
+}
+
+/** A card dealt out of the pack: it flies in from the left, turned, and lands straight. */
+private fun Modifier.dealt(index: Int): Modifier = composed {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(index * 110L)
+        progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow))
+    }
+    graphicsLayer {
+        val p = progress.value
+        translationX = (1f - p) * (-140f - index * 40f) * density
+        translationY = (1f - p) * 60f * density
+        rotationZ = (1f - p) * (-18f + index * 6f)
+        scaleX = 0.7f + 0.3f * p
+        scaleY = 0.7f + 0.3f * p
+        alpha = p.coerceIn(0f, 1f)
     }
 }
 
@@ -1325,23 +1714,23 @@ private fun BoosterCard(pick: BoosterPick, palette: Palette, modifier: Modifier,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp),
         )
-        pick.because?.let { because ->
+        Text(
+            pick.because?.let { stringResource(MR.strings.wr_booster_because, it) } ?: stringResource(MR.strings.wr_booster_your_genres),
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp,
+            color = palette.dim,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        // The genres it shares with what you read, the reason it was picked.
+        val genres = pick.shared.ifEmpty { release.genres }.take(3)
+        if (genres.isNotEmpty()) {
             Text(
-                stringResource(MR.strings.wr_booster_because, because),
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-                color = palette.dim,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        if (release.genres.isNotEmpty()) {
-            Text(
-                release.genres.take(2).joinToString(" · ") { genre -> RELEASE_GENRE_NAMES[genre]?.let { context.getString(it) } ?: genre },
+                genres.joinToString(" · ") { genre -> RELEASE_GENRE_NAMES[genre]?.let { context.getString(it) } ?: genre },
                 fontSize = 12.sp,
-                color = palette.dim,
-                maxLines = 1,
+                color = palette.accent,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
             )
