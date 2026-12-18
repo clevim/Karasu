@@ -48,8 +48,12 @@ SELECT sum(history_time_read) FROM history;
 getPerPeriod:
 SELECT mangas.*, chapters.*, history.*
 FROM mangas
+-- Through the row the chapter is shown under: a chapter read on a merged source belongs to the
+-- library entry it was merged into, not to its hidden row with no cover of its own.
+JOIN chapter_owner_view AS O
+ON O.manga_id = mangas._id
 JOIN chapters
-ON mangas._id = chapters.manga_id
+ON chapters._id = O.chapter_id
 JOIN history
 ON chapters._id = history.history_chapter_id
 AND history.history_last_read >= :startDate

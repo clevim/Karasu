@@ -10,10 +10,8 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import karasu.domain.manga.interactor.GetLibraryManga
-import karasu.domain.recommendation.ExternalIds
-import karasu.domain.recommendation.TrackerExtrasStore
-import karasu.domain.recommendation.titleKey
+import karasu.domain.recommendation.GetReadingFootprint
+import karasu.domain.recommendation.GetTasteProfile
 import karasu.domain.releases.ANILIST_GENRES
 import karasu.domain.releases.RELEASE_STATUSES
 import karasu.domain.releases.Release
@@ -22,10 +20,11 @@ import karasu.domain.releases.ReleasesRepository
 import karasu.domain.releases.TYPE_MANGA
 import karasu.domain.releases.TYPE_MANHUA
 import karasu.domain.releases.TYPE_MANHWA
+import karasu.domain.releases.ReleaseTaste
 import karasu.domain.releases.filterReleases
-import karasu.domain.releases.inLibrary
+import karasu.domain.releases.forYou
 import karasu.domain.releases.releaseOrder
-import karasu.domain.track.interactor.GetTrack
+import karasu.domain.releases.releaseTaste
 import karasu.i18n.MR
 import karasu.util.lang.getString
 import kotlinx.serialization.json.JsonPrimitive
@@ -43,9 +42,8 @@ import uy.kohesive.injekt.injectLazy
 class ReleasesSource(private val context: Context) : CatalogueSource {
 
     private val repository: ReleasesRepository by injectLazy()
-    private val getLibraryManga: GetLibraryManga by injectLazy()
-    private val getTrack: GetTrack by injectLazy()
-    private val extras: TrackerExtrasStore by injectLazy()
+    private val footprint: GetReadingFootprint by injectLazy()
+    private val getTasteProfile: GetTasteProfile by injectLazy()
     private val preferences: PreferencesHelper by injectLazy()
 
     override val id = ID
@@ -71,7 +69,7 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
         )
     }
 
-    /** Most popular first, with the default filters (the library hidden, if the settings say so). */
+    /** In the default order (what fits the reader first), with the default filters. */
     override suspend fun getPopularManga(page: Int) = page(page, "", getFilterList())
 
     /** Most recent start first. */
@@ -102,9 +100,17 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
         // pages after it rather than reading the library, its tracks and extras every 30 entries.
         // Needed either way: hidden, or marked with the "in library" badge.
         val library = matcher?.takeIf { page > 1 } ?: libraryMatcher().also { matcher = it }
-        val order = if (latest) releaseOrder(1, false) else releaseOrder(sort?.index ?: 0, sort?.ascending ?: false)
         val hidden = if (hideLibrary) library else { _: Release -> false }
-        val all = filterReleases(snapshot.items, chosen, System.currentTimeMillis(), hidden).sortedWith(order)
+        val shown = filterReleases(snapshot.items, chosen, System.currentTimeMillis(), hidden)
+        val index = sort?.index ?: FOR_YOU
+        val all = when {
+            latest -> shown.sortedWith(releaseOrder(1, false))
+            index == FOR_YOU -> {
+                val reader = taste?.takeIf { page > 1 } ?: readerTaste().also { taste = it }
+                forYou(shown, reader).let { if (sort?.ascending == true) it.reversed() else it }
+            }
+            else -> shown.sortedWith(releaseOrder(index, sort?.ascending ?: false))
+        }
         val from = (page - 1) * PAGE_SIZE
         return MangasPage(all.drop(from).take(PAGE_SIZE).map { it.toSManga(library(it)) }, hasNextPage = from + PAGE_SIZE < all.size)
     }
@@ -112,16 +118,22 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
     @Volatile
     private var matcher: ((Release) -> Boolean)? = null
 
-    /** Whether the library has a release: by the catalogue ids its tracks and lookups found, or by name. */
+    @Volatile
+    private var taste: ReleaseTaste? = null
+
+    /** The taste profile in the releases' terms; none (popularity order) when it can't be read. */
+    private suspend fun readerTaste(): ReleaseTaste = runCatching {
+        val profile = getTasteProfile.await()
+        releaseTaste(profile.tags, profile.formats)
+    }.getOrDefault(ReleaseTaste())
+
+    /**
+     * Whether the reader already has a release: in the library, or read at all, on any source and
+     * under any name ([GetReadingFootprint]) — never a discovery either way.
+     */
     internal suspend fun libraryMatcher(): (Release) -> Boolean {
-        val library = getLibraryManga.await().map { it.manga }.distinctBy { it.id }
-        val known = extras.all()
-        val anilist = getTrack.awaitAll().filter { it.sync_id == TrackManager.ANILIST }.map { it.media_id.toString() }.toSet() +
-            known.values.mapNotNull { it.ids[ExternalIds.ANILIST] }
-        val mangaDex = known.values.mapNotNull { it.ids[ExternalIds.MANGADEX] }.toSet()
-        val keys = library.flatMap { manga -> listOf(manga.title) + known[manga.id]?.allTitles.orEmpty() }
-            .map { it.titleKey() }.filter { it.isNotEmpty() }.toSet()
-        return { inLibrary(it, anilist, mangaDex, keys) }
+        val read = footprint.await()
+        return { read.has(it) }
     }
 
     private fun Release.toSManga(inLibrary: Boolean) = SManga.create().also {
@@ -178,8 +190,9 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
             context.getString(MR.strings.releases_sort_start),
             context.getString(MR.strings.releases_sort_score),
             context.getString(MR.strings.title),
+            context.getString(MR.strings.releases_sort_for_you),
         ),
-        Selection(0, false),
+        Selection(FOR_YOU, false),
     )
 
     // Nothing ever asks: the browser opens a release's own page instead. Returned as is rather
@@ -194,6 +207,9 @@ class ReleasesSource(private val context: Context) : CatalogueSource {
         /** Set on a row the library already has (by catalogue id or name), for its badge. */
         const val IN_LIBRARY_MEMO = "karasu.releases.in_library"
         private const val PAGE_SIZE = 30
+
+        /** The order sheet's "For you", last in the sheet so the other indexes keep their meaning. */
+        private const val FOR_YOU = 4
         private val MONTHS = listOf(6, 3, 1)
 
         /** The windows onto other data rather than catalogues: never searched, migrated to or merged. */

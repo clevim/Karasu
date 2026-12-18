@@ -20,7 +20,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,11 +85,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.compose.pluralStringResource
@@ -106,13 +110,22 @@ import karasu.presentation.component.ink.InkBrushLoading
 import karasu.presentation.manga.components.MangaCover
 import karasu.presentation.theme.Motion
 import karasu.util.lang.getString
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.PI
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -129,16 +142,41 @@ private fun count(value: Number): String = NumberFormat.getIntegerInstance().for
 private fun chapterLabel(number: Float): String =
     if (number == number.roundToInt().toFloat()) number.roundToInt().toString() else String.format(Locale.getDefault(), "%.1f", number)
 
-/** 6h12, the way a clock would say a long stretch. */
-private fun hoursMinutes(ms: Long): String = String.format(Locale.getDefault(), "%dh%02d", ms / HOUR, (ms % HOUR) / MINUTE)
+/**
+ * A length of time in words a person would read out: "1 h 05 min", "30 min", "3 min 11 s", "45 s".
+ * Two units at most, the larger first; "h", "min" and "s" read the same in English and Portuguese.
+ * "3min11" glued together read as a code, not a time.
+ */
+private fun durationParts(ms: Long): List<Pair<String, String>> {
+    val seconds = (ms / 1000).coerceAtLeast(0)
+    val hours = seconds / 3600
+    val minutes = (seconds % 3600) / 60
+    val rest = seconds % 60
+    return when {
+        hours > 0 && minutes > 0 -> listOf(hours.toString() to "h", "%02d".format(minutes) to "min")
+        hours > 0 -> listOf(hours.toString() to "h")
+        minutes > 0 && rest > 0 && minutes < 10 -> listOf(minutes.toString() to "min", "%02d".format(rest) to "s")
+        minutes > 0 -> listOf(minutes.toString() to "min")
+        else -> listOf(rest.coerceAtLeast(1).toString() to "s")
+    }
+}
 
-/** 3min40, for the time one chapter takes. */
-private fun minutesSeconds(ms: Long): String = String.format(Locale.getDefault(), "%dmin%02d", ms / MINUTE, (ms % MINUTE) / 1000)
+/** [durationParts] as plain text, for a line of body copy. */
+private fun durationText(ms: Long): String = durationParts(ms).joinToString(" ") { (n, unit) -> "$n $unit" }
+
+/** [durationParts] for a big number: the figures at full size, each unit small beside its figure. */
+private fun durationBig(ms: Long): AnnotatedString = buildAnnotatedString {
+    durationParts(ms).forEachIndexed { i, (n, unit) ->
+        if (i > 0) append("  ")
+        append(n)
+        withStyle(SpanStyle(fontSize = 0.38.em, letterSpacing = 0.02.em)) { append(" $unit") }
+    }
+}
 
 @Composable
 private fun shortWait(ms: Long): String = when {
     ms < HOUR -> stringResource(MR.strings.wr_minutes, max(1L, ms / MINUTE).toInt())
-    ms < 2 * DAY -> hoursMinutes(ms)
+    ms < 2 * DAY -> durationText(ms)
     else -> pluralStringResource(MR.plurals.wr_days, (ms / DAY).toInt(), (ms / DAY).toInt())
 }
 
@@ -557,7 +595,7 @@ private fun Night(night: YearInReview.Night, palette: Palette) {
                 drawLine(palette.ink, center, center + Offset(cos(hand), sin(hand)) * (size.width * 0.36f), 4.dp.toPx(), StrokeCap.Round)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.rise(1600)) {
-                Text(hoursMinutes(length), style = mincho(minchoFace, 50.sp), color = palette.ink)
+                Text(durationBig(length), style = mincho(minchoFace, 50.sp), color = palette.ink)
                 Text(stringResource(MR.strings.wr_night_nonstop), fontSize = 13.sp, color = palette.dim)
             }
         }
@@ -680,7 +718,7 @@ private fun Top(top: List<YearInReview.TopSeries>, manga: Map<Long, Manga>, pale
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                     Text(series.title, style = mincho(minchoFace, 22.sp, 26.sp), color = CARD_TEXT, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
-                        stringResource(MR.strings.wr_top_detail, count(series.chapters), hoursMinutes(series.ms)),
+                        stringResource(MR.strings.wr_top_detail, count(series.chapters), durationText(series.ms)),
                         fontSize = 13.sp,
                         color = Color(0xFFC9C5BD),
                         modifier = Modifier.padding(top = 4.dp),
@@ -729,7 +767,7 @@ private fun Pace(pace: YearInReview.Pace, palette: Palette) {
             drawLine(palette.page, center, center + Offset(cos(angle), sin(angle)) * (box.width * 0.42f), 8.dp.toPx(), StrokeCap.Round)
             drawCircle(palette.page, 12.dp.toPx(), center)
         }
-        Text(minutesSeconds(pace.averageMs), style = mincho(minchoFace, 76.sp, 80.sp), color = palette.ink, modifier = Modifier.padding(top = 20.dp).rise(1400))
+        Text(durationBig(pace.averageMs), style = mincho(minchoFace, 76.sp, 80.sp), color = palette.ink, modifier = Modifier.padding(top = 20.dp).rise(1400))
         Text(stringResource(MR.strings.wr_pace_body), fontSize = 17.sp, color = palette.ink, modifier = Modifier.rise(1600))
         Row(Modifier.padding(top = 22.dp).fillMaxWidth().rise(1900), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             pace.verticalMs?.let { PaceChip(stringResource(MR.strings.wr_pace_vertical), it, palette, Modifier.weight(1f)) }
@@ -742,7 +780,7 @@ private fun Pace(pace: YearInReview.Pace, palette: Palette) {
 private fun PaceChip(label: String, ms: Long, palette: Palette, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(palette.ink.copy(alpha = 0.14f)).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(label, fontSize = 12.sp, color = palette.dim)
-        Text(minutesSeconds(ms), style = mincho(minchoFace, 24.sp), color = palette.ink)
+        Text(durationBig(ms), style = mincho(minchoFace, 24.sp), color = palette.ink)
     }
 }
 
@@ -990,12 +1028,38 @@ private fun NewSeries(new: YearInReview.NewSeries, manga: Map<Long, Manga>, pale
     }
 }
 
+/**
+ * When you read, as an ink watch face with midnight at the top: the night half washed darker, a
+ * petal for every hour as long as the chapters read in it, the busiest stretch traced in the accent
+ * outside. The hand sweeps round once and settles on your busiest hour, shown in the middle; drag
+ * round the face to see any other hour.
+ */
 @Composable
 private fun Hours(hours: YearInReview.Hours, sourceChapters: Int?, sourceName: String?, palette: Palette) {
     val grow = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { grow.animateTo(1f, tween(1400, delayMillis = 200, easing = Motion.EmphasizedDecelerate)) }
+    val hand = remember { Animatable(0f) }
+    val haptics = LocalHapticFeedback.current
     val most = hours.byHour.maxOrNull()?.coerceAtLeast(1) ?: 1
+    val busiest = hours.byHour.indices.maxByOrNull { hours.byHour[it] } ?: hours.peakStart
+    var picked by remember { mutableStateOf<Int?>(null) }
+    val shown = picked ?: busiest
     val labelColor = palette.dim.toArgb()
+    LaunchedEffect(Unit) {
+        launch { grow.animateTo(1f, tween(1500, delayMillis = 200, easing = Motion.EmphasizedDecelerate)) }
+        // Its own coroutine: a drag takes the hand over mid-sweep without stopping the petals.
+        launch {
+            delay(500)
+            hand.animateTo(360f + busiest * 15f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessVeryLow))
+        }
+    }
+    LaunchedEffect(picked) {
+        val hour = picked ?: return@LaunchedEffect
+        // The short way round from wherever the hand is.
+        var target = hour * 15f
+        while (target - hand.value > 180f) target -= 360f
+        while (hand.value - target > 180f) target += 360f
+        hand.animateTo(target, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow))
+    }
     val title = when {
         hours.night -> MR.strings.wr_hours_owl
         hours.peakStart in 5..10 -> MR.strings.wr_hours_morning
@@ -1004,58 +1068,146 @@ private fun Hours(hours: YearInReview.Hours, sourceChapters: Int?, sourceName: S
     }
     Page {
         Text(stringResource(MR.strings.wr_hours_kicker), fontSize = 15.sp, color = palette.dim, modifier = Modifier.rise(0))
-        Box(Modifier.padding(top = 18.dp).size(250.dp).align(Alignment.CenterHorizontally), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
+        Box(Modifier.padding(top = 10.dp).size(286.dp).align(Alignment.CenterHorizontally).rise(100, distance = 10.dp), contentAlignment = Alignment.Center) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        fun hourAt(at: Offset): Int {
+                            val degrees = Math.toDegrees(atan2((at.y - size.height / 2f).toDouble(), (at.x - size.width / 2f).toDouble())).toFloat()
+                            return (((degrees + 90f + 360f) % 360f + 7.5f) / 15f).toInt() % 24
+                        }
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            down.consume()
+                            picked = hourAt(down.position)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            while (true) {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                change.consume()
+                                if (!change.pressed) break
+                                val hour = hourAt(change.position)
+                                if (hour != picked) {
+                                    picked = hour
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                            }
+                        }
+                    },
+            ) {
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val inner = size.minDimension * 0.26f
-                val outer = size.minDimension * 0.42f
-                val peakFrom = hours.peakStart * 15f - 90f
+                val face = size.minDimension * 0.41f
+                val inner = face * 0.42f
+                val reach = face * 0.86f
+                fun angle(hour: Float) = (hour * 15f - 90f) * PI.toFloat() / 180f
+                fun at(hour: Float, radius: Float) = center + Offset(cos(angle(hour)), sin(angle(hour))) * radius
+                // The face, its night half (18:00 to 06:00, over the top) washed darker, and the rim.
+                drawCircle(palette.ink.copy(alpha = 0.04f), face, center)
                 drawArc(
-                    palette.accent.copy(alpha = 0.16f),
-                    peakFrom - 7.5f,
-                    105f * grow.value,
+                    palette.ink.copy(alpha = 0.08f * grow.value),
+                    180f,
+                    180f,
                     true,
-                    Offset(center.x - outer, center.y - outer),
-                    Size(outer * 2, outer * 2),
+                    Offset(center.x - face, center.y - face),
+                    Size(face * 2, face * 2),
                 )
-                hours.byHour.forEachIndexed { hour, chapters ->
-                    val angle = (hour * 15f - 90f) * PI.toFloat() / 180f
-                    val length = (outer - inner) * (0.08f + 0.92f * chapters / most.toFloat()) * grow.value
-                    val inPeak = (hour - hours.peakStart + 24) % 24 < 7
+                drawCircle(palette.ink.copy(alpha = 0.22f), face, center, style = Stroke(1.5.dp.toPx()))
+                for (hour in 0 until 24) {
+                    val major = hour % 6 == 0
                     drawLine(
-                        if (inPeak) palette.accent else palette.ink.copy(alpha = 0.55f),
-                        center + Offset(cos(angle), sin(angle)) * inner,
-                        center + Offset(cos(angle), sin(angle)) * (inner + length),
-                        6.dp.toPx(),
+                        palette.ink.copy(alpha = if (major) 0.5f else 0.2f),
+                        at(hour.toFloat(), face - (if (major) 7.dp else 4.dp).toPx()),
+                        at(hour.toFloat(), face),
+                        (if (major) 2.dp else 1.dp).toPx(),
                         StrokeCap.Round,
                     )
                 }
+                // A petal per hour, growing one after the other round the face.
+                hours.byHour.forEachIndexed { hour, chapters ->
+                    val local = ((grow.value * 1.5f - hour / 24f * 0.5f)).coerceIn(0f, 1f)
+                    if (local <= 0f) return@forEachIndexed
+                    val length = (reach - inner) * (0.06f + 0.94f * chapters / most.toFloat()) * local
+                    val inPeak = (hour - hours.peakStart + 24) % 24 < 7
+                    val color = when {
+                        hour == shown -> palette.accent
+                        inPeak -> palette.accent.copy(alpha = 0.55f)
+                        else -> palette.ink.copy(alpha = 0.35f)
+                    }
+                    val mid = inner + length / 2f
+                    drawArc(
+                        color,
+                        hour * 15f - 90f - 5.5f,
+                        11f,
+                        false,
+                        Offset(center.x - mid, center.y - mid),
+                        Size(mid * 2, mid * 2),
+                        style = Stroke(length.coerceAtLeast(1f)),
+                    )
+                }
+                // The busiest seven hours, traced outside the face like a brush stroke.
+                val traced = face + 9.dp.toPx()
+                drawArc(
+                    palette.accent,
+                    hours.peakStart * 15f - 90f - 5f,
+                    (7 * 15f - 5f) * grow.value,
+                    false,
+                    Offset(center.x - traced, center.y - traced),
+                    Size(traced * 2, traced * 2),
+                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                )
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = labelColor
                     textSize = 12.sp.toPx()
                     textAlign = Paint.Align.CENTER
                 }
-                listOf(0, 6, 12, 18).forEach { hour ->
-                    val angle = (hour * 15f - 90f) * PI.toFloat() / 180f
-                    val at = center + Offset(cos(angle), sin(angle)) * (size.minDimension * 0.49f)
-                    drawContext.canvas.nativeCanvas.drawText(hour.toString(), at.x, at.y + paint.textSize / 3f, paint)
+                listOf(6, 18).forEach { hour ->
+                    val label = at(hour.toFloat(), face + 20.dp.toPx())
+                    drawContext.canvas.nativeCanvas.drawText(hour.toString(), label.x, label.y + paint.textSize / 3f, paint)
                 }
+                // The hand, from the hub to the petals' edge, with a drop of ink at its tip.
+                val tip = center + Offset(cos((hand.value - 90f) * PI.toFloat() / 180f), sin((hand.value - 90f) * PI.toFloat() / 180f)) * (reach + 2.dp.toPx())
+                val base = center + (tip - center) * (inner / (reach + 2.dp.toPx()))
+                drawLine(palette.ink, base, tip, 2.5.dp.toPx(), StrokeCap.Round)
+                drawCircle(palette.accent, 4.5.dp.toPx(), tip)
+                drawCircle(palette.page, inner - 3.dp.toPx(), center)
             }
             Icon(
-                if (hours.night) Icons.Outlined.Bedtime else Icons.Outlined.WbSunny,
+                Icons.Outlined.Bedtime,
                 contentDescription = null,
-                tint = palette.ink,
-                modifier = Modifier.size(42.dp).rise(1200, distance = 8.dp),
+                tint = palette.dim,
+                modifier = Modifier.align(Alignment.TopCenter).size(16.dp),
             )
+            Icon(
+                Icons.Outlined.WbSunny,
+                contentDescription = null,
+                tint = palette.dim,
+                modifier = Modifier.align(Alignment.BottomCenter).size(16.dp),
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(hourLabel(shown), style = mincho(minchoFace, 24.sp, 26.sp), color = palette.ink, maxLines = 1)
+                Text(
+                    pluralStringResource(MR.plurals.wr_chapters, hours.byHour.getOrElse(shown) { 0 }, count(hours.byHour.getOrElse(shown) { 0 })),
+                    fontSize = 11.sp,
+                    color = palette.dim,
+                    maxLines = 1,
+                )
+            }
         }
-        Text(stringResource(title), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.padding(top = 20.dp).rise(1400))
+        Text(
+            stringResource(MR.strings.wr_hours_scrub),
+            fontSize = 12.5.sp,
+            color = palette.dim,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().rise(1500),
+        )
+        Text(stringResource(title), style = mincho(minchoFace, 32.sp, 37.sp), color = palette.ink, modifier = Modifier.padding(top = 14.dp).rise(1300))
         val end = (hours.peakStart + 7) % 24
         Text(
             stringResource(MR.strings.wr_hours_body, hours.peakShare, hourLabel(hours.peakStart), hourLabel(end)),
             fontSize = 15.sp,
             lineHeight = 22.sp,
             color = palette.dim,
-            modifier = Modifier.padding(top = 8.dp).rise(1600),
+            modifier = Modifier.padding(top = 8.dp).rise(1500),
         )
         if (sourceName != null && sourceChapters != null) {
             Text(
@@ -1063,7 +1215,7 @@ private fun Hours(hours: YearInReview.Hours, sourceChapters: Int?, sourceName: S
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 color = palette.dim,
-                modifier = Modifier.padding(top = 6.dp).rise(1800),
+                modifier = Modifier.padding(top = 6.dp).rise(1700),
             )
         }
     }
@@ -1188,61 +1340,176 @@ private fun personaSeal(persona: YearInReview.Persona) = when (persona) {
 }
 
 /**
- * Hold to reveal: the ink gathers and trembles while the finger stays, then bursts, and the reader
- * type is stamped where it was: its seal first, then the name, what the seal means and the traits
- * that led there, one after the other.
+ * A scratch card: the reader type waits under a coat of ink in the accent colour, with a sheen
+ * running over it. The finger scratches the coat away where it passes, with a light tick now and
+ * then; once most of it is gone the rest washes off, the seal is stamped and the name, what the
+ * seal means and the traits that led there follow one after the other.
  */
 @Composable
 private fun Persona(review: YearInReview, palette: Palette, onDone: () -> Unit) {
-    val hold = remember { Animatable(0f) }
     var revealed by remember { mutableStateOf(false) }
-    val burst = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    val coat = remember { Animatable(1f) }
     val haptics = LocalHapticFeedback.current
     val (kanji, meaning) = personaSeal(review.persona)
+    val scratch = remember { Path() }
+    // Bumped on every stroke, so the coat redraws: the path itself is not observed.
+    var strokes by remember { mutableIntStateOf(0) }
+    val cleared = remember { BooleanArray(SCRATCH_COLUMNS * SCRATCH_ROWS) }
+    val hint = stringResource(MR.strings.wr_persona_scratch)
+    val hintColor = CARD_INK.copy(alpha = 0.55f).toArgb()
+    val sheen by rememberInfiniteTransition(label = "sheen")
+        .animateFloat(-0.6f, 1.6f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "sheen")
+    val streaks = remember(review.year) {
+        val random = Random(review.year)
+        List(14) { floatArrayOf(random.nextFloat(), random.nextFloat(), 0.25f + random.nextFloat() * 0.5f, random.nextFloat() * 0.5f - 0.25f) }
+    }
     LaunchedEffect(revealed) {
         if (revealed) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            burst.animateTo(1f, tween(650, easing = Motion.EmphasizedDecelerate))
+            coat.animateTo(0f, tween(520, easing = Motion.EmphasizedDecelerate))
         }
     }
     Page {
         Text(stringResource(MR.strings.wr_persona_kicker), fontSize = 15.sp, color = palette.dim, modifier = Modifier.rise(0))
-        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(210.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
             if (revealed) {
-                InkSplash(palette.accent, Modifier.size(300.dp), seed = review.persona.ordinal + review.year, delayMs = 120)
-                Seal(kanji, palette.accent, 220, size = 116.dp)
+                InkSplash(palette.accent, Modifier.size(340.dp), seed = review.persona.ordinal + review.year, delayMs = 60)
             }
             Box(
                 Modifier
-                    .size(width = 260.dp, height = 190.dp)
-                    .graphicsLayer {
-                        val gathered = 0.25f + 0.75f * hold.value
-                        val scale = if (revealed) 1f + 2.4f * burst.value else gathered
-                        scaleX = scale
-                        scaleY = scale
-                        // Trembles harder the closer it is to bursting.
-                        rotationZ = if (revealed) 0f else sin(hold.value * 60f) * 4f * hold.value
-                        alpha = if (revealed) 1f - burst.value else 1f
+                    .size(width = 290.dp, height = 214.dp)
+                    .rise(200, distance = 14.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(CARD_INK),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(contentAlignment = Alignment.Center) {
+                        BrushEnso(palette.accent.copy(alpha = 0.45f), 118.dp, delayMs = 0)
+                        Text(kanji, style = mincho(minchoFace, 56.sp, 60.sp), color = palette.accent)
                     }
-                    .clip(InkBlotShape(1f, null, 2.4f, closed = true))
-                    .background(palette.accent),
-            )
+                    Text(
+                        stringResource(personaName(review.persona)),
+                        style = mincho(minchoFace, 28.sp, 32.sp),
+                        color = CARD_TEXT,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                if (coat.value > 0f) {
+                    Canvas(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer {
+                                // Its own layer, so clearing the scratched path shows the card underneath.
+                                compositingStrategy = CompositingStrategy.Offscreen
+                                alpha = coat.value
+                            }
+                            .pointerInput(Unit) {
+                                val brush = SCRATCH_WIDTH.toPx() / 2f
+                                fun mark(at: Offset): Int {
+                                    var fresh = 0
+                                    for (row in 0 until SCRATCH_ROWS) {
+                                        for (column in 0 until SCRATCH_COLUMNS) {
+                                            val cell = row * SCRATCH_COLUMNS + column
+                                            if (cleared[cell]) continue
+                                            val x = (column + 0.5f) * size.width / SCRATCH_COLUMNS
+                                            val y = (row + 0.5f) * size.height / SCRATCH_ROWS
+                                            if ((x - at.x) * (x - at.x) + (y - at.y) * (y - at.y) <= brush * brush) {
+                                                cleared[cell] = true
+                                                fresh++
+                                            }
+                                        }
+                                    }
+                                    return fresh
+                                }
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    down.consume()
+                                    if (revealed) return@awaitEachGesture
+                                    var last = down.position
+                                    scratch.moveTo(last.x, last.y)
+                                    scratch.lineTo(last.x + 0.5f, last.y)
+                                    var sinceTick = mark(last)
+                                    strokes++
+                                    while (true) {
+                                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                        change.consume()
+                                        if (!change.pressed) break
+                                        val at = change.position
+                                        scratch.lineTo(at.x, at.y)
+                                        // Marks along the segment, so a quick swipe clears what it crossed.
+                                        val steps = ((at - last).getDistance() / (brush / 2f)).toInt().coerceAtLeast(1)
+                                        for (step in 1..steps) sinceTick += mark(last + (at - last) * (step / steps.toFloat()))
+                                        last = at
+                                        strokes++
+                                        if (sinceTick >= 4) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            sinceTick = 0
+                                        }
+                                        if (!revealed && cleared.count { it } >= cleared.size * SCRATCH_ENOUGH) {
+                                            revealed = true
+                                            onDone()
+                                        }
+                                    }
+                                }
+                            },
+                    ) {
+                        if (strokes < 0) return@Canvas
+                        drawRect(palette.accent)
+                        // The coat's grain: soft brush strokes in the ink, so it reads as painted.
+                        streaks.forEach { (x, y, length, tilt) ->
+                            val from = Offset(x * size.width, y * size.height)
+                            drawLine(
+                                CARD_INK.copy(alpha = 0.07f),
+                                from,
+                                from + Offset(length * size.width, tilt * size.height),
+                                strokeWidth = 14.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                        val band = size.width * 0.35f
+                        val at = sheen * size.width
+                        drawRect(
+                            Brush.linearGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
+                                start = Offset(at - band, 0f),
+                                end = Offset(at, size.height),
+                            ),
+                        )
+                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = hintColor
+                            textSize = 15.sp.toPx()
+                            textAlign = Paint.Align.CENTER
+                        }
+                        drawCircle(
+                            CARD_INK.copy(alpha = 0.35f),
+                            radius = 34.dp.toPx(),
+                            center = Offset(size.width / 2f, size.height / 2f - 14.dp.toPx()),
+                            style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f * density, 7f * density))),
+                        )
+                        paint.textSize = 30.sp.toPx()
+                        drawContext.canvas.nativeCanvas.drawText("?", size.width / 2f, size.height / 2f - 3.dp.toPx(), paint)
+                        paint.textSize = 15.sp.toPx()
+                        drawContext.canvas.nativeCanvas.drawText(hint, size.width / 2f, size.height / 2f + 44.dp.toPx(), paint)
+                        drawPath(
+                            scratch,
+                            Color.Black,
+                            style = Stroke(SCRATCH_WIDTH.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                            blendMode = BlendMode.Clear,
+                        )
+                    }
+                }
+            }
         }
         if (revealed) {
-            Text(
-                stringResource(personaName(review.persona)),
-                style = mincho(minchoFace, 44.sp, 50.sp),
-                color = palette.ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().rise(450, distance = 14.dp),
-            )
             Text(
                 stringResource(meaning),
                 fontSize = 13.5.sp,
                 color = palette.accent,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).rise(650),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp).rise(300),
             )
             FlowRow(
                 Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -1255,7 +1522,7 @@ private fun Persona(review: YearInReview, palette: Palette, onDone: () -> Unit) 
                         fontSize = 13.5.sp,
                         color = palette.ink,
                         modifier = Modifier
-                            .rise(850 + i * 140, distance = 8.dp)
+                            .rise(500 + i * 140, distance = 8.dp)
                             .border(1.5.dp, palette.ink.copy(alpha = 0.3f), RoundedCornerShape(17.dp))
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     )
@@ -1267,51 +1534,16 @@ private fun Persona(review: YearInReview, palette: Palette, onDone: () -> Unit) 
                 lineHeight = 22.sp,
                 color = palette.dim,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).rise(1300),
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).rise(950),
             )
-        } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .padding(top = 18.dp)
-                    .size(104.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .rise(400)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown().consume()
-                            var job: Job? = scope.launch {
-                                hold.animateTo(1f, tween(((1f - hold.value) * 1300).toInt(), easing = LinearEasing))
-                                revealed = true
-                                onDone()
-                            }
-                            waitForUpOrCancellation()?.consume()
-                            if (!revealed) {
-                                job?.cancel()
-                                job = null
-                                scope.launch { hold.animateTo(0f, tween(250)) }
-                            }
-                        }
-                    },
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 5.dp.toPx()
-                    drawCircle(palette.ink.copy(alpha = 0.12f), size.minDimension / 2f)
-                    drawArc(
-                        palette.accent,
-                        -90f,
-                        360f * hold.value,
-                        false,
-                        Offset(stroke, stroke),
-                        Size(size.width - stroke * 2, size.height - stroke * 2),
-                        style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                }
-                Text(stringResource(MR.strings.wr_persona_hold), fontSize = 12.sp, lineHeight = 15.sp, color = palette.ink, textAlign = TextAlign.Center)
-            }
         }
     }
 }
+
+private const val SCRATCH_COLUMNS = 10
+private const val SCRATCH_ROWS = 8
+private const val SCRATCH_ENOUGH = 0.55f
+private val SCRATCH_WIDTH = 46.dp
 
 /**
  * The share cards, one per page: who you were as a reader, your top five with their covers, and the
@@ -1523,18 +1755,36 @@ private fun NumbersCard(review: YearInReview, palette: Palette, modifier: Modifi
 }
 
 /**
- * The booster pack: it waits sealed, turns in 3D when tapped, tears open along the top and deals its
- * cards out in a fan before they settle into the row.
+ * The booster pack: it floats sealed, with depth and a foil sheen that follows it; drag to tilt it
+ * in your hand. A tap spins it, rips the top off along a torn edge and the cards rise out of it.
  */
 @Composable
 private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDone: () -> Unit, onOpenRelease: (Release) -> Unit) {
     var opened by remember { mutableStateOf(false) }
+    var opening by remember { mutableStateOf(false) }
+    var holding by remember { mutableStateOf(false) }
     val spin = remember { Animatable(0f) }
     val tear = remember { Animatable(0f) }
+    val tiltX = remember { Animatable(0f) }
+    val tiltY = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val idle = rememberInfiniteTransition(label = "pack")
-    val sway by idle.animateFloat(-8f, 8f, infiniteRepeatable(tween(1800, easing = Motion.Standard), RepeatMode.Reverse), label = "sway")
+    val sway by idle.animateFloat(-9f, 9f, infiniteRepeatable(tween(2000, easing = Motion.Standard), RepeatMode.Reverse), label = "sway")
+    val bob by idle.animateFloat(-5f, 5f, infiniteRepeatable(tween(1600, easing = Motion.Standard), RepeatMode.Reverse), label = "bob")
+    val swayWeight by animateFloatAsState(if (holding || opening) 0f else 1f, tween(300), label = "swayWeight")
+    fun open() {
+        if (opening || picks == null) return
+        opening = true
+        scope.launch {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            spin.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            opened = true
+            onDone()
+            tear.animateTo(1f, tween(700, easing = Motion.Standard))
+        }
+    }
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         Column(Modifier.padding(horizontal = 28.dp)) {
             Kicker(stringResource(MR.strings.wr_booster_kicker, year + 1), palette.accent)
@@ -1554,6 +1804,7 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                 }
             }
             if (tear.value < 1f) {
+                val turn = spin.value * 360f + sway * swayWeight + tiltY.value
                 Box(
                     Modifier
                         .padding(top = 30.dp)
@@ -1561,30 +1812,44 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                         .height(290.dp)
                         .rise(300)
                         .graphicsLayer {
-                            cameraDistance = 14f * density
-                            rotationY = if (spin.value > 0f) spin.value * 360f else sway
+                            cameraDistance = 12f * density
+                            rotationY = turn
+                            rotationX = tiltX.value + bob * 0.4f * swayWeight
                             val pop = sin(spin.value * PI.toFloat())
                             scaleX = 1f + 0.12f * pop
                             scaleY = 1f + 0.12f * pop
-                            alpha = 1f - tear.value
-                            translationY = tear.value * 120f * density
+                            // Once torn, the empty pack drops away below the cards.
+                            alpha = 1f - tear.value * tear.value
+                            translationY = (bob * swayWeight + tear.value * 160f) * density
                         }
-                        .clickable(
-                            enabled = picks != null && spin.value == 0f,
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            scope.launch {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                spin.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                opened = true
-                                onDone()
-                                tear.animateTo(1f, tween(520, easing = Motion.Standard))
+                        .pointerInput(picks != null) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                if (opening) return@awaitEachGesture
+                                holding = true
+                                var travelled = 0f
+                                var last = down.position
+                                while (true) {
+                                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                    change.consume()
+                                    if (!change.pressed) break
+                                    val step = change.position - last
+                                    last = change.position
+                                    travelled += step.getDistance()
+                                    scope.launch {
+                                        tiltY.snapTo((tiltY.value + step.x / density * 0.4f).coerceIn(-35f, 35f))
+                                        tiltX.snapTo((tiltX.value - step.y / density * 0.3f).coerceIn(-22f, 22f))
+                                    }
+                                }
+                                holding = false
+                                scope.launch { tiltY.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
+                                scope.launch { tiltX.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
+                                if (travelled < viewConfiguration.touchSlop) open()
                             }
                         },
                 ) {
-                    BoosterPack(year + 1, palette, torn = tear.value, loading = picks == null)
+                    BoosterPack(year + 1, palette, torn = tear.value, turn = turn, loading = picks == null)
                 }
             }
         }
@@ -1600,82 +1865,195 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
     }
 }
 
-/** The pack itself: foil in the accent colour, a seal with its meaning and a tear strip along the top. */
-@Composable
-private fun BoosterPack(nextYear: Int, palette: Palette, torn: Float, loading: Boolean) {
-    val shape = RoundedCornerShape(18.dp)
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(Brush.linearGradient(listOf(palette.accent, palette.accent.copy(alpha = 0.78f), palette.accent)))
-                .padding(top = 34.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(stringResource(MR.strings.wr_card_brand, nextYear), style = mincho(minchoFace, 16.sp), color = palette.page)
-            Spacer(Modifier.weight(1f))
-            Box(contentAlignment = Alignment.Center) {
-                BrushEnso(palette.page, 110.dp, Modifier, delayMs = 400)
-                if (loading) {
-                    InkBrushLoading(color = palette.page, size = 40.dp)
-                } else {
-                    Text("福", style = mincho(minchoFace, 54.sp, 58.sp), color = palette.page)
-                }
+/** How deep a pack's torn edge runs at [x] (0 to 1) across it: one ragged line both halves share. */
+private fun tornDepth(x: Float): Float {
+    val random = Random(7)
+    val points = List(TORN_POINTS + 1) { random.nextFloat() }
+    val at = x.coerceIn(0f, 1f) * TORN_POINTS
+    val i = at.toInt().coerceAtMost(TORN_POINTS - 1)
+    return points[i] + (points[i + 1] - points[i]) * (at - i)
+}
+
+/**
+ * One piece of the pack: crimped teeth along its top and/or bottom, or the torn edge where the
+ * strip comes off ([tornTop] for the body, [tornBottom] for the strip, both [tear] deep).
+ */
+private fun packShape(teeth: Float, crimpTop: Boolean, crimpBottom: Boolean, tornTop: Boolean, tornBottom: Boolean, tear: Float) =
+    GenericShape { size, _ ->
+        val count = (size.width / teeth).toInt().coerceAtLeast(4)
+        val step = size.width / count
+        val depth = teeth * 0.7f
+        // Top edge, left to right.
+        moveTo(0f, if (crimpTop) depth else if (tornTop) tornDepth(0f) * tear else 0f)
+        when {
+            crimpTop -> for (i in 0 until count) {
+                lineTo(i * step + step / 2f, 0f)
+                lineTo((i + 1) * step, depth)
             }
-            Text(
-                stringResource(MR.strings.wr_seal_fuku),
-                fontSize = 11.5.sp,
-                color = palette.page.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(MR.strings.wr_booster_pack), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, color = palette.page)
+            tornTop -> for (i in 1..TORN_POINTS * 2) {
+                val x = i / (TORN_POINTS * 2f)
+                lineTo(x * size.width, tornDepth(x) * tear)
+            }
+            else -> lineTo(size.width, 0f)
         }
-        // The strip that tears off: it lifts and turns away as the pack opens.
+        // Bottom edge, right to left.
+        val bottom = size.height
+        lineTo(size.width, if (crimpBottom) bottom - depth else if (tornBottom) bottom - tear + tornDepth(1f) * tear else bottom)
+        when {
+            crimpBottom -> for (i in count downTo 1) {
+                lineTo(i * step - step / 2f, bottom)
+                lineTo((i - 1) * step, bottom - depth)
+            }
+            tornBottom -> for (i in TORN_POINTS * 2 - 1 downTo 0) {
+                val x = i / (TORN_POINTS * 2f)
+                lineTo(x * size.width, bottom - tear + tornDepth(x) * tear)
+            }
+            else -> lineTo(0f, bottom)
+        }
+        close()
+    }
+
+/**
+ * The pack: foil in the accent colour with crimped ends, a side that shows as it turns, a sheen
+ * that slides with the angle and a strip across the top that rips off along a ragged edge.
+ */
+@Composable
+private fun BoosterPack(nextYear: Int, palette: Palette, torn: Float, turn: Float, loading: Boolean) {
+    val density = LocalDensity.current
+    val teeth = with(density) { 7.dp.toPx() }
+    val ragged = with(density) { 7.dp.toPx() }
+    val strip = 40.dp
+    // The angle as -180..180, for the side and the sheen.
+    val facing = ((turn % 360f) + 540f) % 360f - 180f
+    val side = lerp(palette.accent, CARD_INK, 0.45f)
+    val bodyShape = remember(teeth, ragged) { packShape(teeth, crimpTop = false, crimpBottom = true, tornTop = true, tornBottom = false, tear = ragged) }
+    val stripShape = remember(teeth, ragged) { packShape(teeth, crimpTop = true, crimpBottom = false, tornTop = false, tornBottom = true, tear = ragged) }
+    val wholeShape = remember(teeth) { packShape(teeth, crimpTop = true, crimpBottom = true, tornTop = false, tornBottom = false, tear = 0f) }
+    fun DrawScope.foil(fullHeight: Float, top: Float) {
+        drawRect(
+            Brush.linearGradient(
+                listOf(palette.accent, lerp(palette.accent, Color.White, 0.18f), palette.accent, lerp(palette.accent, CARD_INK, 0.2f)),
+                start = Offset(0f, -top),
+                end = Offset(size.width, fullHeight - top),
+            ),
+        )
+        val center = size.width * (0.5f - facing / 70f)
+        val band = size.width * 0.32f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = 0.32f), Color.Transparent),
+                start = Offset(center - band, -top),
+                end = Offset(center + band, fullHeight - top),
+            ),
+        )
+    }
+    Box(Modifier.fillMaxSize()) {
+        // The pack's thickness: a darker slab that shows on the side it turns away from.
         Box(
             Modifier
-                .fillMaxWidth()
-                .height(24.dp)
+                .fillMaxSize()
                 .graphicsLayer {
-                    translationY = -torn * 90f * density
-                    translationX = torn * 40f * density
-                    rotationZ = torn * 24f
+                    translationX = (-facing / 30f).coerceIn(-1f, 1f) * 7.dp.toPx()
+                    translationY = 4.dp.toPx()
                     alpha = 1f - torn
                 }
-                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .background(palette.ink.copy(alpha = 0.85f)),
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val dash = 6.dp.toPx()
-                drawLine(
-                    palette.page.copy(alpha = 0.7f),
-                    Offset(0f, size.height - 1.dp.toPx()),
-                    Offset(size.width, size.height - 1.dp.toPx()),
-                    strokeWidth = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                .clip(wholeShape)
+                .background(side),
+        )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val fullHeight = constraints.maxHeight.toFloat()
+            val stripPx = with(density) { strip.toPx() }
+            Column(
+                Modifier
+                    .padding(top = strip - 4.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .clip(bodyShape)
+                    .drawWithContent {
+                        foil(fullHeight, stripPx - 4.dp.toPx())
+                        // The crimp's ridges along the bottom.
+                        for (i in 1..4) {
+                            val y = size.height - teeth - i * 3.dp.toPx()
+                            drawLine(CARD_INK.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                        }
+                        drawContent()
+                    }
+                    .padding(top = 14.dp, start = 16.dp, end = 16.dp, bottom = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(MR.strings.wr_card_brand, nextYear), style = mincho(minchoFace, 16.sp), color = palette.page)
+                Spacer(Modifier.weight(1f))
+                Box(contentAlignment = Alignment.Center) {
+                    BrushEnso(palette.page, 104.dp, Modifier, delayMs = 400)
+                    if (loading) {
+                        InkBrushLoading(color = palette.page, size = 40.dp)
+                    } else {
+                        Text("福", style = mincho(minchoFace, 52.sp, 56.sp), color = palette.page)
+                    }
+                }
+                Text(
+                    stringResource(MR.strings.wr_seal_fuku),
+                    fontSize = 11.5.sp,
+                    color = palette.page.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 6.dp),
                 )
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(MR.strings.wr_booster_pack), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, color = palette.page)
             }
+            // The strip that rips off: it lifts, turns and flies away as the pack opens.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(strip + 3.dp)
+                    .graphicsLayer {
+                        transformOrigin = TransformOrigin(1f, 1f)
+                        translationY = -torn * 110f * density.density
+                        translationX = torn * 60f * density.density
+                        rotationZ = torn * 32f
+                        alpha = 1f - torn
+                    }
+                    .clip(stripShape)
+                    .drawBehind {
+                        foil(fullHeight, 0f)
+                        for (i in 1..4) {
+                            val y = teeth + i * 3.dp.toPx()
+                            drawLine(CARD_INK.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                        }
+                        // The perforation to tear along.
+                        val dash = 5.dp.toPx()
+                        drawLine(
+                            palette.page.copy(alpha = 0.6f),
+                            Offset(0f, size.height - ragged - 2.dp.toPx()),
+                            Offset(size.width, size.height - ragged - 2.dp.toPx()),
+                            strokeWidth = 1.5.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+                        )
+                    },
+            )
         }
     }
 }
 
-/** A card dealt out of the pack: it flies in from the left, turned, and lands straight. */
+private const val TORN_POINTS = 12
+
+/** A card rising out of the opened pack: up from below, turned, then fanned into its place. */
 private fun Modifier.dealt(index: Int): Modifier = composed {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        delay(index * 110L)
-        progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow))
+        delay(120L + index * 110L)
+        progress.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow))
     }
     graphicsLayer {
         val p = progress.value
-        translationX = (1f - p) * (-140f - index * 40f) * density
-        translationY = (1f - p) * 60f * density
-        rotationZ = (1f - p) * (-18f + index * 6f)
-        scaleX = 0.7f + 0.3f * p
-        scaleY = 0.7f + 0.3f * p
-        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * 240f * density
+        translationX = (1f - p) * -30f * index * density
+        rotationZ = (1f - p) * (if (index % 2 == 0) -14f else 14f)
+        rotationY = (1f - p) * 70f
+        cameraDistance = 12f * density
+        scaleX = 0.72f + 0.28f * p
+        scaleY = 0.72f + 0.28f * p
+        alpha = (p * 1.6f).coerceIn(0f, 1f)
     }
 }
 

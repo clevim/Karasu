@@ -134,8 +134,13 @@ data class YearInReview(
             }
 
             val byManga = reads.groupBy { it.mangaId }
+            // Chapters, not reads: the same work read on two sources (merged by the caller under one
+            // id) has chapter 40 twice, and re-reading it is not reading more of it.
             val top = byManga.values
-                .map { list -> TopSeries(list[0].mangaId, list[0].title, list.size, list.sumOf { it.timeRead }, list[0].genres) }
+                .map { list ->
+                    val chapters = list.filter { it.chapterNumber >= 0f }.distinctBy { it.chapterNumber }.size + list.count { it.chapterNumber < 0f }
+                    TopSeries(list[0].mangaId, list[0].title, chapters, list.sumOf { it.timeRead }, list.flatMap { it.genres }.distinct())
+                }
                 .sortedWith(compareByDescending<TopSeries> { it.chapters }.thenByDescending { it.ms })
                 .take(5)
 

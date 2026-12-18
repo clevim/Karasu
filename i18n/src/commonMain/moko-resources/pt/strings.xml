@@ -1162,7 +1162,6 @@
     <string name="wr_genres_title">Seus gêneros</string>
     <string name="wr_genres_hint">Por capítulos lidos</string>
     <string name="wr_persona_kicker">Seu tipo de leitor é</string>
-    <string name="wr_persona_hold">Segure</string>
     <string name="wr_persona_marathoner">Maratonista</string>
     <string name="wr_persona_marathoner_line">Quando uma história pega, você só para no último capítulo.</string>
     <string name="wr_persona_owl">Coruja</string>
@@ -1234,4 +1233,7 @@
     <string name="pref_update_series_with_unread">Atualizar séries com capítulos não lidos</string>
     <string name="pref_update_series_with_unread_on">Busca capítulos novos nelas mesmo antes de você pôr a leitura em dia</string>
     <string name="pref_update_series_with_unread_off">Ficam de fora até você ler todos os capítulos. Ligue para buscar nelas também</string>
+    <string name="releases_sort_for_you">Para você</string>
+    <string name="wr_persona_scratch">Raspe com o dedo</string>
+    <string name="wr_hours_scrub">Arraste pelo relógio para ver cada hora</string>
 </resources>

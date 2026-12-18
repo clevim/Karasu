@@ -35,6 +35,8 @@ import eu.kanade.tachiyomi.network.POST
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * The whole pipeline, from library to ranked list. Run by the nightly job and by the window when
@@ -57,6 +59,7 @@ class BuildRecommendations(
     private val network: NetworkHelper,
     private val extras: TrackerExtrasStore,
     private val getTrack: GetTrack,
+    private val footprint: GetReadingFootprint = Injekt.get(),
 ) {
     /**
      * Gathers every candidate — the tag searches across every enabled source, plus the trackers'
@@ -72,20 +75,22 @@ class BuildRecommendations(
         val library = getLibraryManga.await().distinctBy { it.manga.id }
         val ids = libraryIds(library)
         // Every name every entry goes by, not just the one its source uses: a Portuguese source's
-        // title for a series is rarely the name a catalogue suggests it under.
-        val known = library.flatMap { listOf(it.manga.title) + extras.get(it.manga.id)?.allTitles.orEmpty() }
-            .map { it.key() }.filter { it.isNotEmpty() }.toSet()
+        // title for a series is rarely the name a catalogue suggests it under. And not only the
+        // library: what was read and never added (straight from a source, a migration's old copy)
+        // is just as much not a discovery.
+        val read = footprint.await()
+        val known = read.keys
         val knownSeries = ExternalSuggestions.Known(
-            anilist = ids.values.mapNotNull { it[ExternalIds.ANILIST]?.toLongOrNull() }.toSet(),
-            mal = ids.values.mapNotNull { it[ExternalIds.MAL]?.toLongOrNull() }.toSet(),
+            anilist = (ids.values.mapNotNull { it[ExternalIds.ANILIST] } + read.anilist).mapNotNull { it.toLongOrNull() }.toSet(),
+            mal = (ids.values.mapNotNull { it[ExternalIds.MAL] } + read.mal).mapNotNull { it.toLongOrNull() }.toSet(),
             titles = known,
         )
 
         val fromLibrary = library.filter { it.read == 0 }.map { it.toRecommended() }
         val hits = searchSources(profile, onProgress)
             // Whatever the library already has, however another source spells it, is not a discovery.
-            .filter { it.title.key() !in known }
-        val suggested = suggestions(profile, library, ids, knownSeries, onProgress).filter { it.title.key() !in known }
+            .filter { !read.hasName(it.title) }
+        val suggested = suggestions(profile, library, ids, knownSeries, onProgress).filter { !read.hasName(it.title) }
         val suggestedKeys = suggested.map { it.title.key() }.toSet()
 
         // What readers of the reader's own series recommend first, strongest first — the one

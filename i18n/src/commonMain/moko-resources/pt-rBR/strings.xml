@@ -355,7 +355,7 @@
     <string name="releases_type">Tipo</string>
     <string name="releases_kind_manga">Mangá</string>
     <string name="releases_genres">Gêneros</string>
-    <string name="releases_hide_library">Esconder o que já está na biblioteca</string>
+    <string name="releases_hide_library">Esconder o que já leio ou li</string>
     <string name="releases_sort_popularity">Popularidade</string>
     <string name="releases_sort_start">Data de lançamento</string>
     <string name="releases_sort_score">Nota</string>
@@ -384,7 +384,7 @@
     <string name="releases_settings">Configurações dos lançamentos</string>
     <string name="releases_count">Obras na lista</string>
     <string name="releases_update_every">Buscar a lista de novo</string>
-    <string name="releases_hide_library_default">Abrir escondendo o que está na biblioteca</string>
+    <string name="releases_hide_library_default">Abrir escondendo o que já leio ou li</string>
     <string name="releases_genre_action">Ação</string>
     <string name="releases_genre_adventure">Aventura</string>
     <string name="releases_genre_comedy">Comédia</string>
@@ -1818,7 +1818,6 @@
     <string name="wr_genres_title">Seus gêneros</string>
     <string name="wr_genres_hint">Por capítulos lidos</string>
     <string name="wr_persona_kicker">Seu tipo de leitor é</string>
-    <string name="wr_persona_hold">Segure</string>
     <string name="wr_persona_marathoner">Maratonista</string>
     <string name="wr_persona_marathoner_line">Quando uma história pega, você só para no último capítulo.</string>
     <string name="wr_persona_owl">Coruja</string>
@@ -1890,4 +1889,7 @@
     <string name="pref_update_series_with_unread">Atualizar séries com capítulos não lidos</string>
     <string name="pref_update_series_with_unread_on">Busca capítulos novos nelas mesmo antes de você pôr a leitura em dia</string>
     <string name="pref_update_series_with_unread_off">Ficam de fora até você ler todos os capítulos. Ligue para buscar nelas também</string>
+    <string name="releases_sort_for_you">Para você</string>
+    <string name="wr_persona_scratch">Raspe com o dedo</string>
+    <string name="wr_hours_scrub">Arraste pelo relógio para ver cada hora</string>
 </resources>

@@ -3,13 +3,22 @@ package karasu.domain.wrapped
 import eu.kanade.tachiyomi.data.database.models.MangaChapterHistory
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.domain.manga.models.Manga
-import eu.kanade.tachiyomi.source.ReleasesSource
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.SManga
 import karasu.data.DatabaseHandler
+import karasu.domain.manga.duplicates.DuplicateCandidate
+import karasu.domain.manga.duplicates.groupDuplicates
 import karasu.domain.manga.interactor.GetLibraryManga
-import karasu.domain.releases.Release
+import karasu.domain.recommendation.GetReadingFootprint
+import karasu.domain.recommendation.TrackerExtrasStore
+import karasu.domain.recommendation.boundIds
+import karasu.domain.recommendation.learnedIds
 import karasu.domain.releases.ReleasesRepository
+import karasu.domain.track.interactor.GetTrack
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import uy.kohesive.injekt.injectLazy
 import java.util.Calendar
 
@@ -20,6 +29,9 @@ class GetYearInReview {
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val sourceManager: SourceManager by injectLazy()
     private val releases: ReleasesRepository by injectLazy()
+    private val getTrack: GetTrack by injectLazy()
+    private val extras: TrackerExtrasStore by injectLazy()
+    private val footprint: GetReadingFootprint by injectLazy()
 
     data class Result(val review: YearInReview, val manga: Map<Long, Manga>, val sourceName: String?)
 
@@ -28,12 +40,15 @@ class GetYearInReview {
         val rows = handler.awaitList {
             historyQueries.getPerPeriod(bounds.first, bounds.last, MangaChapterHistory::mapper)
         }
+        val readManga = rows.mapNotNull { row -> row.manga.id?.let { it to row.manga } }.toMap()
+        val work = workIds(readManga, rows.groupingBy { it.manga.id ?: -1L }.eachCount())
         val reads = rows.mapNotNull { row ->
             val id = row.manga.id ?: return@mapNotNull null
             val type = runCatching { row.manga.seriesType(sourceManager = sourceManager) }.getOrDefault(Manga.TYPE_MANGA)
+            val owner = work[id] ?: id
             YearRead(
-                mangaId = id,
-                title = row.manga.title,
+                mangaId = owner,
+                title = readManga[owner]?.title ?: row.manga.title,
                 chapterNumber = row.chapter.chapter_number,
                 lastRead = row.history.last_read,
                 timeRead = row.history.time_read,
@@ -66,15 +81,57 @@ class GetYearInReview {
         return Result(review, manga, sourceName)
     }
 
-    /** Never throws: with no network the year simply ends without the booster. */
+    /**
+     * Each series read this year mapped to the one it is the same work as: a migration's old copy,
+     * a second source read alongside. Joined by tracker id or by any name the series goes by (the
+     * same rules as the duplicates screen), and kept under the copy in the library, else the one
+     * with a cover, else the most read. A series alone maps to itself, so it is left out.
+     */
+    private suspend fun workIds(manga: Map<Long, Manga>, reads: Map<Long, Int>): Map<Long, Long> = runCatching {
+        val known = extras.all()
+        val tracks = getTrack.awaitAll().groupBy { it.manga_id }
+        val candidates = manga.map { (id, it) ->
+            DuplicateCandidate(id, listOf(it.title) + known[id]?.allTitles.orEmpty(), learnedIds(known[id]) + boundIds(tracks[id].orEmpty()))
+        }
+        groupDuplicates(candidates).flatMap { group ->
+            val owner = group.entries.maxWith(
+                compareBy<Long> { manga[it]?.favorite == true }
+                    .thenBy { !manga[it]?.thumbnail_url.isNullOrBlank() }
+                    .thenBy { reads[it] ?: 0 },
+            )
+            group.entries.map { it to owner }
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
+    /**
+     * Never throws: with no network the year simply ends without the booster.
+     *
+     * Nothing already read gets in, whatever source it was read on: the library, the history and
+     * every name either goes by ([GetReadingFootprint]). The few picks left are then checked once
+     * more against the Portuguese names MangaDex lists for them, the names a pt-BR source titles a
+     * series by and the one way a series read under its translated name slips past the rest.
+     */
     suspend fun booster(review: YearInReview): List<BoosterPick> = runCatching {
         val snapshot = releases.snapshot()
-        val source = sourceManager.get(ReleasesSource.ID) as? ReleasesSource
-        val inLibrary = source?.libraryMatcher() ?: { _: Release -> false }
-        pickBooster(snapshot.items, inLibrary, review.top, review.genres)
+        val read = footprint.await()
+        val picks = pickBooster(snapshot.items, { read.has(it) }, review.top, review.genres, limit = BOOSTER_ASK)
+        val translated = coroutineScope {
+            picks.map { pick ->
+                async { withTimeoutOrNull(PT_TIMEOUT_MS) { releases.portugueseNames(pick.release) }.orEmpty() }
+            }.awaitAll()
+        }
+        picks.zip(translated)
+            .filterNot { (_, names) -> names.any { read.hasName(it) } }
+            .map { it.first }
+            .take(BOOSTER_SIZE)
     }.getOrDefault(emptyList())
 
     companion object {
+        /** Cards in the pack, and how many are picked so the Portuguese check can drop a few. */
+        private const val BOOSTER_SIZE = 8
+        private const val BOOSTER_ASK = 12
+        private const val PT_TIMEOUT_MS = 6_000L
+
         /** Until the end of February the review is of the year before, so January has one to look at. */
         fun currentYear(now: Calendar = Calendar.getInstance()): Int =
             if (now.get(Calendar.MONTH) <= Calendar.FEBRUARY) now.get(Calendar.YEAR) - 1 else now.get(Calendar.YEAR)

@@ -138,6 +138,7 @@ fun domainModule() = module {
     single { karasu.domain.releases.ReleasesRepository(get<Application>(), get(), get()) }
     factory { DiscardRecommendations(get(), get(), get()) }
     single { TrackerExtrasStore(get(), get()) }
+    factory { karasu.domain.recommendation.GetReadingFootprint(get(), get(), get()) }
     factory { EnrichFromTrackers(get(), get(), get(), get(), get()) }
     factory { IdentifyWithMangaBaka(get(), get(), get(), get(), get()) }
     factory { karasu.domain.recommendation.CheckPublication(get(), get(), get(), get(), get(), get()) }

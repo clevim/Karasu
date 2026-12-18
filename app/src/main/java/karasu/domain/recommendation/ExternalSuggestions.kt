@@ -102,13 +102,13 @@ class ExternalSuggestions(
     data class Known(
         val anilist: Set<Long> = emptySet(),
         val mal: Set<Long> = emptySet(),
-        /** Every name of every entry, as [titleKey]s. */
+        /** Every name of every entry, as [String.titleKey]s: accents and "(Novel)" don't count. */
         val titles: Set<String> = emptySet(),
     ) {
         operator fun contains(s: Suggestion): Boolean =
             (s.anilistId != null && s.anilistId in anilist) ||
                 (s.malId != null && s.malId in mal) ||
-                s.titles.any { titleKey(it) in titles }
+                s.titles.any { it.titleKey() in titles }
     }
 
     /** One answer from one service, and how strongly it was put. */

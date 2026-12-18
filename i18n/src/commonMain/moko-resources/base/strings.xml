@@ -421,7 +421,7 @@
     <string name="releases_type">Type</string>
     <string name="releases_kind_manga">Manga</string>
     <string name="releases_genres">Genres</string>
-    <string name="releases_hide_library">Hide what is in my library</string>
+    <string name="releases_hide_library">Hide what I read or follow</string>
     <string name="releases_sort_popularity">Popularity</string>
     <string name="releases_sort_start">Release date</string>
     <string name="releases_sort_score">Score</string>
@@ -450,7 +450,7 @@
     <string name="releases_settings">Releases settings</string>
     <string name="releases_count">Series in the list</string>
     <string name="releases_update_every">Fetch the list again</string>
-    <string name="releases_hide_library_default">Open with library entries hidden</string>
+    <string name="releases_hide_library_default">Open hiding what I read or follow</string>
     <string name="releases_genre_action">Action</string>
     <string name="releases_genre_adventure">Adventure</string>
     <string name="releases_genre_comedy">Comedy</string>
@@ -1914,7 +1914,6 @@
     <string name="wr_genres_title">Your genres</string>
     <string name="wr_genres_hint">By chapters read</string>
     <string name="wr_persona_kicker">Your reader type is</string>
-    <string name="wr_persona_hold">Hold</string>
     <string name="wr_persona_marathoner">Marathoner</string>
     <string name="wr_persona_marathoner_line">When a story grabs you, you only stop at the last chapter.</string>
     <string name="wr_persona_owl">Night owl</string>
@@ -1986,4 +1985,7 @@
     <string name="pref_update_series_with_unread">Update series with unread chapters</string>
     <string name="pref_update_series_with_unread_on">Checks them for new chapters even before you catch up</string>
     <string name="pref_update_series_with_unread_off">Left out until you read every chapter. Turn on to check them too</string>
+    <string name="releases_sort_for_you">For you</string>
+    <string name="wr_persona_scratch">Scratch with your finger</string>
+    <string name="wr_hours_scrub">Drag around the clock to see each hour</string>
 </resources>

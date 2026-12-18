@@ -10,6 +10,8 @@ import karasu.domain.recommendation.trackerStatusOf
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.util.Calendar
+import kotlin.math.ln
+import kotlin.math.sqrt
 
 /**
  * One series that started in the last few months, as the "Releases" window lists it. Not a manga
@@ -134,6 +136,123 @@ private fun <K : Comparable<K>> by(ascending: Boolean, key: (Release) -> K?): Co
         else -> y.compareTo(x)
     }
 }
+
+/**
+ * What the reader leans to, in the releases' own terms: AniList genre to weight (negative is a
+ * genre they are against) and type ("manga", "manhwa", "manhua") to its share of their reading.
+ */
+data class ReleaseTaste(val genres: Map<String, Float> = emptyMap(), val types: Map<String, Float> = emptyMap()) {
+    val isEmpty: Boolean get() = genres.values.none { it > 0f }
+}
+
+/**
+ * The recommendations' taste profile ([profileTags], canonical tags; [formats], the library's
+ * types) folded onto AniList's genres. Tags with no AniList genre ("Murim", "Regression") say
+ * nothing here and are left out; several tags that land on one genre add up.
+ */
+fun releaseTaste(profileTags: Map<String, Float>, formats: Map<String, Float>): ReleaseTaste {
+    val genres = profileTags.entries
+        .mapNotNull { (tag, weight) -> canonicalGenre(tag)?.let { it to weight } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, weights) -> weights.sum() }
+    val top = genres.values.maxOrNull()?.takeIf { it > 0f } ?: return ReleaseTaste()
+    val types = formats.entries
+        .mapNotNull { (format, weight) ->
+            when (format.lowercase()) {
+                "manga" -> TYPE_MANGA
+                "manhwa", "webtoon" -> TYPE_MANHWA
+                "manhua" -> TYPE_MANHUA
+                else -> null
+            }?.let { it to weight.coerceAtLeast(0f) }
+        }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { it.value.sum() }
+    val total = types.values.sum()
+    return ReleaseTaste(
+        genres = genres.mapValues { it.value / top },
+        types = if (total > 0f) types.mapValues { it.value / total } else emptyMap(),
+    )
+}
+
+/**
+ * The window's "for you" order: how well each series fits [taste], then a calibrated pass over
+ * the first [calibrate] places so they mirror the reader's mix of genres.
+ *
+ * The fit is content-based, the way a catalogue with no ratings of its own has to be: the genres
+ * a series shares with the reader, each weighted by how much the reader reads it and by how rare
+ * it is in this list (TF-IDF's idea: Action on half the list says less about a series than
+ * Mystery on a few), divided by the root of its genre count so a series tagged with everything
+ * doesn't win by volume. A type the reader barely reads costs up to [TYPE_COST]; popularity and
+ * score add a little, so a fit few people read comes after an equal fit many liked.
+ *
+ * Ranking by fit alone fills the top with the reader's single biggest genre — thirty action
+ * series for someone whose reading is half action. The calibrated pass (Steck, "Calibrated
+ * Recommendations", RecSys 2018) picks each next place by fit minus how far the list so far
+ * drifts from the reader's genre mix, so a reader who is 50% action, 30% romance and 20% mystery
+ * sees about that on the first page.
+ */
+fun forYou(items: List<Release>, taste: ReleaseTaste, calibrate: Int = 60): List<Release> {
+    if (taste.isEmpty || items.isEmpty()) return items.sortedWith(releaseOrder(0, false))
+    val frequency = items.flatMap { it.genres.distinct() }.groupingBy { it }.eachCount()
+    fun rarity(genre: String) = ln(1f + items.size / (1f + (frequency[genre] ?: 0)))
+    val mostPopular = items.maxOf { it.popularity ?: 0 }.coerceAtLeast(1)
+    val raw = items.associateWith { release ->
+        val genres = release.genres.distinct()
+        if (genres.isEmpty()) return@associateWith 0f
+        genres.sumOf { ((taste.genres[it] ?: 0f) * rarity(it)).toDouble() }.toFloat() / sqrt(genres.size.toFloat())
+    }
+    val best = raw.values.maxOrNull()?.takeIf { it > 0f } ?: 1f
+    val fit = items.associateWith { release ->
+        val match = (raw.getValue(release) / best).coerceIn(-1f, 1f)
+        val popular = ln(1f + (release.popularity ?: 0)) / ln(1f + mostPopular)
+        val liked = (release.score ?: 60) / 100f
+        val type = release.type?.let { taste.types[it] }
+        val typeFit = if (taste.types.isEmpty() || type == null) 1f else 1f - TYPE_COST * (1f - (type * 2f).coerceAtMost(1f))
+        (match * 0.75f + (popular * 0.6f + liked * 0.4f) * 0.25f) * typeFit
+    }
+    val ranked = items.sortedByDescending { fit.getValue(it) }
+
+    val target = taste.genres.filterValues { it > 0f }.let { liked ->
+        val sum = liked.values.sum()
+        liked.mapValues { it.value / sum }
+    }
+    val chosen = mutableListOf<Release>()
+    val mix = mutableMapOf<String, Float>()
+    val left = ranked.toMutableList()
+    repeat(minOf(calibrate, left.size)) {
+        val next = left.take(CALIBRATION_POOL).maxBy { candidate ->
+            val trial = HashMap(mix)
+            val genres = candidate.genres.filter { it in target }
+            genres.forEach { trial[it] = (trial[it] ?: 0f) + 1f / genres.size }
+            (1f - CALIBRATION) * fit.getValue(candidate) - CALIBRATION * divergence(target, trial)
+        }
+        left.remove(next)
+        chosen += next
+        val genres = next.genres.filter { it in target }
+        genres.forEach { mix[it] = (mix[it] ?: 0f) + 1f / genres.size }
+    }
+    return chosen + left
+}
+
+/** KL(target ‖ mix), the mix smoothed towards the target so a genre not picked yet isn't infinite. */
+private fun divergence(target: Map<String, Float>, mix: Map<String, Float>): Float {
+    val total = mix.values.sum()
+    return target.entries.sumOf { (genre, p) ->
+        val q = (1f - SMOOTHING) * (if (total > 0f) (mix[genre] ?: 0f) / total else 0f) + SMOOTHING * p
+        (p * ln(p / q)).toDouble()
+    }.toFloat()
+}
+
+/** The most a type the reader never reads costs a series' fit. */
+private const val TYPE_COST = 0.4f
+
+/** How much the calibrated pass weighs the genre mix against fit (Steck's λ). */
+private const val CALIBRATION = 0.5f
+
+/** Candidates the calibrated pass looks at for each place: the best fits, not the whole list. */
+private const val CALIBRATION_POOL = 40
+
+private const val SMOOTHING = 0.01f
 
 /**
  * The names the reader's sources are searched by, best first: the one the source most likely
