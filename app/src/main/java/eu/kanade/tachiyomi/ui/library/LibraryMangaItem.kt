@@ -20,6 +20,9 @@ import eu.kanade.tachiyomi.databinding.MangaGridItemBinding
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
+import karasu.domain.library.search.LibrarySearchQuery
+import karasu.domain.library.search.SearchableSeries
+import karasu.domain.library.search.matchesTerms
 
 class LibraryMangaItem(
     val manga: LibraryManga,
@@ -138,6 +141,29 @@ class LibraryMangaItem(
             return constraint.isEmpty()
         }
         val sourceName by lazy { sourceManager.getOrStub(manga.manga.source).name }
+        val query = LibrarySearchQuery.parse(constraint)
+        if (query.isAdvanced) {
+            // Field words filter; what's left is searched the way a plain query always was.
+            val series = SearchableSeries(
+                title = manga.manga.title,
+                author = manga.manga.author,
+                artist = manga.manga.artist,
+                source = sourceName,
+                genres = manga.manga.genre?.split(",")?.map { it.trim() }.orEmpty(),
+                type = context?.let { manga.manga.seriesType(it, sourceManager) },
+                status = manga.manga.status,
+                unread = manga.unread,
+                read = manga.read,
+                chapters = manga.totalChapters,
+                bookmarks = manga.bookmarkCount,
+            )
+            if (!query.matchesTerms(series)) return false
+            return query.text.all { word -> matchesPlain(word, sourceName) }
+        }
+        return matchesPlain(constraint, sourceName)
+    }
+
+    private fun matchesPlain(constraint: String, sourceName: String): Boolean {
         return manga.manga.title.contains(constraint, true) ||
             (manga.manga.author?.contains(constraint, true) ?: false) ||
             (manga.manga.artist?.contains(constraint, true) ?: false) ||
