@@ -22,3 +22,7 @@
 *.woff binary
 *.pyc binary
 *.swp binary
+
+# 3D meshes
+*.kbm binary
+*.glb binary
