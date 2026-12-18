@@ -10,7 +10,17 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [2.0.0]
+
 ### Additions
+- Year in review (More menu, from November 1 to December 31): stories of your reading year with ink transitions, marathons, faithful series, genres, a reader type to scratch off, a 3D booster pack that tears open to new picks, and summary cards to share
+- Library: advanced search by status, counts, genre, author, source and type, and a search for more by the same author or genre
+- Reader: hold the page slider to preview pages before jumping
+- Backup to Google Drive with a Google sign-in, made and uploaded on its own
+- Update notifications show the new covers fanned out; failed and skipped series get a mark in the library, and skipping series with unread chapters is a library setting
+- Alternative covers from catalogues and installed sources
+- Extensions: trust several at once
+- "For you" in Releases, built from your top series, leaving out what you already read
 - Sumi theme (Washi in light mode): ink on paper with a shu-red seal accent and Shippori Mincho headings. It is the default theme on new installs; an existing theme choice is kept
 - TRAWL as a second Cloudflare solver (Settings → Advanced → TRAWL URL), asked through its FlareSolverr-compatible API after FlareSolverr when the WebView can't clear a challenge
 
