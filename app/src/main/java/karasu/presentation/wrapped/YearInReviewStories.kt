@@ -121,6 +121,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -1773,6 +1777,13 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
     val sway by idle.animateFloat(-9f, 9f, infiniteRepeatable(tween(2000, easing = Motion.Standard), RepeatMode.Reverse), label = "sway")
     val bob by idle.animateFloat(-5f, 5f, infiniteRepeatable(tween(1600, easing = Motion.Standard), RepeatMode.Reverse), label = "bob")
     val swayWeight by animateFloatAsState(if (holding || opening) 0f else 1f, tween(300), label = "swayWeight")
+    // The 3D pack, cel shaded like a manga panel; the 2D one stands in until it draws, or for good
+    // on a device that can't.
+    val context = LocalContext.current
+    val model = remember { if (hasBoosterModel(context)) BoosterModelState() else null }
+    val use3d = model != null && !model.failed
+    val show3d = use3d && model?.ready == true
+    var torn3d by remember { mutableStateOf<ImageBitmap?>(null) }
     fun open() {
         if (opening || picks == null) return
         opening = true
@@ -1780,6 +1791,8 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             spin.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            // The 3D pack tears as a picture of itself, along the same ragged edge as the 2D one.
+            model?.takeIf { it.ready && !it.failed }?.let { torn3d = it.snapshot() }
             opened = true
             onDone()
             tear.animateTo(1f, tween(700, easing = Motion.Standard))
@@ -1813,8 +1826,9 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                         .rise(300)
                         .graphicsLayer {
                             cameraDistance = 12f * density
-                            rotationY = turn
-                            rotationX = tiltX.value + bob * 0.4f * swayWeight
+                            // The 3D pack turns inside its own view; only the 2D one is turned here.
+                            rotationY = if (show3d) 0f else turn
+                            rotationX = if (show3d) 0f else tiltX.value + bob * 0.4f * swayWeight
                             val pop = sin(spin.value * PI.toFloat())
                             scaleX = 1f + 0.12f * pop
                             scaleY = 1f + 0.12f * pop
@@ -1849,7 +1863,24 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                             }
                         },
                 ) {
-                    BoosterPack(year + 1, palette, torn = tear.value, turn = turn, loading = picks == null)
+                    val shot = torn3d
+                    if (use3d && shot != null) {
+                        TornPack(shot, model!!.packBounds, tear.value, Modifier.requiredSize(BOOSTER_VIEW_WIDTH, BOOSTER_VIEW_HEIGHT))
+                    } else {
+                        if (use3d) {
+                            val facing = ((turn % 360f) + 540f) % 360f - 180f
+                            BoosterModel(
+                                state = model!!,
+                                turn = turn,
+                                tilt = tiltX.value + bob * 0.4f * swayWeight,
+                                sheen = 0.3f - facing / 90f * 0.6f,
+                                modifier = Modifier
+                                    .requiredSize(BOOSTER_VIEW_WIDTH, BOOSTER_VIEW_HEIGHT)
+                                    .graphicsLayer { alpha = if (model.ready) 1f else 0f },
+                            )
+                        }
+                        if (!show3d) BoosterPack(year + 1, palette, torn = tear.value, turn = turn, loading = picks == null)
+                    }
                 }
             }
         }
@@ -1862,6 +1893,69 @@ private fun Booster(year: Int, picks: List<BoosterPick>?, palette: Palette, onDo
                 modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp).rise(500),
             )
         }
+    }
+}
+
+/** The 3D pack's view: a little larger than the pack's box, so it has room to turn and tilt. */
+private val BOOSTER_VIEW_WIDTH = 260.dp
+private val BOOSTER_VIEW_HEIGHT = 330.dp
+
+/** Where the 3D pack tears, down from its top: just under the crimped band. */
+private const val BOOSTER_TEAR_LINE = 0.13f
+
+/**
+ * The opened 3D pack, from a picture of it: the body stays (and drops with its box) while the
+ * strip above the ragged tear line lifts, turns and flies off, as on the 2D pack.
+ */
+@Composable
+private fun TornPack(shot: ImageBitmap, bounds: Rect, torn: Float, modifier: Modifier) {
+    val ragged = with(LocalDensity.current) { 7.dp.toPx() }
+    fun DrawScope.piece(below: Boolean) {
+        clipPath(tornPiece(size, bounds, ragged, below)) {
+            drawImage(shot, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+        }
+    }
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()) { piece(below = true) }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(bounds.right, bounds.top + bounds.height * BOOSTER_TEAR_LINE)
+                    translationY = -torn * 110f * density
+                    translationX = torn * 60f * density
+                    rotationZ = torn * 32f
+                    alpha = 1f - torn
+                },
+        ) { piece(below = false) }
+    }
+}
+
+/** One side of the 3D pack's tear: [below] the ragged line (the body) or above it (the strip). */
+private fun tornPiece(size: Size, bounds: Rect, ragged: Float, below: Boolean): Path {
+    val y = size.height * (bounds.top + bounds.height * BOOSTER_TEAR_LINE)
+    val left = size.width * bounds.left
+    val right = size.width * bounds.right
+    val steps = TORN_POINTS * 2
+    val edge = List(steps + 1) { i ->
+        val t = i / steps.toFloat()
+        Offset(left + (right - left) * t, y + tornDepth(t) * ragged)
+    }
+    return Path().apply {
+        if (below) {
+            moveTo(0f, edge.first().y)
+            edge.forEach { lineTo(it.x, it.y) }
+            lineTo(size.width, edge.last().y)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+        } else {
+            moveTo(0f, 0f)
+            lineTo(size.width, 0f)
+            lineTo(size.width, edge.last().y)
+            edge.asReversed().forEach { lineTo(it.x, it.y) }
+            lineTo(0f, edge.first().y)
+        }
+        close()
     }
 }
 
