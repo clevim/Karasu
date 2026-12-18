@@ -45,6 +45,12 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
         }
     }
 
+    /** Opens a chapter in the long strip when its first pages are much taller than wide. */
+    fun autoWebtoonDetect() = preferenceStore.getBoolean("auto_webtoon_detect", true)
+
+    /** Preloads ahead only on Wi-Fi; on mobile data the reader fetches one page ahead. */
+    fun preloadOnlyOnWifi() = preferenceStore.getBoolean("preload_only_on_wifi", false)
+
     fun webtoonDoubleTapZoomEnabled() = preferenceStore.getBoolean("pref_enable_double_tap_zoom_webtoon", true)
 
     /** The reader's own correction of the strip speed, made with the volume keys. */

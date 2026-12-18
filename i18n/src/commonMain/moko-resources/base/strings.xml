@@ -1846,4 +1846,10 @@
     <string name="alternative_covers_restored">Original cover restored</string>
     <string name="alternative_covers_failed">Couldn\'t download this cover. Try another one</string>
     <string name="alternative_covers_in_library">Add the series to your library to change its cover</string>
+    <string name="auto_webtoon_detect">Detect webtoons automatically</string>
+    <string name="auto_webtoon_detect_summary">Opens a series in the long strip when its first pages are much taller than wide. A reading mode you chose is never changed</string>
+    <string name="preload_only_on_wifi">Preload only on Wi-Fi</string>
+    <string name="preload_only_on_wifi_summary">On mobile data the reader fetches just the next page</string>
+    <string name="hidden_library_tabs">Hidden library tabs</string>
+    <string name="hidden_library_tabs_info">A hidden tab leaves the library only. Its series stay in the category, and at least one tab always shows</string>
 </resources>

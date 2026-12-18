@@ -1750,4 +1750,10 @@
     <string name="alternative_covers_restored">Capa original restaurada</string>
     <string name="alternative_covers_failed">Não foi possível baixar esta capa. Tente outra</string>
     <string name="alternative_covers_in_library">Adicione a obra à biblioteca para trocar a capa</string>
+    <string name="auto_webtoon_detect">Detectar webtoon sozinho</string>
+    <string name="auto_webtoon_detect_summary">Abre a obra em faixa contínua quando as primeiras páginas são bem mais altas que largas. O modo que você escolheu nunca muda</string>
+    <string name="preload_only_on_wifi">Pré-carregar só no Wi-Fi</string>
+    <string name="preload_only_on_wifi_summary">Nos dados móveis, o leitor baixa só a próxima página</string>
+    <string name="hidden_library_tabs">Abas ocultas na biblioteca</string>
+    <string name="hidden_library_tabs_info">A aba some só da biblioteca. As obras continuam na categoria, e pelo menos uma aba sempre fica visível</string>
 </resources>

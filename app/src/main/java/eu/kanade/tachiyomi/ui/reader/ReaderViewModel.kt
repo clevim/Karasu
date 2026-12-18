@@ -58,6 +58,9 @@ import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import karasu.domain.ui.settings.ReaderPreferences
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -131,6 +134,7 @@ class ReaderViewModel(
     private val translationManager: TranslationManager by injectLazy()
     private val translationPreferences: TranslationPreferences by injectLazy()
     private val downloadNextUnread: DownloadNextUnread by injectLazy()
+    private val readerPreferences: ReaderPreferences by injectLazy()
 
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
@@ -284,6 +288,7 @@ class ReaderViewModel(
                         progressFloor = (initialChapterId to saved).takeIf { page < saved }
                     }
                     loadChapter(loader!!, initialChapter)
+                    detectLongStrip(initialChapter)
                     Result.success(true)
                 } else {
                     // Unlikely but okay
@@ -987,6 +992,37 @@ class ReaderViewModel(
     }
 
     /**
+     * Opens the series in the long strip when the first pages of [chapter] are strips: much taller
+     * than wide. Only for a series that still follows the default reading mode, so a mode the
+     * reader picked, or one its tags already chose, is never overridden. Runs once per opening.
+     */
+    private fun detectLongStrip(chapter: ReaderChapter) {
+        val manga = manga ?: return
+        if (!readerPreferences.autoWebtoonDetect().get()) return
+        if (manga.readingModeType != 0) return
+        if (ReadingModeType.isWebtoonType(getMangaReadingMode())) return
+        val pages = chapter.pages?.take(LONG_STRIP_SAMPLE).orEmpty()
+        if (pages.size < LONG_STRIP_SAMPLE) return
+        viewModelScope.launchIO {
+            val ratios = pages.map { page ->
+                withTimeoutOrNull(LONG_STRIP_WAIT_MS) {
+                    page.statusFlow.first { it == Page.State.Ready || it == Page.State.Error }
+                }
+                if (page.status != Page.State.Ready) return@launchIO
+                val stream = page.stream ?: return@launchIO
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                runCatching { stream().use { BitmapFactory.decodeStream(it, null, bounds) } }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@launchIO
+                bounds.outHeight.toFloat() / bounds.outWidth
+            }
+            // Strips are long; a cover or a credits page can be short, so most is enough.
+            if (ratios.count { it >= LONG_STRIP_RATIO } < LONG_STRIP_SAMPLE - 1) return@launchIO
+            if (this@ReaderViewModel.manga?.readingModeType != 0) return@launchIO
+            setMangaReadingMode(ReadingModeType.LONG_STRIP.flagValue)
+        }
+    }
+
+    /**
      * Updates the viewer position for the open manga.
      */
     fun setMangaReadingMode(readingModeType: Int) {
@@ -1300,3 +1336,12 @@ class ReaderViewModel(
         data class ShareTrackingError(val errors: List<Pair<TrackService, String?>>) : Event()
     }
 }
+
+/** Pages looked at to tell a strip from a page. */
+private const val LONG_STRIP_SAMPLE = 3
+
+/** Height over width from which a page counts as a strip. */
+private const val LONG_STRIP_RATIO = 2.2f
+
+/** How long to wait for each sampled page before giving up on the check. */
+private const val LONG_STRIP_WAIT_MS = 20_000L

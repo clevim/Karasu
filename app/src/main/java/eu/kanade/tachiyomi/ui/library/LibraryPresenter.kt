@@ -876,8 +876,21 @@ class LibraryPresenter(
             getLibraryManga.subscribe().retry(1) { e -> e is NullPointerException },
             getPreferencesFlow(),
             forceUpdateEvent.receiveAsFlow(),
-        ) { dbCategories, libraryMangaList, prefs, _ ->
+            libraryPreferences.hiddenLibraryTabs().changes(),
+        ) { allDbCategories, allLibraryManga, prefs, _, hiddenTabPrefs ->
             groupType = prefs.groupType
+
+            val hiddenTabs = if (groupType <= BY_DEFAULT && libraryIsGrouped) {
+                hiddenTabIds(hiddenTabPrefs, allDbCategories, allLibraryManga)
+            } else {
+                emptySet()
+            }
+            val dbCategories = allDbCategories.filter { it.id !in hiddenTabs }
+            val libraryMangaList = if (hiddenTabs.isEmpty()) {
+                allLibraryManga
+            } else {
+                allLibraryManga.filter { it.category !in hiddenTabs }
+            }
 
             val defaultCategory = createDefaultCategory()
 
@@ -900,7 +913,7 @@ class LibraryPresenter(
                     groupType,
                     prefs.collapsedDynamicCategories,
                 )
-            } to listOf(defaultCategory) + dbCategories
+            } to listOf(defaultCategory) + allDbCategories
         }
 
         return combine(
@@ -918,6 +931,22 @@ class LibraryPresenter(
                 removeArticles = removeArticles,
             )
         }
+    }
+
+    /**
+     * The tabs to leave out of the library: the ids in [hidden] that are tabs today. Empty when
+     * they would leave no tab at all, so the library is never blank because of this setting.
+     */
+    private fun hiddenTabIds(
+        hidden: Set<String>,
+        dbCategories: List<Category>,
+        libraryManga: List<LibraryManga>,
+    ): Set<Int> {
+        if (hidden.isEmpty() || forceShowAllCategories || controllerIsSubClass) return emptySet()
+        val ids = hidden.mapNotNull { it.toIntOrNull() }.toSet()
+        val tabs = dbCategories.mapNotNull { it.id }.toMutableSet()
+        if (libraryManga.any { it.category == 0 }) tabs += 0
+        return if ((tabs - ids).isEmpty()) emptySet() else ids
     }
 
     private fun getLibraryItems(

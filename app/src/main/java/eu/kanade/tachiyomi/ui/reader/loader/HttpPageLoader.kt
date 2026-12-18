@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.loader
 
+import android.app.Application
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -9,6 +10,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import java.util.concurrent.PriorityBlockingQueue
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import karasu.domain.manga.interactor.GetManga
+import karasu.domain.ui.settings.ReaderPreferences
 import karasu.translation.ChapterTranslator
 import karasu.translation.TranslationManager
 import uy.kohesive.injekt.Injekt
@@ -47,6 +50,7 @@ class HttpPageLoader(
     private val mangaId: Long? = chapter.chapter.manga_id,
     private val chapterCache: ChapterCache = Injekt.get(),
     private val preferences: PreferencesHelper = Injekt.get(),
+    private val readerPreferences: ReaderPreferences = Injekt.get(),
     private val mergedSourceFallback: MergedSourceFallback = Injekt.get(),
     private val getManga: GetManga = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
@@ -189,7 +193,7 @@ class HttpPageLoader(
         if (page.status is Page.State.Queue) {
             queuedPages += PriorityPage(page, 1).also { queue.offer(it) }
         }
-        queuedPages += preloadNextPages(page, preloadSize)
+        queuedPages += preloadNextPages(page, currentPreloadSize())
 
         suspendCancellableCoroutine<Nothing> { continuation ->
             continuation.invokeOnCancellation {
@@ -200,6 +204,15 @@ class HttpPageLoader(
                 }
             }
         }
+    }
+
+    /**
+     * How far ahead to fetch right now: the chosen amount, or a single page while the reader is
+     * set to preload only on Wi-Fi and the device is on another network.
+     */
+    private fun currentPreloadSize(): Int {
+        if (!readerPreferences.preloadOnlyOnWifi().get()) return preloadSize
+        return if (Injekt.get<Application>().isConnectedToWifi()) preloadSize else 1
     }
 
     /**

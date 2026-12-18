@@ -7,18 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import coil3.asDrawable
-import coil3.imageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.transformations
-import coil3.transform.CircleCropTransformation
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
@@ -251,19 +244,8 @@ class LibraryUpdateNotifier(private val context: Context) {
                     Pair(
                         context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
                             setSmallIcon(R.drawable.ic_karasu)
-                            try {
-                                val request = ImageRequest.Builder(context).data(manga.manga.cover())
-                                    .networkCachePolicy(CachePolicy.DISABLED)
-                                    .diskCachePolicy(CachePolicy.ENABLED)
-                                    .transformations(CircleCropTransformation())
-                                    .size(width = ICON_SIZE, height = ICON_SIZE).build()
-
-                                context.imageLoader
-                                    .execute(request).image?.asDrawable(context.resources)?.let { drawable ->
-                                        setLargeIcon((drawable as? BitmapDrawable)?.bitmap)
-                                    }
-                            } catch (_: Exception) {
-                            }
+                            CoverNotificationIcons.single(context, manga.manga, ICON_SIZE)
+                                ?.let { setLargeIcon(it) }
                             setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
                             setContentTitle(manga.manga.title)
                             color = context.notificationColor()
@@ -315,6 +297,14 @@ class LibraryUpdateNotifier(private val context: Context) {
             }
         }
 
+        // The group shows the covers fanned out when several series have news, and the cover
+        // itself when one has; never while the content of notifications is hidden.
+        val summaryIcon = if (preferences.hideNotificationContent().get()) {
+            null
+        } else {
+            CoverNotificationIcons.fan(context, updates.keys.map { it.manga }, ICON_SIZE)
+        }
+
         NotificationManagerCompat.from(context).apply {
             if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
@@ -325,7 +315,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                 Notifications.ID_NEW_CHAPTERS,
                 context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
                     setSmallIcon(R.drawable.ic_karasu)
-                    setLargeIcon(notificationBitmap)
+                    setLargeIcon(summaryIcon ?: notificationBitmap)
                     setContentTitle(context.getString(MR.strings.new_chapters_found))
                     color = context.notificationColor()
                     if (updates.size > 1) {

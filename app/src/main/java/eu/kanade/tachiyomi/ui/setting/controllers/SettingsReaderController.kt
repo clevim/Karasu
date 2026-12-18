@@ -64,6 +64,11 @@ class SettingsReaderController : SettingsLegacyController() {
                     .map { value -> value.flagValue }
                 defaultValue = 2
             }
+            switchPreference {
+                bindTo(readerPreferences.autoWebtoonDetect())
+                titleRes = MR.strings.auto_webtoon_detect
+                summaryRes = MR.strings.auto_webtoon_detect_summary
+            }
             intListPreference(activity) {
                 key = Keys.doubleTapAnimationSpeed
                 titleRes = MR.strings.double_tap_anim_speed
@@ -90,6 +95,11 @@ class SettingsReaderController : SettingsLegacyController() {
                 entries = entryValues.map { context.getString(MR.plurals.pages_plural, it, it) }
                 defaultValue = 6
                 summaryRes = MR.strings.amount_of_pages_to_preload
+            }
+            switchPreference {
+                bindTo(readerPreferences.preloadOnlyOnWifi())
+                titleRes = MR.strings.preload_only_on_wifi
+                summaryRes = MR.strings.preload_only_on_wifi_summary
             }
             multiSelectListPreferenceMat(activity) {
                 key = Keys.readerBottomButtons

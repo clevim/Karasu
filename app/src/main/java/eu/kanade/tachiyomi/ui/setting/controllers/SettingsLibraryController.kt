@@ -27,6 +27,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.infoPreference
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.triStateListPreference
 import java.util.Calendar
@@ -140,6 +141,16 @@ class SettingsLibraryController : SettingsLegacyController() {
                     true
                 }
             }
+            multiSelectListPreferenceMat(activity) {
+                bindTo(libraryPreferences.hiddenLibraryTabs())
+                titleRes = MR.strings.hidden_library_tabs
+                val categories = listOf(Category.createDefault(context)) + dbCategories
+                entries = categories.map { it.name }
+                entryValues = categories.map { it.id.toString() }
+                noSelectionRes = MR.strings.none
+                isVisible = dbCategories.isNotEmpty()
+            }
+            if (dbCategories.isNotEmpty()) infoPreference(MR.strings.hidden_library_tabs_info)
         }
 
         preferenceCategory {
