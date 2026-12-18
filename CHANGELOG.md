@@ -10,6 +10,11 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [2.0.1]
+
+### Fixes
+- Sources that report an HTTP error no longer crash the app, for example while migrating from the update errors screen. The release build had dropped the error constructor that extensions call
+
 ## [2.0.0]
 
 ### Additions

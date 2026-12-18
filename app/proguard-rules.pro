@@ -28,6 +28,10 @@
 -keep,allowoptimization class eu.kanade.tachiyomi.network.NetworkHelper { public protected *; }
 -keep,allowoptimization class eu.kanade.tachiyomi.network.OkHttpExtensionsKt { public protected *; }
 -keep,allowoptimization class eu.kanade.tachiyomi.network.RequestsKt { public protected *; }
+# The whole network API, members included: extensions are compiled against it, and R8 drops what the
+# app itself never calls. 2.0.0 lost HttpException(code) and HttpException.code this way, so an
+# extension that threw HttpException(404) crashed the app.
+-keep,allowoptimization class eu.kanade.tachiyomi.network.** { public protected *; }
 -keep,allowoptimization class eu.kanade.tachiyomi.AppInfo { public protected *; }
 
 -keep class com.hippo.image.** { *; }
