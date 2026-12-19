@@ -167,6 +167,8 @@ Thank you to all the people who have contributed!
     <img src="https://contrib.rocks/image?repo=clevim/Karasu" alt="Karasu app contributors" title="Karasu app contributors" width="600"/>
 </a>
 
+The screenshots at the top of this page show artwork from [Pepper&Carrot](https://www.peppercarrot.com) by David Revoy, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and from *Hokusai Manga* by Katsushika Hokusai (public domain, digitized by the National Diet Library of Japan).
+
 ### Disclaimer
 
 The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
