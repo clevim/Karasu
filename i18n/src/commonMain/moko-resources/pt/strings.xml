@@ -165,6 +165,10 @@
     <string name="new_version_available">Nova atualização disponível!</string>
     <string name="ignore">Ignorar</string>
     <string name="no_new_updates_available">Sem atualizações disponíveis</string>
+    <string name="update_check_rate_limited">O GitHub está a limitar as procuras de atualizações nesta rede. Tenta de novo depois das %1$s.</string>
+    <string name="update_check_rate_limited_later">O GitHub está a limitar as procuras de atualizações nesta rede. Tenta de novo daqui a pouco.</string>
+    <string name="update_check_http_error">O GitHub respondeu à procura de atualizações com o erro %1$d. Tenta de novo mais tarde.</string>
+    <string name="update_check_bad_answer">O GitHub enviou uma resposta que a app não conseguiu ler. Tenta de novo mais tarde.</string>
     <string name="searching_for_updates">À procura de atualizações…</string>
     <!--UpdateCheck Notifications-->
     <string name="download_complete">Transferência completa</string>

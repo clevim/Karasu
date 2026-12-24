@@ -266,6 +266,10 @@
     <string name="update_available">Atualização disponível</string>
     <string name="new_version_available">Nova versão disponível!</string>
     <string name="no_new_updates_available">Sem novas atualizações disponíveis</string>
+    <string name="update_check_rate_limited">O GitHub está limitando as buscas por atualização nesta rede. Tente de novo depois das %1$s.</string>
+    <string name="update_check_rate_limited_later">O GitHub está limitando as buscas por atualização nesta rede. Tente de novo daqui a pouco.</string>
+    <string name="update_check_http_error">O GitHub respondeu à busca por atualização com o erro %1$d. Tente de novo mais tarde.</string>
+    <string name="update_check_bad_answer">O GitHub mandou uma resposta que o app não conseguiu ler. Tente de novo mais tarde.</string>
     <string name="searching_for_updates">Procurando por atualizações…</string>
     <!-- Main Screens -->
     <!-- Library -->

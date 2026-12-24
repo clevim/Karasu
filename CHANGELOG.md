@@ -10,7 +10,10 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
-## [2.0.2]
+## [2.0.3]
+
+### Fixes
+- Checking for updates no longer shows "Unexpected JSON token at offset 0". When GitHub refuses the check (most often its hourly limit for a network, common on mobile data), the app now says so and when to try again, instead of trying to read the refusal as the list of releases
 
 ### Changes
 - New default font for every text in the new look: Zen Kaku Gothic New for titles and numbers, in place of Shippori Mincho, and Zen Maru Gothic for everything else, in place of the system font. Both are cut to the Latin letters, accents and punctuation the app shows (about 100 KB in all); Japanese titles keep the system font

@@ -124,6 +124,10 @@
     <string name="new_version_available">New version available!</string>
     <string name="new_beta_version_available">New beta version available!</string>
     <string name="no_new_updates_available">No new updates available</string>
+    <string name="update_check_rate_limited">GitHub is limiting update checks from this network. Try again after %1$s.</string>
+    <string name="update_check_rate_limited_later">GitHub is limiting update checks from this network. Try again in a while.</string>
+    <string name="update_check_http_error">GitHub answered the update check with error %1$d. Try again later.</string>
+    <string name="update_check_bad_answer">GitHub sent an answer the app couldn\'t read. Try again later.</string>
     <string name="searching_for_updates">Searching for updates…</string>
     <string name="release_page">Release page</string>
     <string name="could_not_install_update">Could not install update</string>

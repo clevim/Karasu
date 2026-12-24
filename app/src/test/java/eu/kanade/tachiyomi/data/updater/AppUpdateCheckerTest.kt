@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.network.NetworkHelper
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -97,5 +98,18 @@ class AppUpdateCheckerTest {
 
     private fun isNewVersion(newVersion: String, currentVersion: String): Boolean {
         return appUpdateChecker.isNewVersion(newVersion, currentVersion)
+    }
+
+    @Test
+    fun `GitHub refusals become a readable failure, not a JSON error`() {
+        // Unsigned calls used up: 403 with the limit header at 0, or 429.
+        assertEquals(UpdateCheckFailure.RateLimited(1798080000), updateCheckFailure(403, "0", 1798080000, "{\"message\":\"API rate limit exceeded for 1.2.3.4.\"}"))
+        assertEquals(UpdateCheckFailure.RateLimited(null), updateCheckFailure(429, null, null, null))
+        // Secondary limit: the header still has calls left, the body says why.
+        assertEquals(UpdateCheckFailure.RateLimited(null), updateCheckFailure(403, "12", null, "{\"message\":\"You have exceeded a secondary rate limit\"}"))
+        // Anything else keeps its status code.
+        assertEquals(UpdateCheckFailure.Http(403), updateCheckFailure(403, "55", null, "{\"message\":\"Forbidden\"}"))
+        assertEquals(UpdateCheckFailure.Http(404), updateCheckFailure(404, "59", null, "{\"message\":\"Not Found\"}"))
+        assertEquals(UpdateCheckFailure.Http(502), updateCheckFailure(502, null, null, "<html>"))
     }
 }
