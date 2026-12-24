@@ -71,14 +71,14 @@
         <item name="switchPreferenceCompatStyle">@style/Widget.Tachiyomi.SwitchPreferenceCompat</item>
     </style>
 
-    <!-- Sumi: preference group titles in the Mincho title face, in the accent colour. -->
+    <!-- Sumi: preference group titles in the title face, in the accent colour. -->
     <style name="Tachiyomi.PreferenceTheme.Sumi" parent="Tachiyomi.PreferenceTheme">
         <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.Karasu.Sumi.PreferenceCategory</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.PreferenceCategory" parent="TextAppearance.AppCompat.Body2">
-        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
-        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
         <item name="android:textSize">15sp</item>
     </style>
 
@@ -311,11 +311,57 @@
     </style>
 
     <style name="MaterialAlertDialog.Karasu.Sumi.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
-    <!-- Sumi type scale: Mincho for display and headline roles only. -->
+    <!-- Ink body scale (2.0.2): Zen Maru Gothic for body, label and plain title roles. -->
+    <style name="TextAppearance.Karasu.Ink.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <style name="TextAppearance.Karasu.Ink.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+    </style>
+
+    <!-- Sumi type scale: Zen Kaku Gothic New for display, headline and ink title roles. -->
     <style name="Widget.Karasu.Sumi.StatLabel" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
@@ -332,53 +378,53 @@
         <item name="android:gravity">bottom|start</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:textColor">?attr/colorOnBackground</item>
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
         <item name="android:maxLines">1</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
-        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
-        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">@font/shippori_mincho_extrabold</item>
-        <item name="fontFamily">@font/shippori_mincho_extrabold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <style name="TextAppearance.Karasu.Sumi.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
-        <item name="android:fontFamily">@font/shippori_mincho_semibold</item>
-        <item name="fontFamily">@font/shippori_mincho_semibold</item>
+        <item name="android:fontFamily">@font/zen_kaku_gothic_new_bold</item>
+        <item name="fontFamily">@font/zen_kaku_gothic_new_bold</item>
     </style>
 
     <!--=================-->

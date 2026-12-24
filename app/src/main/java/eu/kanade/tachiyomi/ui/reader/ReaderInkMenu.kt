@@ -89,7 +89,7 @@ class ReaderInkMenu(
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    private val mincho by lazy { ResourcesCompat.getFont(context, R.font.shippori_mincho_extrabold) ?: Typeface.SERIF }
+    private val mincho by lazy { ResourcesCompat.getFont(context, R.font.zen_kaku_gothic_new_bold) ?: Typeface.DEFAULT_BOLD }
 
     private val bookmarkButton = ImageButton(context).apply {
         setImageDrawable(icon(R.drawable.ic_bookmark_border_24dp, accent, 20))

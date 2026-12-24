@@ -10,6 +10,11 @@ The format is simplified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [2.0.2]
+
+### Changes
+- New default font for every text in the new look: Zen Kaku Gothic New for titles and numbers, in place of Shippori Mincho, and Zen Maru Gothic for everything else, in place of the system font. Both are cut to the Latin letters, accents and punctuation the app shows (about 100 KB in all); Japanese titles keep the system font
+
 ## [2.0.1]
 
 ### Changes

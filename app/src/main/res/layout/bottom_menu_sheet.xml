@@ -44,7 +44,7 @@
             android:layout_gravity="center"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?textAppearanceHeadlineMedium"
+            style="?textAppearanceHeadlineMedium"
             android:textColor="?actionBarTintColor"
             android:textSize="17sp"
             app:layout_constraintBottom_toTopOf="@id/toolbar_subtitle"

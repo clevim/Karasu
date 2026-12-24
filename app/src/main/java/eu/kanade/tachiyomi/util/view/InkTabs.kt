@@ -58,6 +58,7 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0, plain: Boo
     )
     tabRippleColor = null
     val mincho = context.themeTypeface(R.attr.karasuDisplayFont)
+    val body = context.themeTypeface(R.attr.karasuBodyFont) ?: Typeface.DEFAULT
     val colors = ColorStateList(
         arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
         intArrayOf(
@@ -83,7 +84,7 @@ fun TabLayout.applyInkWordTabs(scrollable: Boolean, dotLift: Int = 0, plain: Boo
                     ellipsize = TextUtils.TruncateAt.END
                     setTextColor(colors)
                 }.also { tab.customView = it }
-            val face = if (selected && !plain) mincho ?: Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            val face = if (selected && !plain) mincho ?: Typeface.DEFAULT_BOLD else body
             val size = if (selected) selectedSize else restSize
             if (text.typeface != face) text.typeface = face
             if (text.textSize != size) text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)

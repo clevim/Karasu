@@ -308,7 +308,7 @@
     </style>
 
     <!--== The new look (ink) ==-->
-    <!-- Design A, the ink look: Mincho display faces, pills, raised paper cards with a hairline,
+    <!-- Design A, the ink look: Zen Kaku Gothic New titles, Zen Maru Gothic text, pills, raised paper cards with a hairline,
          24dp sheets, ink menus and the bottom bar, the liquid ink animations (karasuInkStyle).
          It holds no palette of its own: every colour comes from the colour theme under it
          through ?attr references, so it works on Washi/Sumi and on every old colour theme.
@@ -325,8 +325,25 @@
         <!-- Date pickers: the same raised paper and corners as the dialogs. -->
         <item name="materialCalendarTheme">@style/ThemeOverlay.Karasu.Sumi.MaterialCalendar</item>
         <item name="materialCalendarFullscreenTheme">@style/ThemeOverlay.Karasu.Sumi.MaterialCalendar.Fullscreen</item>
-        <item name="karasuDisplayFont">@font/shippori_mincho_extrabold</item>
-        <item name="karasuTitleFont">@font/shippori_mincho_semibold</item>
+        <item name="karasuDisplayFont">@font/zen_kaku_gothic_new_bold</item>
+        <item name="karasuTitleFont">@font/zen_kaku_gothic_new_bold</item>
+        <!-- Body face for every other text (2.0.2): Zen Maru Gothic. Set on the theme itself so
+             each TextView, button, chip, field and toolbar that names no face of its own gets it;
+             titles keep Zen Kaku through their styles (a style beats the theme, a bare
+             android:textAppearance does not, so title text views use style=). The Material type
+             scale below is pointed at it too, for text views made in code. -->
+        <item name="karasuBodyFont">@font/zen_maru_gothic</item>
+        <item name="android:fontFamily">@font/zen_maru_gothic</item>
+        <item name="fontFamily">@font/zen_maru_gothic</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Karasu.Ink.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Karasu.Ink.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Karasu.Ink.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Karasu.Ink.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Karasu.Ink.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Karasu.Ink.LabelSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Karasu.Ink.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Karasu.Ink.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Karasu.Ink.TitleSmall</item>
         <item name="karasuInkStyle">true</item>
         <item name="popupMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu</item>
         <item name="android:popupMenuStyle">@style/Widget.Karasu.Sumi.PopupMenu</item>

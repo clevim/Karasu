@@ -23,7 +23,8 @@ fun Context.isInkStyle(): Boolean {
 }
 
 /**
- * The typeface a theme sets in [attr] ([R.attr.karasuDisplayFont] or [R.attr.karasuTitleFont]),
+ * The typeface a theme sets in [attr] ([R.attr.karasuDisplayFont], [R.attr.karasuTitleFont] or
+ * [R.attr.karasuBodyFont]),
  * or null when the theme sets none. Fonts are cached by the framework after the first load.
  */
 fun Context.themeTypeface(@AttrRes attr: Int): Typeface? {
@@ -67,4 +68,10 @@ fun View.inkRoundFab() {
     shapeable.shapeAppearanceModel = shapeable.shapeAppearanceModel.toBuilder()
         .setAllCornerSizes(com.google.android.material.shape.RelativeCornerSize(0.5f))
         .build()
+}
+
+/** A typeface span that works on every API level the app supports (TypefaceSpan(Typeface) is API 28). */
+class InkTypefaceSpan(private val typeface: Typeface) : android.text.style.MetricAffectingSpan() {
+    override fun updateDrawState(paint: android.text.TextPaint) { paint.typeface = typeface }
+    override fun updateMeasureState(paint: android.text.TextPaint) { paint.typeface = typeface }
 }

@@ -39,7 +39,7 @@ class PageScrubPreview(context: Context) : View(context) {
     private val accent = context.getResourceColor(R.attr.colorPrimary)
     private val outline = context.getResourceColor(R.attr.colorOutlineVariant)
     private val mincho: Typeface =
-        ResourcesCompat.getFont(context, R.font.shippori_mincho_extrabold) ?: Typeface.SERIF
+        ResourcesCompat.getFont(context, R.font.zen_kaku_gothic_new_bold) ?: Typeface.DEFAULT_BOLD
 
     private val cardWidth = 72f.dpToPx
     private val cardHeight = 106f.dpToPx

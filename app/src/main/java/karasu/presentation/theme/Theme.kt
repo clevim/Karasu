@@ -73,16 +73,18 @@ fun karasuSwitchColors(base: SwitchColors = SwitchDefaults.colors()): SwitchColo
 }
 
 /**
- * Material type scale, with the display and headline roles switched to the theme's
- * [R.attr.karasuDisplayFont] / [R.attr.karasuTitleFont] when it sets them (the Sumi theme sets
- * Shippori Mincho). Body, label and title roles keep the platform sans for small-size legibility.
+ * Material type scale under the ink look: display and headline roles in the theme's
+ * [R.attr.karasuDisplayFont] / [R.attr.karasuTitleFont] (Zen Kaku Gothic New), and every other
+ * role (body, label, title) in its [R.attr.karasuBodyFont] (Zen Maru Gothic, 2.0.2). Themes that
+ * set none of them keep the Material defaults.
  */
 private fun Context.karasuTypography(): Typography {
     val base = Typography()
     // Declaring the real weight of each face keeps Compose from faking bold on top of it.
-    val display = themeFont(R.attr.karasuDisplayFont, FontWeight.ExtraBold)
-    val title = themeFont(R.attr.karasuTitleFont, FontWeight.SemiBold) ?: display
-    if (display == null && title == null) return base
+    val display = themeFont(R.attr.karasuDisplayFont, FontWeight.Bold)
+    val title = themeFont(R.attr.karasuTitleFont, FontWeight.Bold) ?: display
+    val body = if (themeFont(R.attr.karasuBodyFont, FontWeight.Normal) != null) zenMaruGothic else null
+    if (display == null && title == null && body == null) return base
     return base.copy(
         displayLarge = base.displayLarge.withFont(display),
         displayMedium = base.displayMedium.withFont(display),
@@ -90,8 +92,27 @@ private fun Context.karasuTypography(): Typography {
         headlineLarge = base.headlineLarge.withFont(display),
         headlineMedium = base.headlineMedium.withFont(display),
         headlineSmall = base.headlineSmall.withFont(title),
+        titleLarge = base.titleLarge.withFont(body),
+        titleMedium = base.titleMedium.withFont(body),
+        titleSmall = base.titleSmall.withFont(body),
+        bodyLarge = base.bodyLarge.withFont(body),
+        bodyMedium = base.bodyMedium.withFont(body),
+        bodySmall = base.bodySmall.withFont(body),
+        labelLarge = base.labelLarge.withFont(body),
+        labelMedium = base.labelMedium.withFont(body),
+        labelSmall = base.labelSmall.withFont(body),
     )
 }
+
+/**
+ * The body face as a Compose family with its three real weights. The theme attribute points at
+ * the XML font family (for Views); Compose loads the font files themselves.
+ */
+private val zenMaruGothic = FontFamily(
+    Font(R.font.zen_maru_gothic_regular, FontWeight.Normal),
+    Font(R.font.zen_maru_gothic_medium, FontWeight.Medium),
+    Font(R.font.zen_maru_gothic_bold, FontWeight.Bold),
+)
 
 private fun Context.themeFont(@AttrRes attr: Int, weight: FontWeight): FontFamily? {
     val array = obtainStyledAttributes(intArrayOf(attr))

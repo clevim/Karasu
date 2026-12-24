@@ -45,7 +45,7 @@ import kotlin.math.sin
 /** The colours of one story: its page, its ink, the quieter ink and the accent. */
 internal data class Palette(val page: Color, val ink: Color, val dim: Color, val accent: Color)
 
-/** The theme's title face (Shippori Mincho under Sumi), for the big figures and titles. */
+/** The theme's title face (Zen Kaku Gothic New under the ink look), for the big figures and titles. */
 internal val minchoFace: FontFamily?
     @Composable get() = MaterialTheme.typography.headlineSmall.fontFamily
 

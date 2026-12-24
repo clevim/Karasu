@@ -8,6 +8,8 @@ import android.text.style.TypefaceSpan
 import androidx.core.text.inSpans
 import androidx.core.text.buildSpannedString
 import eu.kanade.tachiyomi.util.view.isInkStyle
+import eu.kanade.tachiyomi.util.view.InkTypefaceSpan
+import eu.kanade.tachiyomi.util.view.themeTypeface
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.TextView
@@ -106,7 +108,7 @@ class DateItem(val date: Date, val addedString: Boolean = false) : AbstractHeade
                         append(sectionText.text)
                         append("  ")
                         inSpans(
-                            TypefaceSpan("sans-serif"),
+                            itemView.context.themeTypeface(R.attr.karasuBodyFont)?.let { InkTypefaceSpan(it) } ?: TypefaceSpan("sans-serif"),
                             AbsoluteSizeSpan(13, true),
                             ForegroundColorSpan(itemView.context.getResourceColor(R.attr.colorOnSurfaceVariant)),
                         ) { append(date) }

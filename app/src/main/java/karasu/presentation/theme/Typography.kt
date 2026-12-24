@@ -14,7 +14,7 @@ val Typography.header: TextStyle
     )
 
 /**
- * Title styles in the theme's title face (Shippori Mincho under Sumi). Under themes without their
+ * Title styles in the theme's title face (Zen Kaku Gothic New under the ink look). Under themes without their
  * own face they are identical to the Material title styles, so they are safe to use everywhere.
  */
 val Typography.inkTitleLarge: TextStyle

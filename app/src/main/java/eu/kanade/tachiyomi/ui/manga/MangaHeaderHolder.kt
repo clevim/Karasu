@@ -715,7 +715,7 @@ class MangaHeaderHolder(
         b.mangaAuthor.setTextColor(context.getResourceColor(R.attr.colorOnSurfaceVariant))
         b.title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f)
         b.title.setLineSpacing(0f, 1.05f)
-        b.title.typeface = ResourcesCompat.getFont(context, R.font.shippori_mincho_extrabold)
+        b.title.typeface = ResourcesCompat.getFont(context, R.font.zen_kaku_gothic_new_bold)
         b.mangaSource.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
 
         stats.statChaptersLabel.text = context.getString(MR.strings.ink_stat_chapters)

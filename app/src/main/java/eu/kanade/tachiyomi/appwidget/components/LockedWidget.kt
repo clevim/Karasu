@@ -26,7 +26,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -52,13 +51,12 @@ fun isInk() = LocalWidgetInk.current != null
 
 @Composable
 fun titleStyle(size: Int = 14): TextStyle {
-    // A widget cannot load the app's Mincho, so the system serif stands in for it.
+    // A widget cannot load the app's own fonts; the system sans stands in for Zen Kaku Gothic New.
     val ink = isInk()
     return TextStyle(
         color = GlanceTheme.colors.onSurface,
         fontSize = size.sp,
         fontWeight = if (ink && size >= 20) FontWeight.Bold else FontWeight.Medium,
-        fontFamily = if (ink) FontFamily.Serif else null,
     )
 }
 
